@@ -1,0 +1,122 @@
+/**
+ * About / Credits / Legal dialog (Help menu and the ROM gate footer). Static text only: the links are
+ * plain navigations in a new tab, so the page's CSP (connect-src 'none') is unaffected.
+ * Keep docs/credits.md and docs/legal.md in step with the text here.
+ */
+import { h } from './dom';
+import { version } from '../../package.json';
+
+export const APP_NAME = 'Turf Maker';
+export const APP_VERSION: string = version;
+export const SOURCE_URL = 'https://github.com/kuzearcade/turfmaker';
+export const ISSUES_URL = 'https://github.com/kuzearcade/turfmaker/issues';
+export const MAME_TAG = 'mame0285';
+export const MAME_SOURCE_URL = 'https://github.com/mamedev/mame/tree/' + MAME_TAG;
+export const MAME_VERSION = '0.285';
+
+export type AboutTab = 'about' | 'credits' | 'legal';
+
+export interface Credit { name: string; role: string; who: string; licence: string; url?: string }
+
+/** Everything Turf Maker uses or ships, with its authors and licence. */
+export const CREDITS: Credit[] = [
+  { name: 'MAME', role: 'The in-browser test emulator is a custom build based on MAME ' + MAME_VERSION + ' (Neo Geo driver only), compiled to WebAssembly. It is not an official MAME release.',
+    who: 'The MAME team (MAMEdev) and contributors', licence: 'GPL-2.0-or-later for MAME as a whole; many individual source files are BSD-3-Clause', url: 'https://www.mamedev.org/' },
+  { name: 'MAME Neo Geo driver', role: 'Neo Geo hardware emulation (neogeo.cpp, neogeo_spr.cpp). Hardware research by Charles MacDonald; thanks to Fuzz.',
+    who: 'Bryan McPhail, Ernesto Corvi, Andrew Prime, Zsolt Vasvari', licence: 'BSD-3-Clause' },
+  { name: 'MAME Neo Geo cartridge and controller devices', role: 'Cartridge slot, protection and controller ports', who: 'S. Smith, David Haywood, Fabio Priuli', licence: 'BSD-3-Clause' },
+  { name: 'MAME CPU and sound cores', role: '68000 core (Olivier Galibert), Z80 core (Juergen Buchmueller), YM2610 sound via ymfm (Aaron Giles), uPD1990A clock (Curt Coder, hap)',
+    who: 'Olivier Galibert, Juergen Buchmueller, Aaron Giles, Curt Coder, hap', licence: 'BSD-3-Clause' },
+  { name: 'Emscripten', role: 'Compiles MAME to WebAssembly; its runtime code is part of the emulator files', who: 'Emscripten authors', licence: 'MIT / University of Illinois NCSA', url: 'https://emscripten.org/' },
+  { name: 'fflate', role: 'Zip reading and writing (bundled in the page)', who: 'Arjun Barrett', licence: 'MIT', url: 'https://github.com/101arrowz/fflate' },
+  { name: 'fast-xml-parser', role: 'Course, asset and theme XML parsing (bundled in the page)', who: 'Amit Kumar Gupta', licence: 'MIT', url: 'https://github.com/NaturalIntelligence/fast-xml-parser' },
+  { name: 'ntm-decomp', role: 'Research reference: documentation and metadata about how Neo Turf Masters works (no code or data copied)', who: 'Blake Bratcher and contributors', licence: 'MIT', url: 'https://github.com/blakebratcher/ntm-decomp' },
+  { name: 'Vite, vite-plugin-singlefile, TypeScript', role: 'Build tools (not shipped)', who: 'Their authors', licence: 'MIT / Apache-2.0' },
+  { name: 'Vitest, Playwright', role: 'Test tools (not shipped)', who: 'Their authors', licence: 'MIT / Apache-2.0' },
+];
+
+export const LEGAL_PARAGRAPHS: string[] = [
+  'Turf Maker is an unofficial fan tool. It is not affiliated with, endorsed by or sponsored by SNK, Nazca or any other holder of rights in Neo Turf Masters. Neo Turf Masters, Big Tournament Golf, Neo Geo and SNK are trademarks of their respective owners; all other trademarks belong to their owners.',
+  'Turf Maker contains no game program code, graphics, sound, data or BIOS. To use it you must supply your own legally obtained copy of the MAME turfmast.zip ROM set (and neogeo.zip for the test emulator). Everything runs locally in your browser: your ROM files are never uploaded and the page makes no network requests.',
+  'Course, asset and theme files you save contain only your own work and no game data. ROM sets you export are made from your own ROM on your own computer; they are for your personal use, and you should not distribute them.',
+  'Turf Maker\'s own code is released under the MIT License. The licence does not cover Neo Turf Masters or any game content, which remain the property of their owners.',
+  'The optional test emulator is a separate program: a custom build based on MAME ' + MAME_VERSION + ', licensed under the GNU General Public License version 2 or later (individual MAME source files may use less restrictive licences such as BSD-3-Clause). Its corresponding source is the unmodified MAME source at the tag ' + MAME_TAG + ' plus the build script tools/emu/build-mame-wasm.sh in the Turf Maker source repository, available to anyone at no charge. The editor only starts the emulator on request and exchanges messages with it; the GPL covers the emulator files, not the editor. MAME is a registered trademark of Gregory Ember; Turf Maker is not endorsed by the MAME team.',
+  'This software is provided "as is", without warranty of any kind. See the LICENSE file for the full terms.',
+];
+
+function link(href: string, text: string): HTMLAnchorElement {
+  return h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
+}
+
+/** The MAME licence text embedded in index-full.html by tools/emu/package-emu.mjs --full, if present. */
+export function embeddedEmulatorLicence(doc: Document = document): string | undefined {
+  const el = doc.getElementById('ntm-emu-licence');
+  if (!el?.textContent) return undefined;
+  try {
+    const bin = atob(el.textContent.replace(/\s+/g, ''));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  } catch { return undefined; }
+}
+
+function aboutPanel(): HTMLElement {
+  return h('div', {},
+    h('p', {}, h('strong', {}, APP_NAME), ' version ' + APP_VERSION),
+    h('p', {}, 'A browser-based course editor for Neo Turf Masters. Build golf courses, share them as small XML files and export them into a copy of your own ROM set.'),
+    h('ul', {},
+      h('li', {}, 'Source code: ', link(SOURCE_URL, SOURCE_URL)),
+      h('li', {}, 'Report a problem or suggest a feature: ', link(ISSUES_URL, ISSUES_URL))),
+    h('p', { class: 'muted small' }, 'Emulation in the test panel by MAME. Unofficial fan tool; see Legal.'));
+}
+
+function creditsPanel(): HTMLElement {
+  return h('div', {},
+    h('p', {}, APP_NAME + ' is built on the work of these projects and people. Thank you!'),
+    h('ul', { class: 'credits' }, CREDITS.map(c => h('li', {},
+      h('strong', {}, c.name), ' — ', c.role.replace(/\.$/, ''), '. ', c.who, '. Licence: ', c.licence, '.', c.url ? [' ', link(c.url, c.url)] : null))),
+    h('p', { class: 'small' }, 'Full licence texts: LICENSE and THIRD_PARTY_NOTICES.md in the source repository and release folder; MAME\'s are in the emu folder (see Legal).'));
+}
+
+function legalPanel(doc: Document): HTMLElement {
+  const embedded = embeddedEmulatorLicence(doc);
+  const emu = embedded
+    ? h('details', {}, h('summary', {}, 'MAME licence and source offer (included in this file)'),
+        h('pre', { class: 'licence-text', style: { whiteSpace: 'pre-wrap', maxHeight: '40vh', overflow: 'auto', fontSize: '12px' } }, embedded))
+    : h('ul', {},
+        h('li', {}, 'MAME source (' + MAME_TAG + '): ', link(MAME_SOURCE_URL, MAME_SOURCE_URL)),
+        h('li', {}, 'Build script: tools/emu/build-mame-wasm.sh in ', link(SOURCE_URL, SOURCE_URL)),
+        h('li', {}, 'With the emulator files installed: ', link('emu/SOURCE-OFFER.txt', 'source offer'), ', ', link('emu/COPYING.txt', 'MAME COPYING'), ', ', link('emu/legal/GPL-2.0.txt', 'GNU GPL v2'), ', ', link('emu/legal/BSD-3-Clause.txt', 'BSD-3-Clause')));
+  return h('div', {}, LEGAL_PARAGRAPHS.map(p => h('p', {}, p)), h('h3', {}, 'Emulator licence'), emu);
+}
+
+/** Opens the About dialog on the given tab (About, Credits or Legal). */
+export function openAbout(tab: AboutTab = 'about', doc: Document = document): HTMLDialogElement {
+  doc.querySelector('dialog.about')?.remove();
+  const d = h('dialog', { class: 'dlg about', 'aria-labelledby': 'about-title', style: { width: 'min(760px, 96vw)' } }) as HTMLDialogElement;
+  const tabs: [AboutTab, string][] = [['about', 'About'], ['credits', 'Credits'], ['legal', 'Legal']];
+  const body = h('div', { class: 'about-body', role: 'tabpanel', tabindex: '0', style: { maxHeight: '60vh', overflow: 'auto' } });
+  const btns = new Map<AboutTab, HTMLButtonElement>();
+  const title = h('h2', { id: 'about-title' }, '');
+  const show = (t: AboutTab) => {
+    for (const [k, b] of btns) { b.setAttribute('aria-selected', String(k === t)); b.tabIndex = k === t ? 0 : -1; b.classList.toggle('primary', k === t); }
+    title.textContent = t === 'about' ? 'About ' + APP_NAME : t === 'credits' ? 'Credits' : 'Legal';
+    body.dataset.tab = t;
+    body.replaceChildren(t === 'about' ? aboutPanel() : t === 'credits' ? creditsPanel() : legalPanel(doc));
+    body.setAttribute('aria-labelledby', 'about-tab-' + t);
+  };
+  const list = h('div', { role: 'tablist', 'aria-label': 'About sections', style: { display: 'flex', gap: '6px', marginBottom: '10px' },
+    onkeydown: (e: KeyboardEvent) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const i = tabs.findIndex(([k]) => btns.get(k)?.getAttribute('aria-selected') === 'true');
+      const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]![0];
+      show(n); btns.get(n)?.focus(); e.preventDefault();
+    } },
+    tabs.map(([k, label]) => { const b = h('button', { type: 'button', role: 'tab', id: 'about-tab-' + k, 'data-tab': k, onclick: () => show(k) }, label); btns.set(k, b); return b; }));
+  d.append(title, list, body, h('div', { class: 'dlg-buttons' }, h('button', { type: 'button', onclick: () => { d.close(); d.remove(); } }, 'Close')));
+  d.addEventListener('close', () => d.remove());
+  doc.body.appendChild(d);
+  show(tab);
+  if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+  return d;
+}

@@ -1,0 +1,15 @@
+# Trace the screen flow (root actor resume PC, resume hook, course) from START to the first shot.
+WAITGAME 3000
+WATCH 0x100160 4
+WATCH 0x10EBBE 1
+WATCH 0x102EB0 4
+WATCH 0x10D4B8 2
+POKE8 0x10FD90 1
+WAIT 600
+PRESS COIN
+WAIT 60
+PRESS START
+AUTOSNAP 60 f
+TAPS A 12 90
+WAIT 600
+EXIT ok

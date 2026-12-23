@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>NTM test bench (MAME WASM prototype)</title>
+<style>body{background:#111;color:#ddd;font:14px system-ui;margin:16px} canvas{image-rendering:pixelated;width:912px;height:672px;background:#000;display:block}</style></head>
+<body>
+<h1>MAME WASM prototype (Neo Geo driver only)</h1>
+<p>Dev-only. Needs <code>ntmneo.js</code>/<code>ntmneo.wasm</code> (MAME built with Emscripten, SOURCES=src/mame/neogeo/neogeo.cpp) next to this page, served over http.</p>
+<label>turfmast.zip <input type="file" id="game"></label> <label>neogeo.zip <input type="file" id="bios"></label>
+<label>course <input id="course" type="number" value="-1" style="width:3em"></label> <label>hole <input id="hole" type="number" value="1" style="width:3em"></label>
+<label><input type="checkbox" id="mute" checked> muted</label> <button id="boot">Boot</button>
+<canvas id="canvas" width="320" height="224" oncontextmenu="event.preventDefault()"></canvas>
+<pre id="log"></pre>
+<script>
+const $ = id => document.getElementById(id);
+window.__log = [];
+const log = s => { window.__log.push(s); $('log').textContent += s + '\n'; };
+// Lua run inside MAME: optional jump to course/hole by poking work RAM once the round starts.
+function luaScript(course, hole) {
+  return `
+local mem = manager.machine.devices[":maincpu"].spaces["program"]
+local frames, phase = 0, 0
+local function tap(port, field, n) end
+emu.register_frame_done(function()
+  frames = frames + 1
+  if ${course} >= 0 and mem:read_u16(0x10d4b8) ~= ${course} and mem:read_u16(0x10d4bc) == 1 and frames > 600 then mem:write_u16(0x10d4b8, ${course}) end
+  if ${hole} > 1 and mem:read_u16(0x10d4bc) == 1 and frames > 600 then mem:write_u16(0x10d4bc, ${hole}) end
+  if frames % 300 == 0 then print("NTM frame " .. frames .. " t=" .. os.clock() .. " speed " .. manager.machine.video.speed_percent .. " course " .. mem:read_u16(0x10d4b8) .. " hole " .. mem:read_u16(0x10d4bc)) end
+end)`;
+}
+async function bootBuffers(game, bios, opts) {
+  const args = ['turfmast', '-rompath', '/roms', '-video', opts.video || 'soft', '-nokeepaspect', '-skip_gameinfo', '-verbose'];
+  if (opts.lua !== false) args.push('-autoboot_script', '/ntm.lua');
+  if (opts.mute) args.push('-sound', 'none');
+  window.Module = {
+    arguments: args,
+    canvas: $('canvas'),
+    print: s => log(s), printErr: s => log('ERR ' + s),
+    locateFile: p => new URL('./' + p, location.href).href,
+    preRun: [() => {
+      FS.mkdir('/roms');
+      FS.writeFile('/roms/turfmast.zip', new Uint8Array(game));
+      FS.writeFile('/roms/neogeo.zip', new Uint8Array(bios));
+      FS.writeFile('/ntm.lua', luaScript(opts.course, opts.hole));
+    }],
+  };
+  const s = document.createElement('script'); s.src = './ntmneo.js'; document.body.appendChild(s);
+}
+$('boot').onclick = async () => bootBuffers(await $('game').files[0].arrayBuffer(), await $('bios').files[0].arrayBuffer(),
+  { mute: $('mute').checked, course: Number($('course').value), hole: Number($('hole').value) });
+const q = new URLSearchParams(location.search);
+if (q.get('auto')) (async () => {
+  const [g, b] = await Promise.all(['turfmast.zip', 'neogeo.zip'].map(n => fetch('./local-roms/' + n).then(r => r.arrayBuffer())));
+  await bootBuffers(g, b, { mute: true, course: Number(q.get('course') ?? -1), hole: Number(q.get('hole') ?? 1), lua: q.get('lua') !== '0', video: q.get('video') || 'soft' });
+  window.__booted = true;
+})();
+</script></body></html>

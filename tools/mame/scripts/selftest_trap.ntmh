@@ -1,0 +1,7 @@
+# Self-test: hole 0 makes the game's own hole/par lookup hit its trap #15 assertion.
+# Expected result: status "trap" (exit code 2).
+INCLUDE lib_start_1p.ntmh
+GOTO 0
+SELECTCOURSE 0
+WAIT 3000
+EXIT fail no trap seen

@@ -1,0 +1,16 @@
+# Best-score insert: holes 1-16 scored 2, play 17-18; the result lands in the BEST SCORE table (shown in attract).
+# Holes 1-16 are skipped with GOTO, so their scores (player record +0x10..) are filled with 4s.
+INCLUDE lib_start_1p.ntmh
+GOTO 17
+SELECTCOURSE 0
+WAITL 0x100160 0xEBB2 2400
+POKE32 0x107014 0x02020202
+POKE32 0x107018 0x02020202
+POKE32 0x10701C 0x02020202
+POKE32 0x107020 0x02020000
+WATCH 0x10D4BC 2
+WATCH 0x100160 4
+AUTOSNAP 60 e
+TAPS A 900 40
+STATE
+EXIT ok

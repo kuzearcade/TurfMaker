@@ -1,0 +1,18 @@
+# Common prefix: boot, skip the how-to-play demo (soft DIP PLAY MANUAL = OFF),
+# coin (MVS only), 1P start, default game mode and golfer, then arrive at course select.
+# Works for MVS and AES (on AES the A taps also pass the LEVEL SELECT screen).
+# Screen detection uses the root actor resume PC (0x100160) and the resume hook (0x102EB0).
+WAITGAME 3000
+POKE8 0x10FD90 1       # soft DIP PLAY MANUAL = OFF (skip how-to-play after START)
+WAIT 600
+PRESS COIN
+WAIT 60
+PRESS START
+TAPWAITL A 90 0x100160 0xE884 2400   # until the game (mode) selection screen is live
+WAIT 90
+PRESS A
+WAITL 0x102EB0 0xE8D4 1200   # golfer select
+WAIT 90
+PRESS A
+WAITL 0x102EB0 0xE968 1200   # course select
+WAIT 90

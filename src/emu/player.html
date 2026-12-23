@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; connect-src 'self' blob: data:; style-src 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:">
+<title>Turf Maker emulator player</title>
+<!--
+  Emulator player page for Turf Maker. Runs MAME (GPL-2.0-or-later, built from the
+  mame0285 tag by tools/emu/build-mame-wasm.sh; see docs/emulator.md for the source offer)
+  inside an iframe of the editor. It contains no game or BIOS data: the editor sends the
+  user's own files with postMessage and they live only in this page's memory.
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; outline: none; }
+  #msg { position: absolute; inset: auto 0 0 0; color: #ccc; font: 13px system-ui, sans-serif; padding: 6px 10px; background: rgba(0,0,0,.6); }
+  #msg:empty { display: none; }
+  #jump { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #000; color: #ddd; font: 15px system-ui, sans-serif; }
+  #jump[hidden] { display: none; }
+</style></head>
+<body>
+<canvas id="canvas" width="320" height="224" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+<div id="msg"></div>
+<div id="jump" hidden>Jumping to the hole…</div>
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('canvas');
+  const msg = document.getElementById('msg');
+  const jumpCover = document.getElementById('jump');
+  const CMD = '/ntm_cmd';
+  const parentWin = window.parent;
+  // logs and status only go to the parent; '*' is needed when the origin is opaque (file://)
+  const target = location.origin === 'null' ? '*' : location.origin;
+  const post = (m, transfer) => { try { parentWin.postMessage(Object.assign({ ntmEmu: 1 }, m), target, transfer || []); } catch (e) { /* parent gone */ } };
+  let booted = false, paused = false, pending = '';
+
+  function fsWriteCmd(c) {
+    // FS is a global of the Emscripten script (reading Module.FS aborts when it is not exported)
+    const fs = typeof FS !== 'undefined' ? FS : undefined;
+    if (!fs || !fs.writeFile) { pending += c + ' '; return; }
+    let prev = '';
+    try { prev = fs.readFile(CMD, { encoding: 'utf8' }); } catch (e) { prev = ''; }
+    fs.writeFile(CMD, prev + ' ' + pending + c + ' '); pending = '';
+  }
+  // Fast-forward for "jump straight to the hole": MAME's Emscripten main loop advances 1/60 s of
+  // emulated time per call, so the speed is set by how often the browser calls it. Mode 1
+  // (requestAnimationFrame) is real time; mode 2 (setImmediate) runs as fast as the machine allows.
+  // The Lua script asks with "NTMQ fast 1" / "NTMQ fast 0"; the picture is covered meanwhile.
+  let fastWanted = false, fastTries = 0;
+  function applyFast() {
+    // MainLoop and _emscripten_set_main_loop_timing are globals of ntmneo.js (a classic script)
+    const ml = typeof MainLoop !== 'undefined' ? MainLoop : undefined;
+    const timing = typeof _emscripten_set_main_loop_timing === 'function' ? _emscripten_set_main_loop_timing : undefined;
+    if (!ml || !ml.func || !timing) { if (fastTries++ < 100) setTimeout(applyFast, 50); return; }
+    fastTries = 0;
+    timing(fastWanted ? 2 : 1, fastWanted ? 0 : 1);
+  }
+  function setFast(on) {
+    fastWanted = on; jumpCover.hidden = !on; applyFast();
+    post({ type: 'status', event: 'fast', args: [on ? '1' : '0'] });
+  }
+  async function gunzip(bytes) {
+    const ds = new DecompressionStream('gzip');
+    const buf = await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer();
+    return new Uint8Array(buf);
+  }
+
+  async function boot(m) {
+    if (booted) { post({ type: 'error', message: 'already running (reload the player to boot again)' }); return; }
+    booted = true;
+    msg.textContent = 'Starting MAME…';
+    // -window: stay in the page's canvas (without it MAME asks for fullscreen on the first click or key)
+    const args = ['turfmast', '-rompath', '/roms', '-video', 'soft', '-window', '-nokeepaspect', '-skip_gameinfo', '-nomouse', '-joystick',
+      '-autoboot_script', '/ntm.lua', '-autoboot_delay', '0'];
+    if (m.hardMute) args.push('-sound', 'none');
+    if (m.biosName) args.push('-bios', String(m.biosName).replace(/[^a-z0-9-]/g, ''));
+    const Module = {
+      arguments: args, canvas,
+      print: s => {
+        if (typeof s === 'string' && s.startsWith('NTMQ ')) {
+          const p = s.slice(5).split(' ');
+          if (p[0] === 'fast') setFast(p[1] === '1');
+          else { post({ type: 'status', event: p[0], args: p.slice(1) }); if (p[0] === 'game') msg.textContent = ''; }
+        } else post({ type: 'log', text: String(s) });
+      },
+      printErr: s => post({ type: 'log', text: 'ERR ' + s }),
+      locateFile: p => { try { return new URL('./' + p, location.href).href; } catch (e) { return p; } },   // blob: pages have no base
+      onAbort: what => post({ type: 'error', message: 'emulator stopped: ' + what }),
+      quit: (status) => post({ type: 'status', event: 'exit', args: [String(status)] }),
+      preRun: [() => {
+        const fs = FS;   // global of ntmneo.js
+        fs.mkdir('/roms');
+        fs.writeFile('/roms/turfmast.zip', new Uint8Array(m.game));
+        fs.writeFile('/roms/neogeo.zip', new Uint8Array(m.bios_zip));
+        fs.writeFile('/ntm.lua', m.lua);
+        if (pending) { fs.writeFile(CMD, pending); pending = ''; }
+      }],
+      onRuntimeInitialized: () => post({ type: 'status', event: 'started', args: [] }),
+    };
+    if (m.engine && m.engine.wasmGz) Module.wasmBinary = await gunzip(m.engine.wasmGz);
+    window.Module = Module;
+    const s = document.createElement('script');
+    if (m.engine && m.engine.js) s.textContent = m.engine.js; else s.src = './ntmneo.js';
+    s.onerror = () => post({ type: 'error', message: 'could not load ntmneo.js' });
+    document.body.appendChild(s);
+    canvas.focus();
+  }
+
+  window.addEventListener('message', ev => {
+    if (ev.source !== parentWin) return;
+    const m = ev.data; if (!m || m.ntmEmu !== 1) return;
+    if (m.type === 'boot') boot(m).catch(e => post({ type: 'error', message: String(e && e.message || e) }));
+    else if (m.type === 'cmd') {
+      const M = window.Module;
+      if (m.cmd === 'pause' && M && M.pauseMainLoop) { M.pauseMainLoop(); paused = true; post({ type: 'status', event: 'paused', args: ['1'] }); }
+      else if (m.cmd === 'resume' && M && M.resumeMainLoop) { M.resumeMainLoop(); paused = false; post({ type: 'status', event: 'paused', args: ['0'] }); canvas.focus(); }
+      else if (m.cmd === 'focus') canvas.focus();
+      else if (['mute', 'unmute', 'reset', 'replay'].includes(m.cmd)) { if (m.cmd === 'replay' && paused && M && M.resumeMainLoop) { M.resumeMainLoop(); paused = false; } fsWriteCmd(m.cmd); canvas.focus(); }
+    }
+  });
+  window.addEventListener('messageerror', () => post({ type: 'error', message: 'could not receive data from the editor (message could not be cloned)' }));
+  canvas.addEventListener('click', () => canvas.focus());
+
+  // Tell the editor whether the engine files are here (split build) or must come from it (single file).
+  (async () => {
+    let engine = false, detail = '';
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      try {
+        const [j, w] = await Promise.all(['./ntmneo.js', './ntmneo.wasm'].map(f => fetch(f, { method: 'HEAD', cache: 'no-store' })));
+        engine = j.ok && w.ok; if (!engine) detail = 'ntmneo.js / ntmneo.wasm not found next to player.html';
+      } catch (e) { detail = String(e && e.message || e); }
+    } else detail = location.protocol === 'file:' ? 'opened from file:// (browsers cannot load WebAssembly files from disk; serve the folder over http)' : 'embedded';
+    post({ type: 'ready', engine, detail });
+  })();
+})();
+</script>
+</body></html>

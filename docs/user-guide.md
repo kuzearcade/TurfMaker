@@ -1,0 +1,198 @@
+# User guide
+
+## 1. Open the editor and provide your ROM
+
+1. Open `index.html` in a current browser (Chrome, Edge, Firefox or Safari).
+2. Pick or drag in your MAME **`turfmast.zip`** (the nine `200-*` files). The page checks every file
+   against known SHA-256 hashes and shows a per-file result.
+   - A `neogeo.zip` (BIOS) or a broken zip is refused with an explanation.
+   - An already modified set is detected; the editor asks for the original, because it needs unmodified
+     data to build its catalogue and clean exports.
+3. Optional: tick **Remember on this device** to keep the zip in this browser's storage (IndexedDB).
+   Use **File > Forget ROM** to remove it. The ROM never leaves your computer.
+
+## 2. The screen
+
+- **Top bar:** File menu, undo/redo, course tabs (several courses can be open), Course settings,
+  problems counter, Export ROM.
+- **Left:** tools, brush size, the palette with filters *All / USA / Germany / Japan / Australia / Custom /
+  Packs*. Terrain is grouped in folding families (Solid ground, edges, greens, bunkers, cart paths, water,
+  bridges/cliffs, sea cliffs, free-form art). Objects and course markers follow.
+- **Centre:** the hole, drawn with the game's own tiles. Tee at the bottom, green at the top.
+- **Right:** minimap, hole inspector (name, par, wind, theme, yardage, notes, size, import original),
+  selection inspector, checks list grouped by hole (click a problem to jump to it).
+- **Bottom:** the 18 holes.
+
+## 3. Tools and shortcuts
+
+Press **?** in the editor for the full list.
+
+| Key | Tool / action |
+|---|---|
+| B | Paint terrain |
+| R | Rectangle |
+| F | Fill area |
+| E | Eraser |
+| K | Green slope (16 directions, strength 0-3) |
+| I | Pick terrain (eyedropper) |
+| V | Select / move (objects, pins, tee, areas) |
+| O | Place object |
+| U | Ruler (yards) |
+| H | Pan (also Space-drag, middle or right drag) |
+| [ / ] | Smaller / bigger brush |
+| + / - / 0 | Zoom in / out / fit hole (mouse wheel zooms) |
+| G | Toggle grid |
+| PageDown or . / PageUp or , | Next / previous hole |
+| Ctrl+Z, Ctrl+Y (Ctrl+Shift+Z) | Undo, redo (one step per brush stroke) |
+| Ctrl+C, Ctrl+V, M, Shift+M | Copy area, paste, mirror clipboard left/right, top/bottom |
+| Delete / Backspace, Esc | Delete selection, cancel |
+| Ctrl+S, Ctrl+O, Ctrl+Alt+N | Save course XML, open course XML, new course |
+
+Distances: 1 cell = 16 map units = 4 yards. The distance overlay shows tee to the selected pin and the
+range over all 8 pins.
+
+## 4. Painting terrain
+
+- **Solid ground** brushes (fairway, rough, heavy rough, green, out of bounds, water hazard, sea, cart path,
+  bunker) paint *surfaces*. With **Automatic edges** on, the editor picks the game's edge, corner and
+  shape pieces so borders look like the original courses. Greens get a fairway collar automatically.
+- **Style:** prefer one course's pieces (e.g. Japan bunkers) or mix all.
+- **Individual pieces** (any family, or the eyedropper) paint one raw terrain word, for bridges, cliffs,
+  waterfalls and other picture pieces that auto edges never choose.
+- **Green slope** sets the break direction and strength used by the putting physics.
+- Limits of auto edges: a cell can only mix two surfaces, so three-way joins get a straight cut; very
+  large single-direction slopes show a grid pattern (use gradients).
+
+## 5. Objects, tee, pins, mounds
+
+- Trees and objects come from all four courses. Every hole needs one tee and 8 pin positions; up to 2
+  height mounds.
+- The flag, tee and mound records are managed by the Tee / Pin / Mound tools (they are not shown as
+  normal objects).
+- Mixing tree types from different courses works: an export patch makes each tree collide as its own
+  type and draw its own canopy.
+
+## 6. Themes
+
+Each hole's **theme** chooses the scenery (backdrop, sky, horizon, scene colours, shot-result backdrops)
+and the music from any of the four courses. Per course (Course settings) you can also choose the voice
+line, the clubhouse ("Final Day Start") scenery and the scorecard background from one of the originals.
+
+**Your own sky (Theme manager).** File → Theme manager… or **Themes…** next to the hole's theme opens the
+theme manager. **New theme…** or **New theme from a picture…** opens the theme editor: load a picture (wide
+panoramas work best; the band is 512 × 96 pixels and wraps once per full turn), choose how it fits, check the
+seam with the "Turn the view" slider, pick the **base course** (golfer scene colours, the picture behind the
+shot result, how the lower band scrolls, default music), optionally other music, and how many palettes
+(up to 4 × 15 colours). The preview shows the colours the game will use. Saved themes appear in every hole's
+theme list; **Use on this hole** / **Use on all holes** apply them. **Export** writes a `.ntmtheme.xml` to
+share, **Import theme…** reads one (or an asset pack), **Duplicate…** copies a custom theme, and
+**New theme on this base…** on an original theme copies only its settings (never its picture). Courses embed
+their custom themes when "Embed my assets" is on, and the export writes them into the ROM (sprite tiles,
+palettes and a small patch; the export dialog shows the space used). Format notes:
+[custom-themes.md](format/custom-themes.md).
+
+## 7. Names and artwork
+
+- **In-game name:** 1-8 characters (A-Z, 0-9, space, . - '). This is real text in the best-score table.
+- **Label:** 1-12 characters (also !), shown instead of "USA", "GERMANY", etc. in generated art.
+- **Tournament titles** (stroke play and match play): up to 24 characters.
+- **Yardage:** each hole's board yardage is computed along the fairway; you can override it per hole.
+- **Course artwork panel:** previews every generated picture (hole pictures, strip maps, HUD labels,
+  par rows, title banners, logo, select-screen card and panel). Choose the featured hole, camera angle
+  and dithering, or replace any picture with your own PNG.
+
+## 8. Custom objects, textures and asset packs
+
+- Open the asset editor, import a PNG (or sprite sheet), crop, choose the transparent colour, colour
+  reduction (15 colours + transparent) and dithering, set the anchor and collision box, and choose a
+  behaviour: **obstacle** (collides like a tree) or **decoration** (no collision). Max 256x256 pixels,
+  one frame. Terrain textures keep the behaviour of a chosen surface (fairway, rough, ...).
+- **Texture layout** (asset editor):
+  - **Single tile**: one 16x16 picture repeated in every cell.
+  - **Repeating pattern**: a bigger picture (for example 32x32 or 64x64, at most 128x128) repeats
+    across the area seamlessly. Each 16x16 part uses one free game tile of that surface, so big
+    patterns use more of the shared room (the editor warns above 16 parts).
+  - **Piece sheet**: the 48x80 guide; only the middle fill piece is used. The game's own edge
+    pieces join a textured area to its neighbours.
+
+  The layout is guessed from the picture size; change it if the guess is wrong.
+- **Colours.** A texture must use one of the game's existing terrain palettes. The editor tries each
+  suitable palette and keeps the one that looks closest to your picture, matching colours as the
+  eye sees them and keeping colours that are different in your picture different on screen. If
+  two colours still end up looking the same, the editor says so; pick colours closer to the game's
+  greens or turn dithering on.
+- Painted textures behave exactly like their surface in the checks panel and in Playtest. In
+  Playtest, the game view of a hole with custom objects or textures runs on the same patched ROM an
+  export would build, so your objects appear there exactly as in the game. The 3D ground keeps the
+  surface's standard look, as in the game.
+- Assets live in your browser library; export/import single assets or **.ntmassets.xml** packs.
+  Images that match graphics from the game are refused.
+- Custom objects use spare graphics space in the ROM; the export dialog shows how much is left.
+
+## 9. Saving and sharing
+
+- Courses autosave in the browser. **File > Save** downloads a **.ntmcourse.xml** file.
+- A course file contains no game data: terrain values, positions and names only, with game assets referred
+  to by name (for example `game:usa/obj/a`). Your custom assets can be embedded or supplied separately.
+  Anyone with their own ROM can open it. Generated artwork is rebuilt at export, not stored.
+
+## 10. Export
+
+1. Click **Export ROM...**. For each slot (USA, Germany, Japan, Australia) choose *Keep original* or one of
+   your courses. A course can only fill one slot; up to four custom courses per export.
+2. Check the budget meters (program ROM space, graphics tiles, palettes, and the shared water-crossing /
+   cliff / waterfall tables, which hold 6 / 6 / 3 entries across all four slots) and fix any problems.
+3. **Build**, then download:
+   - `turfmast.zip` with only the changed files replaced (usually `200-p1.p1`, plus `200-c1.c1` and
+     `200-c2.c2` when artwork or custom graphics are used);
+   - the raw changed files;
+   - **IPS** or **BPS** patches per changed file (apply to your original files);
+   - an export profile XML (which course went where; no game data).
+
+## 11. Playing your courses
+
+- **In the page:** the Playtest mode plays the current hole with physics ported from the game.
+  **Test in emulator** (if the emulator files are installed next to the page; see docs/emulator.md) boots
+  the export with your own `neogeo.zip` and can jump to the hole you are editing.
+- **MAME:** put the exported `turfmast.zip` in your ROM folder (keep a backup of the original). MAME
+  prints **"WRONG CHECKSUMS"**; this is expected for a modified set and the game runs normally.
+- **Real hardware:** write the changed files to a flash cart or EPROMs. `200-p1.p1` is 2 MiB, stored
+  with the high and low 1 MiB halves swapped and 16-bit words byte-swapped as in the MAME set (MAME's
+  `ROM_LOAD16_WORD_SWAP` layout); convert to your cart's format if needed. `200-c1.c1` / `200-c2.c2`
+  are an interleaved pair (odd/even bitplanes) and must be written together. Check your flash cart's
+  documentation for the file layout it expects.
+
+## 12. Limits (from the format research)
+
+- Map size: up to 12,800 cells; above 11,115 (the largest original, 57x195) gives a warning.
+- Objects: 45 records per hole; 2 height mounds; 8 pins; green outline up to 50 points.
+- Trees (types 4/5/0xA/0xC) must be in non-decreasing y order (the editor sorts automatically).
+- More than 20 trees in view at once halts the game; the 3D view draws only 13 / 9 / 4 trees per band.
+- Shared tables across all slots: 6 water-crossing bands, 6 cliff records, 3 waterfall sounds.
+- In-game name 8 characters; label 12; titles 24.
+- Custom objects: one frame, 256x256 max, about 850 spare graphics tiles in total.
+
+## 13. Hints and catches
+
+Practical tips and the surprises to watch for (resizing, object and tree limits, the 3D view,
+custom assets, names, export): see [tips-and-catches.md](tips-and-catches.md).
+
+## 14. Tutorial
+
+New to the editor? **Help → Tutorial: build your first hole** walks you through one hole in 15 short
+steps: the map, moving around, Resize, painting rough, fairway, green and slope, a bunker and a pond,
+the tee, pins and distances, trees and the object limit, name/par/wind, the Checks panel, Playtest,
+saving and what to do next. It runs on its own **Tutorial course** tab, so your courses are never
+touched; each step lights up the control to use and moves on when you have done it, or press
+**Do it for me** (every action can be undone). The tutorial is also offered in the bar under the map
+when the editor opens with a new course (**Don't show again** hides it), on the **Welcome back**
+dialog and in the keyboard shortcuts panel (**?**). When you exit or finish you choose whether to
+keep the Tutorial course open or close it.
+
+## 15. About, credits and legal
+
+**Help → About Turf Maker**, **Credits** and **Legal** (also linked at the bottom of the ROM screen) show the
+version, the source code and issue links (<https://github.com/kuzearcade/turfmaker>), who made the parts
+Turf Maker uses (including MAME, which powers the test emulator), and the legal notes: Turf Maker is an
+unofficial fan tool, contains no game data, and the emulator is GPL-licensed MAME. Details:
+[credits.md](credits.md) and [legal.md](legal.md).

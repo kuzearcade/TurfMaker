@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NTM emulator test bench (FBNeo WASM prototype)</title>
+<style>
+ body { font: 14px system-ui, sans-serif; background: #111; color: #ddd; margin: 16px; }
+ canvas { image-rendering: pixelated; width: 912px; height: 672px; background: #000; display: block; margin: 8px 0; }
+ fieldset { border: 1px solid #444; margin: 6px 0; } label { margin-right: 12px; }
+ #log { white-space: pre-wrap; font: 12px monospace; color: #9c9; max-height: 160px; overflow: auto; }
+</style>
+</head>
+<body>
+<h1>Emulator test bench (prototype)</h1>
+<p>Dev-only prototype. Needs <code>fbneo-neogeo.js</code> and <code>fbneo-neogeo.wasm</code> (FinalBurn Neo, non-commercial licence) next to this page,
+served over http (e.g. <code>python3 -m http.server</code>). Your files never leave the browser.</p>
+<fieldset>
+ <label>Game zip (turfmast.zip) <input type="file" id="game" accept=".zip"></label>
+ <label>BIOS zip (neogeo.zip) <input type="file" id="bios" accept=".zip"></label>
+ <label><input type="checkbox" id="aes"> AES (home) mode</label>
+ <button id="boot">Boot</button>
+</fieldset>
+<fieldset>
+ <label>Course <select id="course"><option value="-1">(normal)</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+ <label>Hole <input id="hole" type="number" min="1" max="18" value="1" style="width:4em"></label>
+ <button id="quick">Quick start to course/hole</button>
+ <button id="save">Save state</button> <button id="load">Load state</button>
+ <label><input type="checkbox" id="mute"> mute</label>
+</fieldset>
+<canvas id="screen" width="304" height="224"></canvas>
+<p>Keys: arrows = joystick, Z/X/C/V = A/B/C/D, Enter = start, 5 = coin.</p>
+<div id="log"></div>
+<script type="module">
+const $ = id => document.getElementById(id);
+const logEl = $('log');
+const log = s => { logEl.textContent += s + '\n'; logEl.scrollTop = 1e9; };
+window.__log = [];
+const tlog = s => { window.__log.push(s); log(s); };
+
+// --- minimal zip reader (stored + deflate) using DecompressionStream ---
+async function unzip(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let eocd = -1; for (let i = u8.length - 22; i >= 0; i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('not a zip');
+  const n = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true); const out = {};
+  for (let k = 0; k < n; k++) {
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+    const nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lho = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl));
+    const ds = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true);
+    const data = u8.subarray(ds, ds + csize);
+    out[name] = method === 0 ? data : new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    p += 46 + nl + el + cl;
+  }
+  return out;
+}
+
+const AUTO = !!new URLSearchParams(location.search).get('auto');
+const INP = { LEFT: 1, RIGHT: 2, UP: 4, DOWN: 8, START: 16, SELECT: 32, A: 64, B: 128, C: 256, D: 512 };
+const KEYS = { ArrowLeft: INP.LEFT, ArrowRight: INP.RIGHT, ArrowUp: INP.UP, ArrowDown: INP.DOWN, Enter: INP.START, Digit5: INP.SELECT, KeyZ: INP.A, KeyX: INP.B, KeyC: INP.C, KeyV: INP.D };
+let mod = null, W = 304, H = 224, keys = 0, scripted = 0, running = false, ramBase = -1, p1 = null, state = null, frameHook = null;
+const ctx = $('screen').getContext('2d'); let img = ctx.createImageData(W, H);
+let audioCtx = null, audioNode = null; const aq = []; let aqLen = 0;
+
+function setupAudio() {
+  audioCtx = new AudioContext({ sampleRate: 44100 });
+  audioNode = audioCtx.createScriptProcessor(2048, 0, 2);
+  audioNode.onaudioprocess = e => {
+    const L = e.outputBuffer.getChannelData(0), R = e.outputBuffer.getChannelData(1);
+    for (let i = 0; i < L.length; i++) {
+      while (aq.length && aq[0].pos >= aq[0].d.length) aq.shift();
+      if (!aq.length || $('mute').checked) { L[i] = R[i] = 0; continue; }
+      const c = aq[0]; L[i] = c.d[c.pos++] / 32768; R[i] = c.d[c.pos++] / 32768;
+    }
+  };
+  audioNode.connect(audioCtx.destination);
+}
+
+async function boot() {
+  const g = $('game').files[0], b = $('bios').files[0];
+  if (!g || !b) { log('pick both zips'); return; }
+  await bootBuffers(await g.arrayBuffer(), await b.arrayBuffer());
+}
+async function bootBuffers(gameBuf, biosBuf) {
+  p1 = (await unzip(gameBuf))['200-p1.p1'];
+  if (!p1) throw new Error('200-p1.p1 missing');
+  if (!AUTO) { try { setupAudio(); } catch (e) { log('audio off: ' + e); } } // automated runs stay silent
+  const init = (await import(new URL('./fbneo-neogeo.js', location.href).href)).default;
+  let ready; const romReady = new Promise(r => (ready = r));
+  mod = await init({
+    print: s => console.log(s), printErr: s => console.log(s),
+    locateFile: p => new URL('./' + p, location.href).href,
+    setRomProps: (w, h, rot, flip, depth) => { W = w; H = h; img = ctx.createImageData(W, H); $('screen').width = W; $('screen').height = H; ready(); },
+    setVisibleSize: () => {}, setAspectRatio: () => {},
+    audioCallback: (ptr, len) => { if (audioCtx) { aq.push({ d: new Int16Array(mod.HEAP16.buffer, ptr, len * 2).slice(), pos: 0 }); if (aq.length > 8) aq.shift(); } },
+    drawScreen: ptr => { const n = W * H, s = new Uint8Array(mod.HEAP8.buffer, ptr, n * 4), d = img.data; for (let i = 0; i < n; i++) { d[4*i] = s[4*i+2]; d[4*i+1] = s[4*i+1]; d[4*i+2] = s[4*i]; d[4*i+3] = 255; } },
+    addFile: () => {}, addInput: () => {}, addArchive: () => {},
+  });
+  mod.FS.mkdir('roms');
+  mod.FS.writeFile('roms/turfmast.zip', new Uint8Array(gameBuf));
+  mod.FS.writeFile('roms/neogeo.zip', new Uint8Array(biosBuf));
+  if ($('aes').checked) mod._setForceAes(1);
+  mod.cwrap('startMain', 'number', ['string'])('turfmast');
+  await romReady;
+  tlog('booted ' + W + 'x' + H);
+  running = true; loop();
+}
+
+function step() {
+  mod._setEmInput(0, keys | scripted, 0, 0, 0, 0);
+  mod._collectGameInputs(); mod._doLoop();
+  if (frameHook) frameHook();
+}
+let last = 0, acc = 0; const FRAME = 1000 / 59.1856;
+function loop(t = performance.now()) {
+  if (!running) return;
+  if (!last) last = t; acc += Math.min(100, t - last); last = t;
+  while (acc >= FRAME) { step(); acc -= FRAME; }
+  ctx.putImageData(img, 0, 0);
+  requestAnimationFrame(loop);
+}
+
+// --- RAM access: locate 64 KiB work RAM in the wasm heap (stored as byte-swapped 16-bit words) ---
+// The best-score table at RAM 0x100004 is copied from a ROM template at CPU 0x745B5 at boot.
+function cpuByte(a) { return p1[(a + 0x100000) ^ 1]; }
+function findRam() {
+  const pat = Array.from({ length: 22 }, (_, i) => cpuByte(0x745b7 + i));
+  for (let i = 0; i + 1 < pat.length; i += 2) { const t = pat[i]; pat[i] = pat[i + 1]; pat[i + 1] = t; }
+  const heap = new Uint8Array(mod.HEAP8.buffer);
+  outer: for (let i = 0; i < heap.length - 32; i += 2) {
+    for (let j = 0; j < pat.length; j++) if (heap[i + j] !== pat[j]) continue outer;
+    return i - 6;
+  }
+  return -1;
+}
+const rd8 = a => new Uint8Array(mod.HEAP8.buffer)[ramBase + (((a - 0x100000) & 0xffff) ^ 1)];
+const wr8 = (a, v) => { new Uint8Array(mod.HEAP8.buffer)[ramBase + (((a - 0x100000) & 0xffff) ^ 1)] = v; };
+const rd16 = a => (rd8(a) << 8) | rd8(a + 1);
+const wr16 = (a, v) => { wr8(a, v >> 8); wr8(a + 1, v & 255); };
+window.__ram = { rd16: a => rd16(a), wr16: (a, v) => wr16(a, v) };
+
+// Quick start: coin, start, accept defaults with A; force course index and hole number before the hole loads.
+async function quickStart() {
+  if (ramBase < 0) ramBase = findRam();
+  if (ramBase < 0) { tlog('RAM not found yet (wait for the attract screen)'); return; }
+  const course = Number($('course').value), hole = Number($('hole').value);
+  const wait = n => new Promise(r => { const target = n; let c = 0; const prev = frameHook; frameHook = () => { prev && prev(); if (++c >= target) { frameHook = prev; r(); } }; });
+  const press = async (bits, hold = 6, gap = 20) => { scripted = bits; await wait(hold); scripted = 0; await wait(gap); };
+  await press(INP.SELECT); await press(INP.START, 6, 120);
+  // A presses: golfer select, course select, ... Course index is forced right after the course is picked (4th press).
+  for (let i = 0; i < 4; i++) await press(INP.A, 6, 90);
+  if (course >= 0) wr16(0x10d4b8, course);
+  frameHook = () => { if (rd16(0x10d4bc) === 1 && hole !== 1) wr16(0x10d4bc, hole); };
+  for (let i = 0; i < 3; i++) await press(INP.A, 6, 90);
+  frameHook = null;
+  tlog('quick start: course ' + rd16(0x10d4b8) + ' hole ' + rd16(0x10d4bc));
+}
+window.__quick = (c, h) => { $('course').value = String(c); $('hole').value = String(h); return quickStart(); };
+
+addEventListener('keydown', e => { if (KEYS[e.code]) { keys |= KEYS[e.code]; e.preventDefault(); } audioCtx?.resume(); });
+addEventListener('keyup', e => { if (KEYS[e.code]) keys &= ~KEYS[e.code]; });
+$('boot').onclick = () => boot().catch(e => tlog('error ' + e));
+$('quick').onclick = () => quickStart();
+$('save').onclick = () => { mod._saveAllState(1); state = mod.FS.readFile('/libsdl/fbneo/states/turfmast.fs.all'); tlog('saved ' + state.length + ' bytes'); };
+$('load').onclick = () => { if (state) { mod.FS.writeFile('/libsdl/fbneo/states/turfmast.fs.all', state); mod._saveAllState(0); tlog('loaded'); } };
+
+// Automated local testing only: ?auto=1 fetches ./local-roms/turfmast.zip and ./local-roms/neogeo.zip from the dev server.
+if (new URLSearchParams(location.search).get('auto')) {
+  (async () => {
+    const [g, b] = await Promise.all(['turfmast.zip', 'neogeo.zip'].map(n => fetch('./local-roms/' + n).then(r => r.arrayBuffer())));
+    await bootBuffers(g, b);
+    window.__booted = true;
+  })().catch(e => tlog('auto error ' + e));
+}
+</script>
+</body>
+</html>

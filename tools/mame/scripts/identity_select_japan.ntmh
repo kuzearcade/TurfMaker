@@ -1,0 +1,8 @@
+# Course select: cursor to course 2 (japan), confirm, snapshot the intro screens up to the first tee shot.
+INCLUDE lib_start_1p.ntmh
+SNAP select_initial
+SELECTCOURSE 2
+AUTOSNAP 30 s
+WAIT 2400
+STATE
+EXIT ok

@@ -1,0 +1,10 @@
+# European soft DIP LANGUAGE (0x10FD93) = 2; course select (Japan course) and intro screens.
+WAITGAME 3000
+POKE8 0x10FD93 2
+INCLUDE lib_start_1p.ntmh
+SNAP select_initial
+SELECTCOURSE 1
+AUTOSNAP 30 s
+WAIT 2400
+STATE
+EXIT ok

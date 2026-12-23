@@ -1,0 +1,31 @@
+{
+  "name": "turfmaker",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:local": "NTM_LOCAL=1 vitest run",
+    "typecheck": "tsc --noEmit",
+    "audit": "node tools/audit.mjs",
+    "test:e2e": "vite build && node tools/emu/package-emu.mjs --if-available && playwright test",
+    "build:emu": "node tools/emu/package-emu.mjs",
+    "build:emu:full": "node tools/emu/package-emu.mjs --full",
+    "release": "npm run build && npm test && npm run audit && node tools/release.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "fast-xml-parser": "^5.12.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "fflate": "^0.8.4"
+  }
+}

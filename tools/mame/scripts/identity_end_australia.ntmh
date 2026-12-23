@@ -1,0 +1,16 @@
+# Play holes 17-18 of course 3 by tapping A, to reach scorecard, results, best-score table, ending.
+# Holes 1-16 are skipped with GOTO, so their scores (player record +0x10..) are filled with 4s.
+INCLUDE lib_start_1p.ntmh
+GOTO 17
+SELECTCOURSE 3
+WAITL 0x100160 0xEBB2 2400
+POKE32 0x107014 0x04040404
+POKE32 0x107018 0x04040404
+POKE32 0x10701C 0x04040404
+POKE32 0x107020 0x04040000
+WATCH 0x10D4BC 2
+WATCH 0x100160 4
+AUTOSNAP 60 e
+TAPS A 600 40
+STATE
+EXIT ok

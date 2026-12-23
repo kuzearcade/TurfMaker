@@ -1,0 +1,14 @@
+# Explore: coin, start, then press A periodically with autosnaps
+WAITGAME 3000
+WAIT 600
+AUTOSNAP 120 ex
+PRESS COIN
+WAIT 60
+PRESS START
+WAIT 240
+STATE
+TAPS A 30 90
+STATE
+WAIT 600
+STATE
+EXIT ok

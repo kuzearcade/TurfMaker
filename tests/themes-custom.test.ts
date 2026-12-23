@@ -1,0 +1,250 @@
+// A32 custom themes without a ROM: model, XML, panorama import, band quantiser, patch code (run on
+// the project's 68000 interpreter), export on a synthetic program ROM, slot themes and the manager model.
+import { describe, it, expect } from 'vitest';
+import { Cpu68k, type Bus68k } from '../src/core/preview/cpu68k';
+import { P1Image } from '../src/core/rom/p1';
+import { FreeSpaceAllocator } from '../src/core/rom/alloc';
+import { createImage } from '../src/core/gfx/image';
+import { decodeSpriteTile } from '../src/core/gfx/sprite-tile';
+import { encodePng, bytesToBase64 } from '../src/core/customassets/png-encode';
+import { assetToXml, assetFromXml, packToXml, AssetXmlError } from '../src/core/xml/asset-xml';
+import { COURSE_INDEX, HOLE_NUMBER } from '../src/core/patches/theme-hook';
+import { BACKDROP_TABLE } from '../src/core/catalogue/themes';
+import {
+  fitPanorama, blendSeam, seamStep, prepareBand, renderBand, sunsetPanorama, nightPanorama, newThemeAsset, isThemeAsset,
+  resolveThemeRef, themeToXml, themesFromXml, buildPickRoutine, buildSiteBytes, originalSiteBytes, checkBackdropSite,
+  applyCustomThemes, encodeCellMap, BACKDROP_SITE, BACKDROP_SITE_SIZE, BAND_WIDTH, BAND_HEIGHT, BAND_TILES,
+} from '../src/core/themes-custom';
+import { courseSlotTheme, sceneryCourseFor } from '../src/core/pipeline';
+import { emptyCourse } from '../src/core/model/course';
+import type { UserAsset } from '../src/core/model/asset';
+import { AssetLibrary, MemoryKV, RomTileIndex, checkImageAgainstRom } from '../src/core/library';
+import { listThemes, duplicateDraft, validateDraft, draftToAsset, themeFileName, defaultDraft } from '../src/themes-ui/model';
+import { courseAssetRefs, remapCourseRefs } from '../src/ui/custom-assets';
+import { bandWindow } from '../src/themes-ui/editor';
+
+const png = (img = sunsetPanorama()) => bytesToBase64(encodePng(img));
+const sunset = newThemeAsset({ id: 'sunset', name: 'Sunset', png: png(), base: 0 });
+const night = newThemeAsset({ id: 'night', name: 'Night', png: png(nightPanorama()), base: 2, music: 3, palettes: 2 });
+
+describe('theme assets and files', () => {
+  it('asset XML keeps the theme behaviour', () => {
+    const back = assetFromXml(assetToXml(night));
+    expect(back.kind).toBe('backdrop');
+    expect(back.behaviour).toEqual({ kind: 'theme', base: 2, music: 3, palettes: 2 });
+    expect(isThemeAsset(back)).toBe(true);
+    expect(() => assetFromXml(assetToXml(night).replace('base="2"', 'base="7"'))).toThrow(AssetXmlError);
+    expect(() => assetFromXml(assetToXml(night).replace('palettes="2"', 'palettes="5"'))).toThrow(AssetXmlError);
+  });
+  it('.ntmtheme.xml round trip; packs and bare assets are accepted; hostile files refused', () => {
+    const xml = themeToXml(sunset);
+    expect(xml).toContain('<ntmTheme');
+    expect(themesFromXml(xml)).toEqual([sunset]);
+    const pack = packToXml({ formatVersion: 1, id: 'p', name: 'P', version: '1', author: '', licence: '', description: '', assets: [sunset, night] });
+    expect(themesFromXml(pack).map(t => t.id)).toEqual(['sunset', 'night']);
+    expect(themesFromXml(assetToXml(night))[0]!.id).toBe('night');
+    expect(() => themesFromXml('<!DOCTYPE x><ntmTheme/>')).toThrow();
+    expect(() => themesFromXml(xml.replace('formatVersion="1"', 'formatVersion="9"'))).toThrow(/newer/);
+    const obj: UserAsset = { ...sunset, kind: 'object', behaviour: { kind: 'obstacle', gameType: 4 } };
+    expect(() => themesFromXml(assetToXml(obj))).toThrow(/no custom theme/);
+  });
+  it('resolves hole theme refs', () => {
+    const m = new Map([['user:night', night]]);
+    expect(resolveThemeRef('game:theme/japan', m, 0)).toEqual({ base: 2, music: 2 });
+    expect(resolveThemeRef('user:night', m, 0)).toEqual({ base: 2, music: 3, custom: 'user:night' });
+    expect(resolveThemeRef('user:gone', m, 1)).toEqual({ base: 1, music: 1 });
+  });
+});
+
+describe('panorama import', () => {
+  it('fits any picture to an opaque, seamless 512x96 band', () => {
+    const src = createImage(300, 200);
+    for (let i = 0; i < 300 * 200; i++) { src.data[i * 4] = (i % 300); src.data[i * 4 + 1] = 100; src.data[i * 4 + 2] = 50; src.data[i * 4 + 3] = i % 7 ? 255 : 0; }
+    for (const fit of ['stretch', 'crop', 'repeat'] as const) {
+      const b = fitPanorama(src, { fit });
+      expect([b.width, b.height]).toEqual([BAND_WIDTH, BAND_HEIGHT]);
+      for (let i = 3; i < b.data.length; i += 4) expect(b.data[i]).toBe(255);
+    }
+    // a horizontal ramp has a hard wrap seam; blending removes it
+    const ramp = createImage(BAND_WIDTH, BAND_HEIGHT);
+    for (let y = 0; y < BAND_HEIGHT; y++) for (let x = 0; x < BAND_WIDTH; x++) { const o = (y * BAND_WIDTH + x) * 4; ramp.data[o] = x / 2; ramp.data[o + 3] = 255; }
+    expect(seamStep(ramp)).toBeGreaterThan(80);
+    expect(seamStep(blendSeam(ramp, 32))).toBeLessThan(2);
+    // 'auto' leaves pictures that already wrap alone and blends the others
+    expect(fitPanorama(sunsetPanorama()).data).toEqual(sunsetPanorama().data);
+    expect(seamStep(fitPanorama(ramp))).toBeLessThan(seamStep(ramp) / 4);
+  });
+  it('the band window wraps', () => {
+    const w = bandWindow(sunsetPanorama(), BAND_WIDTH - 10, 320);
+    expect(w.width).toBe(320);
+    const s = sunsetPanorama();
+    expect(Array.from(w.data.slice(10 * 4, 10 * 4 + 4))).toEqual(Array.from(s.data.slice(0, 4)));
+  });
+});
+
+describe('band quantiser', () => {
+  it('fits up to n palettes of 15 colours and never uses index 0', () => {
+    for (const n of [1, 2, 4]) {
+      const b = prepareBand(sunsetPanorama(), { palettes: n });
+      expect(b.tiles.length).toBe(BAND_TILES);
+      expect(b.palettes.length).toBe(n);
+      expect(new Set(b.tilePalette).size).toBeLessThanOrEqual(n);
+      for (const t of b.tiles) for (const v of t) { expect(v).toBeGreaterThan(0); expect(v).toBeLessThan(16); }
+      expect(b.distinctTiles).toBeLessThanOrEqual(BAND_TILES);
+    }
+    const four = prepareBand(sunsetPanorama(), { palettes: 4 }), one = prepareBand(sunsetPanorama(), { palettes: 1 });
+    expect(four.error).toBeLessThan(one.error);
+    expect(prepareBand(sunsetPanorama(), { palettes: 4 })).toEqual(four);   // deterministic
+    const r = renderBand(four);
+    expect([r.width, r.height]).toEqual([BAND_WIDTH, BAND_HEIGHT]);
+    expect(() => prepareBand(createImage(10, 10))).toThrow();
+  });
+});
+
+class FlatBus implements Bus68k {
+  m = new Map<number, number>();
+  r8(a: number) { return this.m.get(a) ?? 0; }
+  r16(a: number) { return (this.r8(a) << 8) | this.r8(a + 1); }
+  w8(a: number, v: number) { this.m.set(a, v & 0xff); }
+  w16(a: number, v: number) { this.w8(a, v >> 8); this.w8(a + 1, v); }
+  put(a: number, b: Uint8Array) { b.forEach((v, i) => this.w8(a + i, v)); }
+}
+
+describe('backdrop patch code', () => {
+  it('the site keeps its size and entry; the pick routine selects the entry by slot and hole', () => {
+    const PICK = 0x1000, TABLE = 0x2000, ENTRIES = 0x3000;
+    const site = buildSiteBytes(PICK);
+    expect(site.length).toBe(BACKDROP_SITE_SIZE);
+    expect(originalSiteBytes().length).toBe(BACKDROP_SITE_SIZE);
+    for (const [slot, hole, entry] of [[0, 1, 0], [2, 7, 5], [3, 18, 4], [1, 31, 1]] as const) {
+      const bus = new FlatBus();
+      bus.put(PICK, buildPickRoutine(PICK, TABLE, ENTRIES));
+      const table = new Uint8Array(128); for (let s = 0; s < 4; s++) table.fill(s, s * 32, s * 32 + 32);
+      table[2 * 32 + 7] = 5; table[3 * 32 + 18] = 4;
+      bus.put(TABLE, table);
+      for (let e = 0; e < 6; e++) { bus.w16(ENTRIES + 8 * e, 0x0023); bus.w16(ENTRIES + 8 * e + 2, 0x1000 + e); bus.w16(ENTRIES + 8 * e + 4, 0x0006); bus.w16(ENTRIES + 8 * e + 6, 0x2000 + e); }
+      bus.put(BACKDROP_SITE, site);
+      bus.w16(COURSE_INDEX, slot); bus.w16(HOLE_NUMBER, hole);
+      const cpu = new Cpu68k(bus);
+      cpu.a[7] = 0x8000; cpu.pc = BACKDROP_SITE; cpu.d[3] = 0x1234;
+      cpu.hook = pc => pc === BACKDROP_SITE + BACKDROP_SITE_SIZE;
+      cpu.run(1000);
+      expect(cpu.pc).toBe(BACKDROP_SITE + BACKDROP_SITE_SIZE);
+      expect(cpu.a[0]! >>> 0).toBe(0x00231000 + entry);                 // cell map
+      expect(cpu.a[7]).toBe(0x8000 - 4);                                // palette list kept on the stack
+      expect(cpu.r32(cpu.a[7]!)).toBe(0x00062000 + entry);
+      expect(cpu.d[3]).toBe(0x1234);                                    // preserved
+    }
+  });
+});
+
+/** A program ROM with only what the patch checks: the original band routine start and the band table. */
+function synthP1(): P1Image {
+  const p = P1Image.fromFile(new Uint8Array(0x200000));
+  p.write(BACKDROP_SITE, originalSiteBytes());
+  for (let c = 0; c < 4; c++) { p.w32(BACKDROP_TABLE + 8 * c, 0x200000 + 0x300 * c); p.w32(BACKDROP_TABLE + 8 * c + 4, 0x61300 + 16 * c); }
+  return p;
+}
+
+describe('export on a synthetic ROM', () => {
+  it('writes tiles, cell map, palettes, list, tables and the site', () => {
+    const base = synthP1(), image = synthP1();
+    expect(() => checkBackdropSite(base)).not.toThrow();
+    const c1 = new Uint8Array(0x2000 * 64), c2 = new Uint8Array(0x2000 * 64);
+    const pool = new FreeSpaceAllocator([{ start: 0xc0000, end: 0xd0000 }]);
+    const visual = new Uint8Array(128); for (let s = 0; s < 4; s++) visual.fill(s, s * 32, s * 32 + 32);
+    const custom = new Map([[0 * 32 + 1, 'user:sunset'], [0 * 32 + 2, 'user:night'], [2 * 32 + 5, 'user:sunset']]);
+    const r = applyCustomThemes(base, image, c1, c2, visual, custom, new Map([['user:sunset', sunset], ['user:night', night]]), pool);
+    expect(r.issues).toEqual([]);
+    expect(r.patched).toBe(true);
+    expect(r.themes.map(t => [t.ref, t.entry, t.palettes])).toEqual([['user:night', 4, 2], ['user:sunset', 5, 4]]);
+    expect(image.slice(BACKDROP_SITE, 6)[0]).toBe(0x4e);
+    // the map of the sunset theme decodes back to the prepared tiles with their palette slots
+    const t = r.themes.find(x => x.ref === 'user:sunset')!;
+    const want = prepareBand(sunsetPanorama(), { palettes: 4 });
+    const px = new Uint8Array(256);
+    for (let i = 0; i < BAND_TILES; i++) {
+      const w = image.u16(t.map + 4 * i), at = image.u16(t.map + 4 * i + 2);
+      expect(at >> 8).toBe(0x28 + want.tilePalette[i]!);
+      decodeSpriteTile(c1, c2, w | (((at >> 4) & 15) << 16), px);
+      expect(Array.from(px)).toEqual(Array.from(want.tiles[i]!));
+    }
+    // palette list: slots 0x28.., banks reaching the palettes, 0xFFFF end
+    expect(image.u16(t.paletteList)).toBe(0x28);
+    expect(image.u16(t.paletteList + 16)).toBe(0xffff);
+    const bank0 = image.u16(t.paletteList + 2);
+    expect(image.u8(0xad730 + bank0 * 64 + 4)).toBe(want.palettes[0]![1]!.r);
+    // unchanged when no hole uses a custom theme
+    const none = applyCustomThemes(base, synthP1(), c1, c2, visual, new Map(), new Map(), pool);
+    expect(none.patched).toBe(false);
+    // missing assets and foreign sites are errors
+    expect(applyCustomThemes(base, synthP1(), c1, c2, visual, new Map([[1, 'user:x']]), new Map(), pool).issues[0]!.code).toBe('theme-custom-missing');
+    const odd = synthP1(); odd.w16(BACKDROP_SITE, 0x4e71);
+    expect(applyCustomThemes(odd, synthP1(), c1, c2, visual, custom, new Map(), pool).issues[0]!.code).toBe('theme-custom-site');
+  });
+  it('encodes high tile bits into the attribute', () => {
+    const map = encodeCellMap(Array(BAND_TILES).fill(0x1abcd), Array(BAND_TILES).fill(3));
+    expect([map[0], map[1], map[2], map[3]]).toEqual([0xab, 0xcd, 0x2b, 0x10]);
+  });
+});
+
+describe('slot themes with custom refs', () => {
+  it('base course for the scenery, custom band per hole, theme music when the course follows the scenery', () => {
+    const c = emptyCourse('2026-12-23T00:00:00.000Z');
+    c.holes.forEach((h, i) => { h.theme = i === 0 ? 'user:night' : i === 1 ? 'user:sunset' : 'game:theme/usa'; });
+    const assets = new Map([['user:night', night], ['user:sunset', sunset]]);
+    const t = courseSlotTheme(c, 0, assets)!;
+    expect(t.visual).toEqual([2, ...Array(17).fill(0)]);
+    expect(t.backdrop).toEqual(['user:night', 'user:sunset', ...Array(16).fill(null)]);
+    expect(t.music).toBeUndefined();
+    c.themes = { music: 'holes' };
+    expect(courseSlotTheme(c, 0, assets)!.music).toEqual([3, ...Array(17).fill(0)]);
+    c.holes.forEach(h => { h.theme = 'user:night'; });
+    expect(sceneryCourseFor(c, 0, assets)).toBe(2);
+  });
+});
+
+describe('game-graphics guard and skies', () => {
+  it('plain gradient stripes are not taken for game graphics; real patterns still are', () => {
+    const rowGrad = new Uint8Array(256), colGrad = new Uint8Array(256), pattern = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) { rowGrad[i] = 1 + (i >> 4) % 15; colGrad[i] = 1 + (i & 15) % 15; pattern[i] = 1 + ((i * 7 + (i >> 4) * 2) % 5); }
+    const idx = RomTileIndex.fromPatterns([rowGrad, colGrad, pattern]);
+    expect(idx.tiles).toBe(1);
+    const img = createImage(32, 32);
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+      const o = (y * 32 + x) * 4, v = 1 + (((y & 15) * 16 + (x & 15)) * 7 + (y & 15) * 2) % 5;
+      img.data[o] = v * 40; img.data[o + 1] = 10; img.data[o + 2] = 10; img.data[o + 3] = 255;
+    }
+    expect(checkImageAgainstRom(img, idx).ok).toBe(false);
+    const sky = createImage(64, 32);
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 64; x++) { const o = (y * 64 + x) * 4; sky.data[o] = 8 * y; sky.data[o + 1] = 100; sky.data[o + 2] = 200; sky.data[o + 3] = 255; }
+    expect(checkImageAgainstRom(sky, RomTileIndex.fromPatterns([rowGrad])).ok).toBe(true);
+  });
+});
+
+describe('theme manager model', () => {
+  it('lists game themes then custom themes; duplicates copy settings only', async () => {
+    const lib = new AssetLibrary(new MemoryKV());
+    await lib.load();
+    await lib.save(night);
+    const game = [{ ref: 'game:theme/japan', name: 'Japan' }, { ref: 'game:theme/usa', name: 'USA' }];
+    const list = listThemes(lib, game);
+    expect(list.map(e => e.ref)).toEqual(['game:theme/usa', 'game:theme/japan', 'user:night']);
+    expect(list[2]).toMatchObject({ source: 'custom', base: 2, music: 3, id: 'night' });
+    const d = duplicateDraft(list[1]!);
+    expect(d).toMatchObject({ base: 2, name: 'Copy of Japan' });
+    expect(Object.keys(d)).not.toContain('png');
+    expect(validateDraft(d, false)).toContain('Load a picture for the sky and horizon (or start from a sample).');
+    expect(validateDraft({ ...defaultDraft(), name: ' ' }, true)).toEqual(['Give the theme a name.']);
+    const a = draftToAsset({ ...d, name: 'Lake' }, png(), 'lake');
+    expect(a.behaviour).toEqual({ kind: 'theme', base: 2, palettes: 4 });
+    expect(themeFileName('Lake at dusk!')).toBe('lake-at-dusk.ntmtheme.xml');
+  });
+  it('custom hole themes are course assets (embedded, remapped on import)', () => {
+    const c = emptyCourse('2026-12-23T00:00:00.000Z');
+    c.holes[3]!.theme = 'user:night';
+    expect([...courseAssetRefs(c)]).toEqual(['user:night']);
+    remapCourseRefs(c, { 'user:night': 'user:night-2' });
+    expect(c.holes[3]!.theme).toBe('user:night-2');
+  });
+});

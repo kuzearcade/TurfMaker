@@ -1,0 +1,13 @@
+# Example: jump to course 0 hole 5, wait until the hole is live, dump the decoded map
+# shadow (0x1070A2, largest original map 0x56D6 bytes) and the render context (0x107086, 0x1C bytes).
+INCLUDE lib_start_1p.ntmh
+GOTO 5
+SELECTCOURSE 0
+WAITL 0x100160 0xEBB2 2400
+WAIT 60
+STATE
+DUMP 0x1070A2 0x56D6 map_shadow
+DUMP 0x107086 0x1C render_ctx
+DUMP 0x107004 0x26 player1
+SNAP tee
+EXIT ok

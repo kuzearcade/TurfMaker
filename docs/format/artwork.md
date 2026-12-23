@@ -1,0 +1,172 @@
+# Course identity artwork and names (writer side)
+
+Companion to [identity.md](identity.md), which lists where the game shows a course's name and
+pictures. This page describes how `src/core/identity` and `src/core/artgen` rewrite them for a
+slot that receives a custom course. Everything is read from the user's ROM at run time; the code
+only knows addresses, layouts and its own drawing rules.
+
+## Entry point
+
+`applyIdentity(rom, slot, options, context?)` (src/core/identity/apply.ts) writes into the ROM
+set's working P1, C1 and C2 and returns a report:
+
+- `options.shortName` (1-8 characters, A-Z 0-9 space . - ') goes into the best-score table and
+  is drawn on the select card and in the course logo.
+- `options.label` (1-12 characters, also !) becomes the AES memory-card name, the centre-panel
+  label and the default tournament titles ("<LABEL> OPEN", "<LABEL> MATCH PLAY"; override with
+  `strokeTitle` / `matchTitle`).
+- `options.holes` defaults to whatever the slot holds in the working P1 (so call it after the
+  course export). `yardages` overrides the computed hole lengths.
+- `options.overrides` maps a picture key to a user picture (decoded RGBA or an artwork
+  `UserAsset`, whose first PNG frame is decoded by `artgen/png.ts`). Overrides go through the
+  same quantise, tile and frame path as generated art.
+- `featuredHole` picks the hole used for the card photo, logo emblem and panel map;
+  `cameraAngle` turns the card photo camera; `dither` is `'ordered'` (default) or `'none'`;
+  `keep` lists picture keys to leave untouched.
+- `sceneryCourse` (0-3) makes the course intro and best-score screens of the slot show that
+  original course's scenery (pass the slot's visual theme). See "Scenery" below.
+- `context.alloc` is the P1 free-space allocator to place new frame records and strings in.
+  Pass one built from the export report's `pool.freeRanges` so the two writers never collide.
+  Without it the zero tail at the end of the banked half is used (checked to still be zero).
+- `context.allowSpareTiles` lets the tile pool fall back to long runs of blank tiles that no
+  frame references (see below); the report then carries a warning.
+
+Picture keys: `holePicture/1..18`, `strip/1..18`, `hudLabel/1..18`, `parRow/front`,
+`parRow/back`, `banner/stroke`, `banner/match`, `logo/emblem`, `logo/text`, `panel/map`,
+`panel/label`, `card/photo`, `card/name`.
+
+## Names
+
+- Best-score name: the 9-byte record of the slot, ASCII then a 0xFE end byte, padded with 0xFF.
+- Memory-card name: a list of big-font fix tile words ended by 0xFFFF, reached through the
+  slot's pointer. Rewritten in place when the new name is not longer than the old one, otherwise
+  placed in free space and the pointer is changed. The big font has no space or hyphen; a space
+  uses a blank 2x2 fix-tile group found in the user's S1 (one that is not a glyph), a hyphen is
+  shown as a space.
+- Yardage: three ASCII characters per hole (leading space below 100). The original numbers were
+  set by the designers and follow the fairway, so they are longer than a straight line. The
+  default (`fairwayYardage`, src/core/identity/yardage.ts) is the length of the playing line:
+  the cheapest path over the hole's surface map from the tee cell to the middle of the eight pin
+  positions (16-direction moves; cost per cell length 1 on fairway, green and tee, 1.5 heavy
+  rough, 1.7 bunker, 2 rough, cart path and water hazard, 4 out of bounds and water out of
+  play), straightened by string pulling over cheap ground, never shorter than the straight
+  line; 4 map units per yard. Par 3s use the straight carry. Costs were tuned against the 72
+  original holes: mean absolute error 6.5 yards, median 3.9, 90th percentile 21, worst 26,
+  mean bias -0.6 (the straight line: mean 9.3, median 4.7, worst 62, bias -6.9). The editor
+  should still let the user correct it.
+
+## Tiles
+
+New art needs sprite tiles in C1/C2. The pool is built from tiles that, after the change, nothing
+can show:
+
+1. All frame records in the frame bank are parsed and every tile they use is indexed.
+2. The frames being replaced are checked: every 32-bit occurrence of the frame's address in P1
+   must be one of the identity table entries that will be repointed or rewritten. A frame that is
+   referenced from anywhere else keeps its tiles (and is not rewritten in place).
+3. Frames of the slot that an export already disconnected (zero references, for example the
+   original strips after another course's holes were copied in) are added.
+4. A tile qualifies when every frame that uses it is one of those frames, and it is not in the
+   hole-map tile range.
+
+The original identity art of one slot frees about 900-1300 tiles; the generated art of a slot
+needs about 930 before de-duplication, mostly for the eighteen hole pictures.
+
+A second, unproven pool is available on request: runs of at least 64 blank tiles that no frame
+uses, outside the hole-map range. Cell maps and computed tile numbers are not fully traced, so
+these are not used by default.
+
+Tiles are written through `TilePool`: identical tiles are stored once, empty tiles point at a
+blank tile already used as blank by original frames.
+
+## Frames
+
+`buildFrame` cuts an indexed picture into 16x16 tiles, keeps vertical runs of non-empty tiles
+per column, merges neighbouring columns with the same run into one part, and writes the record
+in the frame-bank layout (see graphics docs): part count, flags, then per part x, y (y counts
+up), column count, row count and the tile numbers column by column.
+
+A new record replaces the old one in place when it is not longer and only one identity entry
+uses that frame; the rest of the old record is zeroed (the bank parser steps over zero words).
+Otherwise it goes to free space and every pointer to the old frame from the slot's identity
+tables is changed.
+
+## Palettes
+
+Pictures whose palette is fixed in code (hole pictures, strips, the HUD label, par rows,
+centre-panel map and label, card name) are quantised onto that palette. Where the palette id
+comes from a per-course table (logo emblem, card photo) the best-fitting palette of the whole
+palette bank is chosen and written into the table (logo palette pair, every centre-panel record
+of the slot, every card record of the slot). No palette data is written.
+
+Quantisation uses a weighted RGB distance over colours 1-15 and optional 4x4 ordered dithering.
+
+## Generated pictures
+
+All hole pictures start from the hole map: each map cell's real terrain art (sampled per pixel,
+or averaged per cell), its surface type, and a course mask. The mask keeps playable ground (not
+out of bounds, not water out of play, not cart paths), the tee's surroundings, and a margin of
+about three cells of whatever surrounds them; a 5x5 opening removes thin strips, and specks are
+dropped.
+
+- Hole picture: the masked hole rotated so the tee is bottom left and the green top right,
+  squashed vertically for an oblique view, a darker rim on the top surface, an earth wall under
+  the lower edge, trees from the hole's tree objects and the flag at the mean pin position.
+- Strip: the hole from above at the game's fixed scale of 20 map units per pixel with the map
+  origin at the frame origin (the HUD ball marker and the hole-board placement use the same
+  scale), with a light outline. The slot's hole-board nudges are reset to zero.
+- HUD label and par rows: copies of the original frames with the numbers redrawn. The digit
+  shapes are harvested from the original frames of all four courses (their numbers are known from
+  the yardage table and hole pars), so no glyph art is stored by us.
+- Titles, logo text, card name, panel label: drawn with the game's own fonts (the 16x16 big
+  font and the outlined 8x8 font in S1), which carry their own outline and a seven-step shading
+  ramp; the ramp is mapped to the brightest colours of the target palette and the outline to its
+  darkest. Lines wider than the space are squeezed horizontally. The panel label keeps the
+  original bar and arrow and replaces the text.
+- Card photo (`cardPhoto`, artgen/identity-art.ts): a raised camera behind the tee placed so the
+  tee sits at the bottom edge and the green at mid height, the horizon at a quarter of the
+  height; sky gradient, low hills and a tree line; the ground beyond the course uses the mean
+  colour of the hole's rough (water stays water), light haze far away. The ground luminance is
+  stretched (3rd-97th percentile to a bright range) with a saturation boost, rendered at 2x and
+  box-filtered. The palette is the best fit among bank palettes that have a sky blue, four
+  greens and a red or white.
+- Logo emblem (`greenEmblem`): drawn behind the logo text, so it is a wide decoration: a
+  smooth putting-green oval (gentle wobble varied by hole) with a fringe ring and shadow, a
+  white flagstick and a red pennant. Palette: best fit among palettes with a red, a white and
+  three greens.
+- Panel map (`panelSilhouette`): the featured hole as a filled map-style silhouette turned so
+  the hole runs left to right, up to the original map's frame size (long thin holes are
+  stretched vertically up to 2.2x), smoothed outline with a dark rim, fairway lighter than
+  rough, and a yellow dot on the green. The centre-panel label of the slot (every panel record,
+  words +0x10/+0x12) is moved so the tip of its arrow lands on that dot (clamped to the panel).
+  The earlier top-down picture of a narrow hole quantised to a near-black blob on the panel's
+  green-only palette; that was the dark dot in the centre panel.
+
+## Scenery
+
+The course intro and the best-score screen draw scenery chosen by course index:
+
+- Course intro: the 12-byte record per course (palette stream, scenery record, optional second
+  scenery record). `sceneryCourse` copies the original record of the chosen course.
+- Best-score screen: course_map_draw reads a cell map and a palette stream per course (two long
+  tables), and for course 3 only draws a second, hard-coded cell map on top. `sceneryCourse`
+  copies both table entries and sets the slot's second layer through our patch
+  (src/core/patches/australia-picture.ts): the 24 bytes of the course-3 test at 0x73DA8 become
+  `jsr hook` and nine NOPs; the hook looks up a four-long table (one entry per slot, 0 = no
+  second layer; the table sits 16 bytes before the hook entry) and, when non-zero, draws the
+  first layer itself and hands the second to the original tail call. The patch is installed only
+  when some slot needs a second layer different from the original game (only Australia has one),
+  verified against the expected original instructions first, and found again by later calls,
+  which then only edit the table. 66 bytes of P1 free space.
+
+Checked in MAME (headless, muted): slot 0 with Australia scenery shows the beach intro and the
+beach best-score picture with its palm overlay; slot 3 with Germany scenery shows the castle
+best-score picture without the overlay.
+
+## Not done yet
+
+- The AES memory-card screen was not checked in the emulator (the harness has no memory-card
+  option and the summary screen needs a saved game on a card); the string is verified by
+  reading it back only.
+- No user-image override for the scenery itself (only the choice among the four originals).
+- The staff-roll course images (identity.md item 10) are not regenerated.

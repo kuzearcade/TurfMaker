@@ -1,0 +1,44 @@
+MIT License
+
+Copyright (c) 2026 Turf Maker contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+Game content carve-out
+-------------------------------------------------------------------------------
+
+This repository and the built editor contain NO game content: no ROM images,
+no program code, graphics, palettes, sound, data tables or disassembly from
+"Neo Turf Masters" / "Big Tournament Golf". All such content remains the
+property of its respective rights holders (SNK and/or its licensors) and is
+NOT licensed by this file.
+
+The editor only reads game data at runtime from a turfmast.zip that the user
+supplies. You must own a legitimate copy of the game to use it. Courses,
+patches and ROM sets you produce with the editor contain or modify that
+content; distributing them may require permission from the rights holders.
+Shareable .ntmcourse.xml / .ntmassets.xml files are designed to contain no
+game content and refer to game assets only by name.
+
+This project is not affiliated with or endorsed by SNK Corporation.
+
+The optional in-browser emulator files (built from MAME, see
+THIRD_PARTY_NOTICES.md) are licensed separately under the GPL-2.0-or-later
+and are not covered by this MIT licence.

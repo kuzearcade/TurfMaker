@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Make sure no test tries to find a ROM. Local-only tests live in tests/local and are not run here.
+      NTM_ROM: /nonexistent/turfmast.zip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Unit tests (synthetic fixtures only, no ROM)
+        run: npm test
+      - name: Build single-file editor
+        run: npm run build
+      - name: Leak audit (no ROM available in CI; checks extensions and binaries)
+        run: npm run audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: turfmaker
+          path: dist/index.html
+          if-no-files-found: error
+# This workflow never downloads ROMs, BIOS files or emulator builds.
