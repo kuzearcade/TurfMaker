@@ -16,8 +16,9 @@ export const CELL_PX = 16;
 export class TerrainTileCache {
   private cache = new Map<number, Uint8ClampedArray>();
   private pals: HwPalettes;
-  constructor(private p1: P1Image, private tiles: SpriteTiles, readonly animFrame = 0) {
-    this.pals = terrainPalettes(p1);
+  /** pals: other palettes for the map art (ground colours); default = the overhead view's own */
+  constructor(private p1: P1Image, private tiles: SpriteTiles, readonly animFrame = 0, pals?: HwPalettes) {
+    this.pals = pals ?? terrainPalettes(p1);
   }
   tile(word: number): Uint8ClampedArray {
     let t = this.cache.get(word);

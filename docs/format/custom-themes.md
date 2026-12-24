@@ -88,12 +88,13 @@ Only palettes change; the ground keeps the game's own pictures. The repository h
 target colours per ground. At export every ground palette is read from the user's ROM, and its grass shades (green
 is the strongest channel, below the near-pure green of the map's markers) are replaced by the target colour of the
 same brightness. Water, sand and paths have no such shades and stay. Each ground is stored once per export.
-- **Behind the golfer:** slots 0x10-0x26 of the shot-setup list (0x57AD2), except the water slot 0x17. They are
+- **Behind the golfer:** slots 0x10-0x26 of the shot-setup list (0x57AD2), except the water slot 0x17 and the
+  cliff slots 0x19 / 0x1A (holes with a cliff record load their own palettes there first). They are
   added to the theme's own palette list, which the band routine loads right after that list; no extra code.
 - **Overhead flight view:** the shot-launch list (0x57A24) is loaded at 0x58498 and 0x586D8, and at 0x79A9C for the
   green close-up of the hole intro. The patch loads it and then the hole's additions. Slots 0x1A-0x1D (putting
-  greens) are left alone; in 0x18 and 0x19 (green edges) only the shades without red change, which are the grass
-  around the green.
+  greens) get the greens' colours; in 0x18 and 0x19 (green edges) the shades without red are the grass around the
+  green, the others the green itself.
 - **Water animation:** in flight the actor at 0x7A040 reloads the shore and water slots from its own lists
   (0x7A45C-0x7A55F) at 0x7A082 and 0x7A0EC, which would bring the green shore back. The patch moves the list pointer
   to a recoloured copy of the block.
@@ -101,12 +102,41 @@ same brightness. Water, sand and paths have no such shades and stay. Each ground
   and 0x79892. The patch requests the hole's own copy.
 - A 128-byte (slot, hole) table picks the ground (0 = unchanged), so holes without a ground, and slots that are not
   exported, look as before.
-- **Not recoloured:** tee pads and putting greens (on purpose), the lie close-up after a shot, the tuft under the
-  golfer in the rough, trees, the solid hole picture on the intro board, and the editor's own map.
-- MAME (2026-12-24, headless and muted): a snow hole from the intro to the green, two desert holes for the tee shot
-  and the second shot, and a hole with normal grass in the same export, which kept its colours.
+- **Tees** (`ground-tee.ts`): the pad under the golfer uses slot 0x18, chosen at 0x618C0: tees whose record has flag bit
+  4 keep the shot-setup palette, the others load a one-entry list at 0x618D6. The patch loads the hole's own list
+  instead. The overhead tee and the rock under it (object type 7) ask for their palettes at 0x3016 and 0x3046. The
+  colours are the ground's, slightly tinted so the tee stands apart from the fairway.
+- **Putting greens** (`ground-greens.ts`): frosted on snow, pale smooth sand on desert, light dry green on dry grass.
+  Greens in the rough load their own list at 0x5924E. The putting screen (0x6EE54) draws the sky band after its
+  palettes, and the band's list holds the behind-the-golfer ground, so the patch loads the overhead ground again after
+  it. Far greens and the raised ground around them are sprites whose palette bank is swapped at 0x678A2 and 0x67DAE.
+  The hole strip keeps the bright green marker, so the green is easy to find.
+- **Trees** (`ground-trees.ts`): snow covered, sun-bleached olive or autumn. Each tree asks the palette allocator for a
+  bank (flight view 0x3100, 0x307C, 0x30B8; golfer view 0x678A2, 0x67CA6; leaves when hit 0x6A07A), and the canopy over
+  the ball loads one at 0x809FA. The patch looks the bank up in the hole's list and then goes on to whatever the call
+  led to before, so the custom object hooks still run and custom objects keep their colours. Trunks stay.
+- **Lie pictures** (`ground-closeup.ts`): the framed close-up after a shot runs one short script per lie (table
+  0x6BD34). At 0x6D2E0 the grass scripts (0x6BDE0) are replaced by copies with recoloured palettes, and the putting
+  green's (0x6BE76) by one that sets the palette and jumps into the original. The round picture in the power gauge gets
+  its own fix palette at 0x56A8E. The ball's shades are kept, and snow stays below white so the ball shows.
+- **Tuft under the golfer** (`ground-tuft.ts`, rough and heavy rough): its objects ask for one palette, bank 0xAC, at
+  0x6817A. Golfer, ball and shadow use other palettes.
+- **Hole picture** (`ground-holepic.ts`, the solid picture on the hole intro board): all pictures, original, generated
+  or uploaded, share palette 0x1C7, requested at 0x79168. The two brightest greens draw the putting green and stay.
+- **Clubhouse picture and reaction screen** (`ground-house.ts`): both follow the current hole, that is the first hole
+  before the round and the finished hole after it. Palette requests go through a swap list per ground at 0x78A96,
+  0x7B5B8 and 0x7B5C4; the lawn record (0x78B38) is picked at 0x78AB0. On snow the clubhouse gets a second sprite with
+  snow on its roof, started at 0x783B0 and cut at export from the user's own ROM picture (15 to 30 tiles, only for slots
+  whose first hole is on snow, left out with a warning when tiles run short).
+- **Not recoloured:** bits of grass thrown up by a swing, the grass line on top of cliffs, the hills in the sky behind
+  the clubhouse, the spectators' palm on the putting screen, and lettering.
+- MAME (2026-12-24, headless and muted), one export with all grounds: tee, flight, close-up, second shot, intro board,
+  reaction and putting screens on snow, desert, dry grass and normal holes; original holes with cliffs, water and the
+  other tree types; a custom object on each ground.
 
 ## Previews
+- The editor's map, minimap, hole thumbnails and the playtest's overhead map use the same colours (`ground-editormap.ts`,
+  `treeMapPalette`), cached per ground. The terrain palette's swatches keep the game's green.
 - The theme editor shows the band with the colours the game will use (the user's RGB555 table) and a 320 px
   window that turns with a slider (to check the seam).
 - The playtest's game view runs the game's own code on the export-patched image (docs/format/preview.md), so

@@ -84,8 +84,9 @@ panoramas work best; the band is 512 × 96 pixels and wraps once per full turn),
 seam with the "Turn the view" slider, pick the **base course** (golfer scene colours, the picture behind the
 shot result, how the lower band scrolls, default music), optionally other music, and how many palettes
 (up to 4 × 15 colours). **Ground** turns the grass into snow, desert sand or dry grass on the holes that use
-the theme: behind the golfer, in the flight view and on the corner map (Playtest shows it behind the golfer; the
-editor's own map stays green). The preview shows the colours the game will use. Saved themes appear in every hole's
+the theme: in play, on the putting screen, on the maps and in the pictures before and after a hole. Tees, putting greens
+and the game's trees change with it; your own objects keep their colours. The clubhouse picture follows the first hole.
+The editor's map and Playtest show it too; untick **Ground colours** next to Grid to edit in the normal green. The preview shows the colours the game will use. Saved themes appear in every hole's
 theme list; **Use on this hole** / **Use on all holes** apply them. **Export** writes a `.ntmtheme.xml` to
 share, **Import theme…** reads one (or an asset pack), **Duplicate…** copies a custom theme, and
 **New theme on this base…** on an original theme copies only its settings (never its picture). Courses embed

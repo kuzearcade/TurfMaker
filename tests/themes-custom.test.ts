@@ -17,7 +17,8 @@ import {
 } from '../src/core/themes-custom';
 import {
   groundSites, checkGroundSites, buildGroundCode, groundPalette, groundColour, isGrass, perspectiveGround, overheadGround, cycleGround,
-  GROUND_KINDS, CYCLE_LISTS,
+  GROUND_KINDS, CYCLE_LISTS, greensSites, teeSites, TEE_LIST, CLOSEUP_SITES, LIE_SCRIPTS, LIE_SCRIPT_SIZE, LIE_SCRIPT_COUNT,
+  GREEN_SCRIPT, TREE_ALLOC_SITES, MOUND_SITE, CANOPY_LOAD_SITE, CANOPY_BUILD_CALL, CANOPY_BUILD, HOLE_PICTURE_SITE, holePictureSiteBytes, houseSites,
 } from '../src/core/themes-custom';
 import { encodePalette } from '../src/core/customassets/objects';
 import { readPaletteRequestList, OVERHEAD_PALETTE_LIST_ADDR, PERSPECTIVE_PALETTE_LIST_ADDR } from '../src/core/gfx/palette';
@@ -236,10 +237,17 @@ describe('ground colours', () => {
   /** Our own palette in bank 2, asked for by made-up lists; the patch sites as our assembler encodes them. */
   function groundRom(): P1Image {
     const p = synthP1();
-    for (const s of groundSites()) p.write(s.addr, s.original);
+    for (const s of [...groundSites(), ...greensSites(), ...teeSites(), ...houseSites()]) p.write(s.addr, s.original);
+    list(p, 0x5925a, [[0x1a, 2]]);
+    list(p, TEE_LIST, [[0x18, 2]]);
+    for (const { addr, target } of Object.values(CLOSEUP_SITES)) { p.w16(addr, 0x4eb9); p.w32(addr + 2, target); }
+    for (let k = 0; k < LIE_SCRIPT_COUNT; k++) p.w16(LIE_SCRIPTS + k * LIE_SCRIPT_SIZE, 0x0100);
+    p.w16(GREEN_SCRIPT, 0x0100);
+    for (const [at, to] of [...[...TREE_ALLOC_SITES, MOUND_SITE].map(s => [s, 0xb9a22] as const), [CANOPY_LOAD_SITE, 0xb9bde] as const, [CANOPY_BUILD_CALL, CANOPY_BUILD] as const]) { p.w16(at, 0x4eb9); p.w32(at + 2, to); }
+    p.write(HOLE_PICTURE_SITE, holePictureSiteBytes());
     p.write(0xad730 + 2 * 64, encodePalette(pal));
     p.write(0xad730 + 0x26 * 64, encodePalette(pal));
-    list(p, PERSPECTIVE_PALETTE_LIST_ADDR, [[0x10, 2], [0x17, 2], [0x28, 0]]);
+    list(p, PERSPECTIVE_PALETTE_LIST_ADDR, [[0x10, 2], [0x17, 2], [0x18, 3], [0x28, 0]]);
     list(p, OVERHEAD_PALETTE_LIST_ADDR, [[0x11, 2], [0x1a, 2], [0x24, 3]]);
     [0x11, 2, 0xffff, 0x13, 3, 0xffff, 0xffff].forEach((v, i) => p.w16(CYCLE_LISTS + 2 * i, v));
     return p;
@@ -260,6 +268,9 @@ describe('ground colours', () => {
     const p = groundRom();
     expect(perspectiveGround(p, 'snow').map(g => g.slot)).toEqual([0x10]);
     expect(overheadGround(p, 'snow').map(g => g.slot)).toEqual([0x11]);
+    // 0x19 / 0x1A draw cliffs and waterfalls: holes with a cliff load their own palettes there
+    list(p, PERSPECTIVE_PALETTE_LIST_ADDR, [[0x19, 2], [0x1a, 2], [0x26, 2]]);
+    expect(perspectiveGround(p, 'snow').map(g => g.slot)).toEqual([0x26]);
     expect(cycleGround(p, 'snow').map(g => g.offset)).toEqual([2]);
   });
   it('XML and drafts keep the ground; themes without one are written as before; unknown grounds read as grass', () => {

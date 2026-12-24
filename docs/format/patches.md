@@ -23,11 +23,15 @@ unless the export needs it.
   custom bands). Written after the theme patch and overrides its 0x63F38 site. Details: docs/format/custom-themes.md.
 
 ## Ground colour patch (src/core/themes-custom/ground.ts)
-- Only written when an exported hole uses a custom theme with a ground (snow, desert, dry grass). Three small
-  routines and a 128-byte (slot, hole) table; every site is checked against our own encoding first.
+- Only written when an exported hole uses a custom theme with a ground (snow, desert, dry grass). Small
+  routines and one 128-byte (slot, hole) table; every site is checked against our own encoding first.
 - 0x58498 and 0x586D8 (shot launch) and 0x79A9C (hole intro close-up): the overhead palette list, then the hole's
   additions. 0x7A082 and 0x7A0EC (water animation): the hole's copy of the animation lists. 0x5530E (round HUD) and
-  0x79892 (hole intro board): the hole's palette for the hole strip. Details: docs/format/custom-themes.md.
+  0x79892 (hole intro board): the hole's palette for the hole strip.
+- Tees 0x618C0, 0x3016, 0x3046; putting greens 0x5924E, 0x6EE54, 0x67DAE; trees 0x3100, 0x307C, 0x30B8, 0x678A2, 0x67CA6,
+  0x6A07A and the canopy (written last, passing on to the custom object and canopy hooks); lie pictures 0x6D2E0, 0x56A8E;
+  tuft 0x6817A; hole picture 0x79168; clubhouse 0x783B0, 0x78A96, 0x78AB0; reaction screen 0x7B5B8, 0x7B5C4.
+  All use the same (slot, hole) table. Details: docs/format/custom-themes.md.
 
 ## Tree collision patch (src/core/patches/tree-hook.ts)
 - The obstacle list builder (0x7D96) gives every tree (types 4, 5, 0xA) the collision shape of the slot's tree type

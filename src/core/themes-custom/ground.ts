@@ -19,6 +19,7 @@ import type { P1Image } from '../rom/p1';
 import { readBankPalette, readPaletteRequestList, OVERHEAD_PALETTE_LIST_ADDR, PERSPECTIVE_PALETTE_LIST_ADDR, type Rgb5Color } from '../gfx/palette';
 import { STRIP_PALETTE } from '../identity/tables';
 import { Asm, D, A, abs, idx, imm } from '../patches/asm';
+import { TUFT_SITE, tuftSiteOriginal } from './ground-tuft';
 import { COURSE_INDEX, HOLE_NUMBER } from '../patches/theme-hook';
 
 export const GROUND_KINDS = ['snow', 'desert', 'dry'] as const;
@@ -54,11 +55,15 @@ export function groundPalette(kind: GroundKind, pal: readonly Rgb5Color[], grass
 
 export interface GroundSlot { slot: number; palette: Rgb5Color[] }
 
-/** Behind-the-golfer view: ground slots 0x10-0x26 (0x17 is water and is reloaded later by the game). */
+/**
+ * Behind-the-golfer view: ground slots 0x10-0x26. Not 0x17 (water, reloaded later by the game) and not
+ * 0x19 / 0x1A: those draw cliff walls and waterfalls, and holes with a cliff record (table 0x614E4) load
+ * their own palettes there before the theme's list, which must not replace them.
+ */
 export function perspectiveGround(p1: P1Image, kind: GroundKind): GroundSlot[] {
   const out: GroundSlot[] = [];
   for (const { slot, bank } of readPaletteRequestList(p1, PERSPECTIVE_PALETTE_LIST_ADDR)) {
-    if (slot < 0x10 || slot > 0x26 || slot === 0x17) continue;
+    if (slot < 0x10 || slot > 0x26 || slot === 0x17 || slot === 0x19 || slot === 0x1a) continue;
     const palette = groundPalette(kind, readBankPalette(p1, bank));
     if (palette) out.push({ slot, palette });
   }
@@ -103,7 +108,8 @@ export function stripGround(p1: P1Image, kind: GroundKind): Rgb5Color[] {
 
 // ---- patch -------------------------------------------------------------------------------------
 
-const LIST_LOADER = 0xb9bde, PALETTE_ALLOC = 0xb9a22;
+const LIST_LOADER = 0xb9bde;
+export const PALETTE_ALLOC = 0xb9a22;
 /** Shot launch: lea OVERHEAD_LIST(pc),a0 / jsr LIST_LOADER (10 bytes). */
 export const OVERHEAD_SITES = [0x58498, 0x586d8] as const;
 /** Strip palette: move #STRIP_PALETTE,d1 / jsr PALETTE_ALLOC (round HUD: move.w, 10 bytes; intro board: moveq, 8 bytes). */
@@ -115,9 +121,9 @@ export const CLOSEUP_SITE = 0x79a9c;
 export const CYCLE_SITES = [{ addr: 0x7a082, jump: false }, { addr: 0x7a0ec, jump: true }] as const;
 
 export interface PatchSite { addr: number; original: Uint8Array; replacement: (hooks: GroundHooks) => Uint8Array }
-export interface GroundHooks { overhead: number; strip: number; cycle: number }
+export interface GroundHooks { overhead: number; strip: number; cycle: number; tuft: number }
 
-function siteCode(addr: number, size: number, target: number): Uint8Array {
+export function siteCode(addr: number, size: number, target: number): Uint8Array {
   const a = new Asm(addr); a.jsr(target);
   for (let n = 6; n < size; n += 2) a.nop();
   return a.assemble().bytes;
@@ -138,6 +144,7 @@ export function groundSites(): PatchSite[] {
     const call = (to: number) => { const a = new Asm(addr); if (jump) a.jmp(to); else a.jsr(to); return a.assemble().bytes; };
     out.push({ addr, original: call(LIST_LOADER), replacement: h => call(h.cycle) });
   }
+  out.push({ addr: TUFT_SITE, original: tuftSiteOriginal(), replacement: h => siteCode(TUFT_SITE, 10, h.tuft) });
   for (const { addr, quick } of STRIP_SITES) {
     const a = new Asm(addr); if (quick) a.moveq(STRIP_PALETTE, 1); else a.move('w', imm(STRIP_PALETTE), D(1)); a.jsr(PALETTE_ALLOC);
     const original = a.assemble().bytes;
@@ -154,7 +161,7 @@ export function checkGroundSites(p1: P1Image): void {
 }
 
 /** d1 = 4 * ground number of the current hole (table[(course & 3) * 32 + (hole & 31)]); uses d2 and a0. */
-function pickGround(a: Asm, table: number): void {
+export function pickGround(a: Asm, table: number): void {
   a.move('w', abs(COURSE_INDEX), D(1)); a.andi('w', 3, D(1)); a.lslw(5, 1);
   a.move('w', abs(HOLE_NUMBER), D(2)); a.andi('w', 0x1f, D(2)); a.add('w', D(2), 1);
   a.lea(abs(table), 0); a.moveq(0, 2); a.move('b', idx(0, 0, 1), D(2));
@@ -166,7 +173,7 @@ function pickGround(a: Asm, table: number): void {
  * address per ground number; banks: one long per ground number, the strip's palette bank; cycles: one
  * long per ground number, the distance from the animation lists to their recoloured copy.
  */
-export function buildGroundCode(base: number, table: number, lists: number, banks: number, cycles: number): { bytes: Uint8Array; hooks: GroundHooks } {
+export function buildGroundCode(base: number, table: number, lists: number, banks: number, cycles: number): { bytes: Uint8Array; hooks: Omit<GroundHooks, 'tuft'> } {
   const a = new Asm(base);
   a.label('overhead');                              // d1, d2, a0-a2 are the loader's own scratch registers
   a.lea(abs(OVERHEAD_PALETTE_LIST_ADDR), 0); a.jsr(LIST_LOADER);

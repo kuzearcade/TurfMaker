@@ -197,11 +197,13 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
   // ---------------------------------------------------------------- centre: map
   const mapHost = h('div', { class: 'map-host', 'data-tut': 'map' });
   const minimap = h('canvas', { class: 'minimap', 'data-tut': 'minimap', width: 180, height: 240, 'aria-label': 'Minimap: click to move the view' }) as HTMLCanvasElement;
+  const groundBox = h('input', { type: 'checkbox', checked: true, 'data-testid': 'ground-colours', onchange: () => { if (ports.ground) ports.ground.enabled = groundBox.checked; refreshMap(); } }) as HTMLInputElement;
+  const groundToggle = h('label', { class: 'check', hidden: true, title: 'Show the ground of this hole\'s theme as the game does; off = the normal green' }, groundBox, ' Ground colours');
   const zoomBar = h('div', { class: 'zoombar', 'data-tut': 'zoom' },
     h('button', { type: 'button', 'aria-label': 'Zoom in', title: 'Zoom in (+)', onclick: () => viewport.zoomBy(1.25) }, '+'),
     h('button', { type: 'button', 'aria-label': 'Zoom out', title: 'Zoom out (-)', onclick: () => viewport.zoomBy(0.8) }, '−'),
     h('button', { type: 'button', 'aria-label': 'Fit hole', title: 'Fit hole (0)', onclick: () => viewport.fit() }, '⤢'),
-    h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: true, onchange: (e: Event) => { store.grid = (e.target as HTMLInputElement).checked; viewport.request(); } }), ' Grid'));
+    h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: true, onchange: (e: Event) => { store.grid = (e.target as HTMLInputElement).checked; viewport.request(); } }), ' Grid'), groundToggle);
   // playtest mode: the shot-physics preview (src/preview) replaces the map for the current hole
   const playHost = h('div', { class: 'play-host', hidden: true });
   const editTab = h('button', { type: 'button', role: 'tab', 'aria-selected': 'true', class: 'on', onclick: () => setPlaytest(false) }, 'Edit');
@@ -233,7 +235,8 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
     if (on) {
       try {
         previewPorts ??= { ...previewPortsFromRom(opts.rom!), ...playtestPorts(opts.rom!, () => store.course, () => playtestOptions().slotCourse,
-          opts.library ? (ref: string) => opts.library!.resolve(ref) : undefined, surfaceFill) };
+          opts.library ? (ref: string) => opts.library!.resolve(ref) : undefined, surfaceFill),
+          ...(ports.ground ? { mapTiles: (theme: string) => ports.ground!.tiles(theme) } : {}) };
         playtest = mountPreview(playHost, previewPorts, hole!, playtestOptions());
         (playHost.querySelector('.ntm-pv') as HTMLElement | null)?.focus();
         announce('Playtest: hole ' + (store.holeIndex + 1) + '. Arrows aim and pick the club, Q/E curve, Space swings, R restarts.');
@@ -276,6 +279,16 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
     pendingThumbs.add(hi);
     if (!thumbFrame) thumbFrame = requestAnimationFrame(() => { thumbFrame = 0; for (const i of pendingThumbs) drawThumb(i); pendingThumbs.clear(); });
   };
+  /** redraw every hole picture (ground colours or library assets changed) */
+  function refreshMap(): void {
+    viewport.invalidateAll();
+    updateGroundToggle();
+    store.course?.holes.forEach((_, i) => viewport.onBitmapChange(i));
+  }
+  function updateGroundToggle(): void {
+    const theme = store.course?.holes[store.holeIndex]?.theme;
+    groundToggle.hidden = !(theme && ports.ground?.kindOf(theme));
+  }
   dropZone(document.body, f => void openCourseFile(f));
 
   // ---------------------------------------------------------------- render functions
@@ -700,6 +713,7 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
   }
 
   store.subscribe(e => {
+    if (e.kind === 'all' || e.kind === 'tabs' || e.kind === 'hole' || e.kind === 'activeHole') updateGroundToggle();
     switch (e.kind) {
       case 'tabs': if (playtest) setPlaytest(false); renderTabs(); renderStrip(); renderHolePanel(); renderSelPanel(); scheduleIssues(); break;
       case 'all': renderTabs(); renderStrip(); renderHolePanel(); renderSelPanel(); scheduleIssues(); scheduleAutosave(); break;
@@ -730,7 +744,7 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
   store.objectBrush = objs.find(i => i.objectType !== undefined && [0xa, 5, 4, 0xc].includes(i.objectType)) ?? objs[0] ?? null;
   renderPalette();
   // library edits (a texture redrawn, an asset removed) show on the map at once
-  ports.catalogue.onChange?.(() => { renderPalette(); viewport.invalidateAll(); });
+  ports.catalogue.onChange?.(() => { renderPalette(); refreshMap(); });
   store.emit({ kind: 'tool' });
   store.blankWord = ports.catalogue.eraseWord;
   {

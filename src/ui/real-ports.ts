@@ -16,16 +16,20 @@ import { objectBehaviour } from '../core/customassets/objects';
 import { defaultFillWord } from '../core/preview/adapt';
 import { embeddedAssetMap, type AssetResolve } from './custom-assets';
 import {
-  GameCatalogue, TerrainTileCache, renderTerrainRegion, renderObjectSprite, CELL_PX,
+  GameCatalogue, TerrainTileCache, renderTerrainRegion, CELL_PX,
   COURSE_KEYS, COURSE_LABELS, FAMILY_LABELS, parseObjectAssetId, parseTerrainAssetId, objectHandler, TREE_TYPES,
   BACKDROP_COLUMNS, BACKDROP_ROWS, type TerrainFamily, type GameObjectEntry, type TerrainEntry, type SpriteImage,
 } from '../core/catalogue';
-import { HwPalettes } from '../core/gfx/palette';
+import { HwPalettes, bankPaletteRgb, readBankPalette, rgb5ToGameWord } from '../core/gfx/palette';
+import { neoWordToRgb } from '../core/gfx/neocolor';
+import { parseFrame, renderFrame } from '../core/gfx/frame';
+import { treeMapPalette, type GroundKind } from '../core/themes-custom';
 import {
   placeholderPorts, type Ports, type PortsFactory, type AssetCatalogue, type CatalogueItem, type CourseSource,
   type TerrainRenderer, type ObjectRenderer, type HoleSource, type OriginalHoleRef, type CourseValidator, type Issue,
 } from './ports';
-import type { SurfacePainterProvider } from './ports';
+import type { SurfacePainterProvider, GroundColours } from './ports';
+import { RomGroundColours } from './ground-view';
 import { buildRomTileSet, createSurfacePainter, type SurfacePainter } from '../core/autotile';
 
 // ---------------------------------------------------------------- canvas helpers
@@ -165,20 +169,25 @@ function shortName(e: TerrainEntry): string {
 class SpriteStore {
   private cache = new Map<string, { sprite?: SpriteImage; child?: SpriteImage; canvas?: AnyCanvas; childCanvas?: AnyCanvas } | null>();
   constructor(private p1: P1Image, private tiles: SpriteTiles, private game: GameCatalogue) {}
-  get(id: string) {
-    let v = this.cache.get(id);
+  /** ground: the game's trees in the colours of the flight view; other objects do not change */
+  get(id: string, ground?: GroundKind) {
+    const key = ground ? ground + ' ' + id : id;
+    let v = this.cache.get(key);
     if (v !== undefined) return v;
     v = null;
     const e = this.game.object(id);
     const g = e?.graphics;
     if (g?.frame !== undefined && g.paletteBank !== undefined) {
       try {
-        const sprite = renderObjectSprite(this.p1, this.tiles, g.frame, g.paletteBank);
-        const child = g.childFrame !== undefined && e!.type !== 7 && e!.type !== 3 ? renderObjectSprite(this.p1, this.tiles, g.childFrame, g.paletteBank) : undefined;
+        const own = ground && treeMapPalette(ground, e!.type, readBankPalette(this.p1, g.paletteBank));
+        const colours = own ? own.map(c => neoWordToRgb(rgb5ToGameWord(this.p1, c))) : bankPaletteRgb(this.p1, g.paletteBank);
+        const draw = (frame: number) => renderFrame(parseFrame(this.p1, frame), this.tiles, colours);
+        const sprite = draw(g.frame);
+        const child = g.childFrame !== undefined && e!.type !== 7 && e!.type !== 3 ? draw(g.childFrame) : undefined;
         v = { sprite, child, canvas: rgbaToCanvas(sprite.image), childCanvas: child ? rgbaToCanvas(child.image) : undefined };
       } catch { v = null; }
     }
-    this.cache.set(id, v);
+    this.cache.set(key, v);
     return v;
   }
   thumb(id: string): AnyCanvas | undefined { return this.get(id)?.canvas; }
@@ -217,13 +226,13 @@ class BackdropStore {
 export class RomTerrainRenderer implements TerrainRenderer {
   readonly cellSize = CELL_PX;
   private scratch?: AnyCanvas;
-  constructor(private tiles: TerrainTileCache) {}
+  constructor(private tiles: TerrainTileCache, private ground?: GroundColours) {}
   drawCells(ctx: CanvasRenderingContext2D, hole: Hole, x0: number, y0: number, x1: number, y1: number, dx: number, dy: number): void {
     x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(hole.width, x1); y1 = Math.min(hole.height, y1);
     if (x1 <= x0 || y1 <= y0) return;
     const w = (x1 - x0) * CELL_PX, h = (y1 - y0) * CELL_PX;
     const data = new ImageData(w, h);
-    renderTerrainRegion(this.tiles, hole.terrain, hole.width, hole.height, x0, y0, x1, y1, data.data);
+    renderTerrainRegion(this.ground?.tiles(hole.theme) ?? this.tiles, hole.terrain, hole.width, hole.height, x0, y0, x1, y1, data.data);
     paintVoidCells(hole, x0, y0, x1, y1, data.data, w);
     const m = ctx.getTransform?.();
     const identity = !m || (m.a === 1 && m.b === 0 && m.c === 0 && m.d === 1 && m.e === 0 && m.f === 0);
@@ -261,9 +270,9 @@ const MANAGED_TYPES = new Set([3, 6, 7]);
 
 export class RomObjectRenderer implements ObjectRenderer {
   constructor(private sprites: SpriteStore, private game: GameCatalogue) {}
-  draw(ctx: CanvasRenderingContext2D, obj: HoleObject, sx: number, sy: number, scale: number, selected: boolean): void {
+  draw(ctx: CanvasRenderingContext2D, obj: HoleObject, sx: number, sy: number, scale: number, selected: boolean, ground?: GroundKind): void {
     const type = obj.type ?? parseObjectAssetId(obj.asset)?.type;
-    const s = type !== undefined && !MANAGED_TYPES.has(type) && !(obj.flags & 4) ? this.sprites.get(obj.asset) : null;
+    const s = type !== undefined && !MANAGED_TYPES.has(type) && !(obj.flags & 4) ? this.sprites.get(obj.asset, ground) : null;
     const yOff = obj.flags & 8 ? 12 * scale : 0;
     if (s?.sprite && s.canvas) {
       const prev = ctx.imageSmoothingEnabled;
@@ -374,6 +383,7 @@ export class RomValidator implements CourseValidator {
 export interface RomBackends {
   game: GameCatalogue;
   tiles: TerrainTileCache;
+  ground: RomGroundColours;
   sprites: SpriteStore;
   backdrops: BackdropStore;
   courses: CourseData[];
@@ -383,9 +393,11 @@ export function buildRomBackends(rom: RomSet): RomBackends {
   const p1 = rom.originalP1();
   const spriteTiles = new SpriteTiles(rom.original('200-c1.c1'), rom.original('200-c2.c2'));
   const game = new GameCatalogue(p1);
+  const tiles = new TerrainTileCache(p1, spriteTiles);
   return {
     game,
-    tiles: new TerrainTileCache(p1, spriteTiles),
+    tiles,
+    ground: new RomGroundColours(p1, spriteTiles, tiles),
     sprites: new SpriteStore(p1, spriteTiles, game),
     backdrops: new BackdropStore(p1, spriteTiles, game),
     courses: readAllCourses(p1),
@@ -420,7 +432,8 @@ export const romPorts: PortsFactory = rom => {
     const catalogue = new RomCatalogue(b.game, b.tiles, b.sprites, b.backdrops);
     return {
       catalogue,
-      terrain: new RomTerrainRenderer(b.tiles),
+      terrain: new RomTerrainRenderer(b.tiles, b.ground),
+      ground: b.ground,
       objects: new RomObjectRenderer(b.sprites, b.game),
       holes: new RomHoleSource(b.courses),
       validator: new RomValidator(rom.originalP1(), b.game),

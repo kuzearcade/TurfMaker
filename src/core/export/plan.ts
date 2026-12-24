@@ -287,7 +287,7 @@ export function planExport(rom: RomSet, assignments: SlotAssignment[], opts: Exp
       if (issues.some(i => i.level === 'error')) return { ...fail(), report: { ...fail().report, customThemes } };
       files = new Map([['200-c1.c1', c1], ['200-c2.c2', c2]]);
       if (customThemes.patched) patches.push('custom theme band routine + tables (' + customThemes.themes.length + ' theme(s), ' + customThemes.tilesUsed + ' tiles); site 0x63f38');
-      if (customThemes.grounds.length) patches.push('ground colours (' + customThemes.grounds.join(', ') + '): flight view sites 0x58498, 0x586d8, 0x7a082, 0x7a0ec; hole intro site 0x79a9c; hole strip sites 0x5530e, 0x79892');
+      if (customThemes.grounds.length) patches.push('ground colours (' + customThemes.grounds.join(', ') + '): flight view sites 0x58498, 0x586d8, 0x7a082, 0x7a0ec; hole intro sites 0x79a9c, 0x79168; hole strip sites 0x5530e, 0x79892; tees 0x618c0, 0x3016, 0x3046; putting greens 0x5924e, 0x6ee54, 0x67dae; trees 0x3100, 0x307c, 0x30b8, 0x678a2, 0x67ca6, 0x6a07a, canopy; lie pictures 0x6d2e0, 0x56a8e; grass tuft 0x6817a; clubhouse picture 0x783b0, 0x78a96, 0x78ab0; reaction screen 0x7b5b8, 0x7b5c4');
     }
   }
 

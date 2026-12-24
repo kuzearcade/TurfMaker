@@ -12,6 +12,7 @@ import { romPorts, RomValidator } from './ui/real-ports';
 import type { RomSet } from './core/rom/romset';
 import type { AssetLibrary } from './core/library';
 import { withCustomTerrain } from './ui/custom-assets';
+import { RomGroundColours } from './ui/ground-view';
 import { setExportAssetResolver } from './ui/export-build';
 
 // Developer escape hatch (vite dev, or a build with VITE_NTM_ALLOW_SKIP=1): open the editor without a ROM.
@@ -42,6 +43,7 @@ async function startEditor(rom: RomSet | null): Promise<void> {
       ports.objects = withLibraryObjects(ports.objects, lib);
       const fill = (s: number) => base.items().find(i => i.group === 'terrain' && i.surface === s && i.terrainWord !== undefined)?.terrainWord;
       ports.terrain = withCustomTerrain(ports.terrain, resolve, fill);
+      if (ports.ground instanceof RomGroundColours) ports.ground.setThemes(resolve);
       const images = new TextureImages(resolve);
       ports.textures = { geometry: ref => images.get(ref)?.geometry };
       setExportAssetResolver(resolve);

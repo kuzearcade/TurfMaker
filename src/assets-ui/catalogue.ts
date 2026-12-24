@@ -72,10 +72,10 @@ export function withLibraryObjects(base: ObjectRenderer, lib: AssetLibrary): Obj
     return asset ? { ref, asset, source: ref.startsWith('user:') ? 'custom' : 'pack' } : undefined;
   };
   return {
-    draw(ctx, obj, sx, sy, scale, selected) {
+    draw(ctx, obj, sx, sy, scale, selected, ground) {
       const r = resolve(obj);
       const c = r && thumbs.get(r);
-      if (!r || !c) { base.draw(ctx, obj, sx, sy, scale, selected); return; }
+      if (!r || !c) { base.draw(ctx, obj, sx, sy, scale, selected, ground); return; }
       const w = c.width * scale, hh = c.height * scale;
       const x = sx - r.asset.anchor.x * scale, y = sy - r.asset.anchor.y * scale;
       const prev = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;

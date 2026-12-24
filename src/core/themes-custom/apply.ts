@@ -18,8 +18,15 @@ import { CodeBuf } from '../patches/m68k';
 import { prepareBand, type PreparedBand } from './band';
 import { fitPanorama } from './panorama';
 import { GROUND_KINDS, perspectiveGround, overheadGround, cycleGround, stripGround, CYCLE_LISTS, CYCLE_LISTS_END, buildGroundCode, checkGroundSites, groundSites, type GroundKind } from './ground';
+import { perspectiveGreens, overheadGreens, roughGreens, puttPanel, greenSprites, puttRestoreList, checkGreensSites, writeGreensPatch, MOUND_SITE, type GreensData } from './ground-greens';
+import { treeGround, checkTreeSites, writeTreePatch, TREE_ALLOC_SITES } from './ground-trees';
+import { writeTeeGround } from './ground-tee';
+import { writeCloseupPatch } from './ground-closeup';
+import { tuftGround, buildTuftCode, TUFT_PALETTE } from './ground-tuft';
+import { checkHolePictureSite, holePictureGround, writeHolePictureGround } from './ground-holepic';
+import { applyHouseGround, checkHouseSites } from './ground-house';
 import { STRIP_PALETTE } from '../identity/tables';
-import type { Rgb5Color } from '../gfx/palette';
+import { PERSPECTIVE_PALETTE_LIST_ADDR, type Rgb5Color } from '../gfx/palette';
 import { isThemeAsset, BAND_PALETTE_SLOTS, BAND_TILES, BAND_WIDTH, BAND_HEIGHT, MAX_CUSTOM_THEMES, BAND_ROWS } from './model';
 import { checkBackdropSite, buildPickRoutine, buildSiteBytes, BACKDROP_SITE, BACKDROP_TABLE_SIZE, PICK_ROUTINE_SIZE } from './patch';
 
@@ -92,19 +99,25 @@ export function applyCustomThemes(base: P1Image, image: P1Image, c1: Uint8Array,
   // ground colours: one set of palettes per kind, shared by all themes that use it
   const groundOf = (ref: string): GroundKind | undefined => { const a = assets.get(ref); return isThemeAsset(a) ? a.behaviour.ground : undefined; };
   const kinds = GROUND_KINDS.filter(k => refs.some(r => groundOf(r) === k));
-  const grounds = new Map<GroundKind, { view: [slot: number, bank: number][]; overhead: [slot: number, bank: number][]; cycle: [offset: number, bank: number][]; strip: number }>();
+  type Banks = [slot: number, bank: number][];
+  const grounds = new Map<GroundKind, { view: Banks; overhead: Banks; cycle: [offset: number, bank: number][]; strip: number; tuft: number; holePicture: number; greens: GreensData; scenery: [bank: number, to: number][] }>();
   if (kinds.length) {
-    try { checkGroundSites(base); } catch (e) { rep.issues.push({ level: 'error', code: 'theme-ground-site', message: (e as Error).message }); return rep; }
+    try { checkGroundSites(base); checkGreensSites(base); checkTreeSites(base); checkHolePictureSite(base); checkHouseSites(base); } catch (e) { rep.issues.push({ level: 'error', code: 'theme-ground-site', message: (e as Error).message }); return rep; }
     for (const kind of kinds) {
       const pals: Rgb5Color[][] = [], seen = new Map<string, number>();
       const add = (p: Rgb5Color[]) => { const key = encodePalette(p).join(); let i = seen.get(key); if (i === undefined) { i = pals.push(p) - 1; seen.set(key, i); } return i; };
-      const view = perspectiveGround(base, kind).map(g => [g.slot, add(g.palette)] as const);
-      const over = overheadGround(base, kind).map(g => [g.slot, add(g.palette)] as const);
+      const slots = (l: { slot: number; palette: Rgb5Color[] }[]) => l.map(g => [g.slot, add(g.palette)] as const);
+      const view = slots([...perspectiveGround(base, kind), ...perspectiveGreens(base, kind, PERSPECTIVE_PALETTE_LIST_ADDR)]);
+      const over = slots([...overheadGround(base, kind), ...overheadGreens(base, kind)]);
       const cyc = cycleGround(base, kind).map(g => [g.offset, add(g.palette)] as const);
-      const strip = add(stripGround(base, kind));
+      const rough = slots(roughGreens(base, kind)), panel = slots(puttPanel(base, kind));
+      const scenery = [...treeGround(base, kind), ...greenSprites(base, kind)].map(g => [g.bank, add(g.palette)] as const);
+      const strip = add(stripGround(base, kind)), tuft = add(tuftGround(base, kind)), holePicture = add(holePictureGround(base, kind));
       const banks = allocPalettes(pals, 'ground palettes ' + kind);
       if (!banks) { rep.issues.push({ level: 'error', code: 'theme-custom-space', message: 'no program ROM space for the ground colours' }); return rep; }
-      grounds.set(kind, { view: view.map(([s, i]) => [s, banks[i]!]), overhead: over.map(([s, i]) => [s, banks[i]!]), cycle: cyc.map(([s, i]) => [s, banks[i]!]), strip: banks[strip]! });
+      const at = (l: (readonly [number, number])[]) => l.map(([s, i]) => [s, banks[i]!] as [number, number]);
+      grounds.set(kind, { view: at(view), overhead: at(over), cycle: at(cyc), strip: banks[strip]!, tuft: banks[tuft]!, holePicture: banks[holePicture]!,
+        greens: { rough: at(rough), putt: puttRestoreList(base, at(over), at(panel)) }, scenery: at(scenery) });
     }
   }
   const idx = buildTileRefIndex(base);
@@ -186,8 +199,10 @@ export function applyCustomThemes(base: P1Image, image: P1Image, c1: Uint8Array,
     const copies = kinds.map(k => { const c = base.slice(CYCLE_LISTS, CYCLE_LISTS_END - CYCLE_LISTS).slice(); for (const [o, bank] of grounds.get(k)!.cycle) { c[o] = bank >> 8; c[o + 1] = bank & 0xff; } return c; });
     const yAddrs = copies.map((c, i) => alloc(c.length, 2, 'ground water animation ' + kinds[i]));
     const dAddr = alloc(strips.length * 4, 2, 'ground water animation offsets');
+    const tufts = [TUFT_PALETTE, ...kinds.map(k => grounds.get(k)!.tuft)];
+    const tbAddr = alloc(tufts.length * 4, 2, 'ground tuft palettes'), tcAddr = alloc(buildTuftCode(0, 0, 0).length, 2, 'ground tuft routine');
     const cAddr = alloc(buildGroundCode(0, 0, 0, 0, 0).bytes.length, 2, 'ground routines');
-    if (nAddr === undefined || pAddr === undefined || sAddr === undefined || cAddr === undefined || dAddr === undefined || yAddrs.some(x => x === undefined) || lAddrs.some(x => x === undefined)) {
+    if (nAddr === undefined || pAddr === undefined || sAddr === undefined || cAddr === undefined || tbAddr === undefined || tcAddr === undefined || dAddr === undefined || yAddrs.some(x => x === undefined) || lAddrs.some(x => x === undefined)) {
       rep.issues.push({ level: 'error', code: 'theme-custom-space', message: 'no program ROM space for the ground colour patch' }); return false;
     }
     image.write(nAddr, numbers);
@@ -198,7 +213,28 @@ export function applyCustomThemes(base: P1Image, image: P1Image, c1: Uint8Array,
     const dc = new CodeBuf(0); dc.l(0); for (const y of yAddrs) dc.l((y! - CYCLE_LISTS) >>> 0); image.write(dAddr, dc.bytes());
     const code = buildGroundCode(cAddr, nAddr, pAddr, sAddr, dAddr);
     image.write(cAddr, code.bytes);
-    for (const s of groundSites()) image.write(s.addr, s.replacement(code.hooks));
+    if (!writeGreensPatch(image, alloc, nAddr, kinds.map(k => grounds.get(k)!.greens))) {
+      rep.issues.push({ level: 'error', code: 'theme-custom-space', message: 'no program ROM space for the putting green colours' }); return false;
+    }
+    // trees, far greens and mounds; after the custom object and canopy patches, whose hooks it passes on to
+    if (!writeTreePatch(image, nAddr, kinds.map(k => grounds.get(k)!.scenery), alloc, [...TREE_ALLOC_SITES, MOUND_SITE])) {
+      rep.issues.push({ level: 'error', code: 'theme-custom-space', message: 'no program ROM space for the tree colours' }); return false;
+    }
+    const tee = writeTeeGround({ base, image, kinds, table: nAddr, alloc, allocPalettes });
+    if (tee) { rep.issues.push({ level: 'error', code: 'theme-ground-tee', message: tee }); return false; }
+    const lie = writeCloseupPatch({ base, image, kinds, table: nAddr, alloc, allocPalettes });
+    if (lie) { rep.issues.push({ level: 'error', code: 'theme-ground-lie', message: lie }); return false; }
+    const tc = new CodeBuf(0); for (const x of tufts) tc.l(x); image.write(tbAddr, tc.bytes());
+    image.write(tcAddr, buildTuftCode(tcAddr, nAddr, tbAddr));
+    for (const s of groundSites()) image.write(s.addr, s.replacement({ ...code.hooks, tuft: tcAddr }));
+    if (!writeHolePictureGround(image, alloc, nAddr, kinds.map(k => grounds.get(k)!.holePicture))) {
+      rep.issues.push({ level: 'error', code: 'theme-custom-space', message: 'no program ROM space for the hole picture colours' }); return false;
+    }
+    const house = applyHouseGround({ base, image, c1, c2, kinds, table: nAddr, tiles: tilePool, alloc, allocPalettes,
+      snowSlots: new Set([0, 1, 2, 3].filter(s => numbers[s * 32 + 1] === kinds.indexOf('snow') + 1 && kinds.includes('snow'))) });
+    for (const message of house.warnings) rep.issues.push({ level: 'warning', code: 'theme-house', message });
+    if (house.error) { rep.issues.push({ level: 'error', code: 'theme-custom-space', message: house.error }); return false; }
+    rep.tilesUsed = tilePool.written.length; rep.tilesFree = tilePool.remaining;
     rep.grounds = kinds;
     return true;
   }

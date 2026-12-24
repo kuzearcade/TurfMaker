@@ -204,7 +204,7 @@ textarea.mono { font-size: 12px; }
 .mode-tabs button { border: 0; border-radius: 0; padding: 4px 12px; background: transparent; }
 .mode-tabs button.on { background: var(--mode-on); color: var(--mode-on-fg); }
 .play-host { flex: 1; overflow: auto; padding: 40px 10px 10px; }
-.map-host[hidden], .zoombar[hidden], .play-host[hidden] { display: none !important; }
+.map-host[hidden], .zoombar[hidden], .zoombar .check[hidden], .play-host[hidden] { display: none !important; }
 
 /* ---------------- tutorial (src/ui/tutorial-overlay.ts) */
 /* below open menus (z-index 20) so a File menu opened during a step stays on top */

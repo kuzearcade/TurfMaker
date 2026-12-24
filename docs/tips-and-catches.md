@@ -132,8 +132,10 @@ Contents:
   background are one choice for the whole course (Course settings).
 - **Tip: your own sky:** File → Theme manager… (or **Themes…** in the hole inspector) makes a theme from
   your own panorama. Only the sky / horizon band is replaced; the base course you choose supplies the rest.
-- **Tip: snow and desert.** The theme's **Ground** choice recolours the grass to match your sky. Tees, putting greens,
-  the ball's lie close-up, the tuft under the golfer in the rough and the 3D hole picture on the intro stay green.
+- **Tip: snow and desert.** The theme's **Ground** choice recolours the grass, tees, putting greens and trees to match
+  your sky. Your own objects keep their colours, so pick ones that suit it (the packs have snowy pines and cacti).
+- **Catch: snow on the clubhouse roof** takes 15 to 30 sprite tiles when a course starts on a snow hole; when tiles run
+  short the export leaves it out and says so.
 - **Catch: the band wraps.** 512 pixels are one full turn of the view, so the picture's left and right edges
   meet. The editor blends the seam when it would show; check it with "Turn the view".
 - **Catch: colours and space.** A theme has at most 4 palettes of 15 colours, and each one uses up to 192

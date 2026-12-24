@@ -29,6 +29,8 @@ export interface PreviewPorts {
    * exported ROM will hold. Undefined when the hole cannot be exported yet.
    */
   patched?: (h: ModelHole) => PatchedPreview | undefined;
+  /** tiles for the overhead map of a hole with this theme (ground colours); default = the game's own */
+  mapTiles?: (theme: string) => TerrainTileCache | undefined;
 }
 
 /** One export-patched preview image (src/ui/preview-image.ts builds and caches it). */
@@ -112,7 +114,7 @@ export function mountPreview(container: HTMLElement, ports: PreviewPorts, hole: 
   const patchedRenderers = new WeakMap<P1Image, FaithfulViewRenderer>();
   let viewMode: 'game' | 'approx' = opts.view ?? 'game';
   let faithfulKey = '';
-  const tileCache = new TerrainTileCache(ports.p1, ports.tiles);
+  let tileCache = new TerrainTileCache(ports.p1, ports.tiles);
 
   const root = document.createElement('div'); root.className = 'ntm-pv'; root.tabIndex = 0;
   const mapCv = document.createElement('canvas');
@@ -168,6 +170,7 @@ export function mountPreview(container: HTMLElement, ports: PreviewPorts, hole: 
     round = new Round(ports.p1, play, { golfer: opts.golfer, pin: opts.pin, slotCourse: opts.slotCourse, wind: opts.wind, band: opts.band });
     const v = play.view;
     const rows = columnToRowMajor(v.map, v.width, v.height);
+    if (typeof h.theme === 'string') tileCache = ports.mapTiles?.(h.theme) ?? tileCache; // a restart passes the converted hole: keep
     const px = renderTerrainRegion(tileCache, rows, v.width, v.height, 0, 0, v.width, v.height);
     for (let i = 0; i < px.length; i += 4) if (px[i]! > 200 && px[i + 1]! < 60 && px[i + 2]! > 200) { px[i] = 24; px[i + 1] = 40; px[i + 2] = 24; }
     mapImg = toCanvas({ width: v.width * 16, height: v.height * 16, data: px });

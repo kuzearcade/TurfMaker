@@ -9,6 +9,8 @@
 import type { Course, Hole, HoleObject, AssetRef } from '../core/model/course';
 import type { RomSet } from '../core/rom/romset';
 import type { SurfacePainter } from '../core/autotile/editor-adapter';
+import type { TerrainTileCache } from '../core/catalogue/pixels';
+import type { GroundKind } from '../core/themes-custom/ground';
 
 export type CourseSource = 'usa' | 'germany' | 'japan' | 'australia' | 'shared' | 'custom' | 'pack';
 export type CatalogueGroup = 'terrain' | 'object' | 'special' | 'theme';
@@ -56,9 +58,20 @@ export interface TerrainRenderer {
   drawCells(ctx: CanvasRenderingContext2D, hole: Hole, x0: number, y0: number, x1: number, y1: number, dx: number, dy: number): void;
 }
 
+/** Ground colours of the holes' themes on the map (snow, desert, dry grass). */
+export interface GroundColours {
+  /** view option; off = the game's green everywhere */
+  enabled: boolean;
+  /** ground of a hole theme, whatever the view option says */
+  kindOf(theme: string): GroundKind | undefined;
+  /** tiles to draw a hole with this theme (cached per ground) */
+  tiles(theme: string): TerrainTileCache;
+}
+
 /** Draws an object centred at screen (sx, sy); scale = screen pixels per map unit. */
 export interface ObjectRenderer {
-  draw(ctx: CanvasRenderingContext2D, obj: HoleObject, sx: number, sy: number, scale: number, selected: boolean): void;
+  /** ground = recolour the game's trees for this ground */
+  draw(ctx: CanvasRenderingContext2D, obj: HoleObject, sx: number, sy: number, scale: number, selected: boolean, ground?: GroundKind): void;
   /** hit-test radius in map units */
   hitRadius(obj: HoleObject): number;
 }
@@ -83,6 +96,8 @@ export interface Ports {
   /** optional auto-tiling (src/core/autotile); built lazily, so get() is undefined until ready */
   surfacePainter?: SurfacePainterProvider;
   textures?: TextureInfo;
+  /** ground colours; needs the ROM and, for the themes, the asset library */
+  ground?: GroundColours;
 }
 
 export interface SurfacePainterProvider {

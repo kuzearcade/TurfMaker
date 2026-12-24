@@ -162,6 +162,8 @@ export class Viewport {
     else if (e.kind === 'all') for (const h of c.holes) sp.invalidate(h);
   }
 
+  private groundOf(theme: string) { const g = this.ports.ground; return g?.enabled ? g.kindOf(theme) : undefined; }
+
   private onStore(e: StoreEvent): void {
     this.resyncPainter(e);
     if (e.kind === 'terrain') { this.redrawCells(e.hole, e.x0, e.y0, e.x1, e.y1); }
@@ -196,7 +198,8 @@ export class Viewport {
     if (this.store.grid && v.zoom >= 6) this.drawGrid(h, v);
     this.drawBorder(h, v);
     h.mounds.forEach((m, i) => this.drawMound(m, this.isSel('mound', i)));
-    h.objects.forEach((o, i) => { if (isManagedObject(o)) return; const s = this.toScreen(o); this.ports.objects.draw(ctx, o, s.x, s.y, v.zoom / UNITS_PER_CELL, this.isSel('object', i)); });
+    const ground = this.groundOf(h.theme);
+    h.objects.forEach((o, i) => { if (isManagedObject(o)) return; const s = this.toScreen(o); this.ports.objects.draw(ctx, o, s.x, s.y, v.zoom / UNITS_PER_CELL, this.isSel('object', i), ground); });
     this.drawDistances(h);
     h.pins.forEach((p, i) => this.drawPin(p, i, this.isSel('pin', i)));
     this.drawTee(h.tee, this.isSel('tee', 0));
@@ -314,7 +317,7 @@ export class Viewport {
       if (b.special === 'tee') this.drawTee(this.hover, false);
       else if (b.special === 'pin') this.drawPin(this.hover, h.pins.length, false);
       else if (b.special === 'mound') this.drawMound(this.hover, false);
-      else this.ports.objects.draw(ctx, this.objectFromBrush(b, this.hover), s.x, s.y, v.zoom / UNITS_PER_CELL, false);
+      else this.ports.objects.draw(ctx, this.objectFromBrush(b, this.hover), s.x, s.y, v.zoom / UNITS_PER_CELL, false, this.groundOf(h.theme));
       ctx.globalAlpha = 1;
     }
   }
