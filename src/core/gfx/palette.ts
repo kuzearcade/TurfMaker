@@ -78,9 +78,8 @@ export class HwPalettes {
  * - OVERHEAD_PALETTE_LIST_ADDR (0x57A24): loaded when a shot is launched
  *   (0x58498 / 0x586D8); the overhead ball-flight view draws the hole map with
  *   these, so they are the palettes of the top-down map art. During flight the
- *   game swaps slots 0x11/0x13/0x14/0x15/0x17 for shaded variants from the
- *   graded series at banks 0x1E0-0x1F6 (index table at 0x26C0), so those five
- *   slots vary slightly in play.
+ *   game animates the water: slots 0x11/0x13/0x14/0x15/0x17/0x32/0x33/0x3A are
+ *   reloaded from the lists at 0x7A45C (actor 0x7A040), so they vary slightly in play.
  * - PERSPECTIVE_PALETTE_LIST_ADDR (0x57AD2): loaded at shot setup (0x582F6)
  *   for the behind-the-golfer perspective view, whose ground uses other tiles.
  * MAME checks showed both lists identical for all four courses, so the map

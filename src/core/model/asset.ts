@@ -16,9 +16,10 @@ export type AssetBehaviour =
    * Custom round theme (kind 'backdrop', see docs/format/custom-themes.md): frame 0 is the 512x96
    * panorama drawn as the sky/horizon band; base = original course (0-3) whose golfer scene, horizon
    * raster behaviour and default music the theme keeps; music = optional other course's music;
-   * palettes = hardware palettes the panorama may use (1-4, default 4).
+   * palettes = hardware palettes the panorama may use (1-4, default 4); ground = recoloured grass
+   * (absent = the game's own).
    */
-  | { kind: 'theme'; base: number; music?: number; palettes?: number };
+  | { kind: 'theme'; base: number; music?: number; palettes?: number; ground?: 'snow' | 'desert' | 'dry' };
 
 export interface AssetFrame {
   png: string;          // base64 PNG

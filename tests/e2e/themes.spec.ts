@@ -77,6 +77,7 @@ test('theme manager: create from a picture, apply, export / import, embed, build
   await ed.getByTestId('theme-name').fill('Dusk hills');
   await ed.getByTestId('theme-base').selectOption('2');
   await ed.getByTestId('theme-palettes').selectOption('3');
+  await ed.getByTestId('theme-ground').selectOption('snow');
   await expect(ed.getByTestId('theme-stats')).toContainText('3 palette(s)');
   await shot(page, '02-theme-editor');
   await expect(ed.getByTestId('theme-save')).toBeEnabled();
@@ -98,7 +99,7 @@ test('theme manager: create from a picture, apply, export / import, embed, build
   const themePath = SHOTS + '/dusk-hills.ntmtheme.xml';
   writeFileSync(themePath, readFileSync(await (await dl).path()));
   const exported = themesFromXml(readFileSync(themePath, 'utf8'));
-  expect(exported.map(t => [t.id, t.kind, t.behaviour])).toEqual([['dusk-hills', 'backdrop', { kind: 'theme', base: 2, palettes: 3 }]]);
+  expect(exported.map(t => [t.id, t.kind, t.behaviour])).toEqual([['dusk-hills', 'backdrop', { kind: 'theme', base: 2, palettes: 3, ground: 'snow' }]]);
   page.once('dialog', d => void d.accept());
   await row.getByTestId('theme-delete').click();
   await expect(mgr.locator('.theme-row[data-theme="user:dusk-hills"]')).toHaveCount(0);
@@ -143,6 +144,7 @@ test('theme manager: create from a picture, apply, export / import, embed, build
   expect(built.ok, (built.issues ?? []).map(i => i.message).join(' | ')).toBe(true);
   expect(built.report?.customThemes?.patched).toBe(true);
   expect(built.report?.customThemes?.themes.map(t => t.ref)).toEqual(['user:dusk-hills']);
+  expect(built.report?.customThemes?.grounds).toEqual(['snow']);
   expect(built.budget.some(b => b.label.startsWith('Custom themes'))).toBe(true);
   expect(built.changed.map(c => c.name).sort()).toEqual(expect.arrayContaining(['200-c1.c1', '200-c2.c2', '200-p1.p1']));
   writeFileSync(SHOTS + '/exported-turfmast.zip', built.zip);

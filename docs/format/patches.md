@@ -22,6 +22,13 @@ unless the export needs it.
   entry; a 128-byte (slot, hole) band table and an extended copy of the 0x612B4 entries (originals first, then
   custom bands). Written after the theme patch and overrides its 0x63F38 site. Details: docs/format/custom-themes.md.
 
+## Ground colour patch (src/core/themes-custom/ground.ts)
+- Only written when an exported hole uses a custom theme with a ground (snow, desert, dry grass). Three small
+  routines and a 128-byte (slot, hole) table; every site is checked against our own encoding first.
+- 0x58498 and 0x586D8 (shot launch) and 0x79A9C (hole intro close-up): the overhead palette list, then the hole's
+  additions. 0x7A082 and 0x7A0EC (water animation): the hole's copy of the animation lists. 0x5530E (round HUD) and
+  0x79892 (hole intro board): the hole's palette for the hole strip. Details: docs/format/custom-themes.md.
+
 ## Tree collision patch (src/core/patches/tree-hook.ts)
 - The obstacle list builder (0x7D96) gives every tree (types 4, 5, 0xA) the collision shape of the slot's tree type
   (0x10D4C0 from table 0x5A194: 4 -> 4, 5 -> 8, 0xA -> 0xC).

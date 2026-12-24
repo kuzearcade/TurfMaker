@@ -14,7 +14,7 @@ export function assetToXml(x: UserAsset, indent = ''): string {
     + (x.source ? a('source', x.source) : '') + a('kind', x.kind) + a('dither', x.dither) + (x.transparent ? a('transparent', x.transparent) : '') + '>');
   L.push(indent + '  <behaviour' + a('kind', b.kind)
     + ('gameType' in b ? a('gameType', b.gameType) : '') + ('surface' in b ? a('surface', b.surface) : '')
-    + (b.kind === 'theme' ? a('base', b.base) + (b.music !== undefined ? a('music', b.music) : '') + (b.palettes !== undefined ? a('palettes', b.palettes) : '') : '') + '/>');
+    + (b.kind === 'theme' ? a('base', b.base) + (b.music !== undefined ? a('music', b.music) : '') + (b.palettes !== undefined ? a('palettes', b.palettes) : '') + (b.ground !== undefined ? a('ground', b.ground) : '') : '') + '/>');
   L.push(indent + '  <anchor' + a('x', x.anchor.x) + a('y', x.anchor.y) + '/>');
   if (x.collision) L.push(indent + '  <collision' + a('x', x.collision.x) + a('y', x.collision.y) + a('w', x.collision.w) + a('h', x.collision.h) + '/>');
   for (const f of x.frames) L.push(indent + '  <frame' + a('duration', f.durationFrames) + '>' + f.png + '</frame>');
@@ -66,6 +66,7 @@ function parseAsset(n: Node): UserAsset {
     behaviour = { kind: 'theme', base };
     if (bn['@_music'] !== undefined) { const m = num(bn, 'music'); if (m < 0 || m > 3) throw new AssetXmlError('theme music must be a course 0-3'); behaviour.music = m; }
     if (bn['@_palettes'] !== undefined) { const p = num(bn, 'palettes'); if (p < 1 || p > 4) throw new AssetXmlError('theme palettes must be 1-4'); behaviour.palettes = p; }
+    const ground = bn['@_ground']; if (ground === 'snow' || ground === 'desert' || ground === 'dry') behaviour.ground = ground; // others: from a newer editor, shown as normal grass
   }
   else throw new AssetXmlError('unknown behaviour ' + bk);
   const an = arr(n['anchor'])[0] ?? {};

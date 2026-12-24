@@ -6,6 +6,7 @@
 import type { UserAsset } from '../core/model/asset';
 import type { AssetLibrary } from '../core/library';
 import { slugId } from '../core/library';
+import { GROUND_NAMES, type GroundKind } from '../core/themes-custom/ground';
 import { isThemeAsset, COURSE_NAMES, gameThemeCourse, newThemeAsset, MAX_THEME_PALETTES, type ThemeBehaviour } from '../core/themes-custom/model';
 
 export interface ThemeEntry {
@@ -52,6 +53,8 @@ export interface ThemeDraft {
   /** undefined = the base course's music */
   music?: number;
   palettes: number;
+  /** undefined = the game's own grass */
+  ground?: GroundKind;
   dither: UserAsset['dither'];
 }
 
@@ -61,7 +64,7 @@ export function duplicateDraft(e: ThemeEntry): ThemeDraft {
   return {
     name: 'Copy of ' + e.name, author: e.asset?.author ?? '', licence: e.asset?.licence ?? 'CC-BY-4.0',
     base: e.base, ...(e.music !== undefined ? { music: e.music } : {}),
-    palettes: b.palettes ?? MAX_THEME_PALETTES, dither: e.asset?.dither ?? 'ordered',
+    palettes: b.palettes ?? MAX_THEME_PALETTES, ...(b.ground ? { ground: b.ground } : {}), dither: e.asset?.dither ?? 'ordered',
   };
 }
 
@@ -82,13 +85,14 @@ export function validateDraft(d: ThemeDraft, hasPicture: boolean): string[] {
 
 /** Theme asset from a draft and its 512x96 panorama (PNG base64). Keeps the id when editing. */
 export function draftToAsset(d: ThemeDraft, png: string, id: string): UserAsset {
-  return newThemeAsset({ id, name: d.name.trim(), png, base: d.base, ...(d.music !== undefined ? { music: d.music } : {}), palettes: d.palettes,
+  return newThemeAsset({ id, name: d.name.trim(), png, base: d.base, ...(d.music !== undefined ? { music: d.music } : {}), palettes: d.palettes, ...(d.ground ? { ground: d.ground } : {}),
     author: d.author, licence: d.licence, dither: d.dither });
 }
 
 export function themeDescription(e: ThemeEntry): string {
   if (e.source === 'game') return COURSE_NAMES[e.base] + ' course scenery (from your ROM)';
   return 'Own sky and horizon on ' + COURSE_NAMES[e.base] + ' scenery' + (e.music !== undefined && e.music !== e.base ? ', ' + COURSE_NAMES[e.music] + ' music' : '')
+    + (e.asset && isThemeAsset(e.asset) && e.asset.behaviour.ground ? ', ' + GROUND_NAMES[e.asset.behaviour.ground].toLowerCase() + ' ground' : '')
     + (e.source === 'pack' ? ' · pack ' + (e.packName ?? '') : '')
     + (e.thirdParty && e.asset ? ' · by ' + e.asset.author + ' (' + e.asset.licence + ')' : '');
 }

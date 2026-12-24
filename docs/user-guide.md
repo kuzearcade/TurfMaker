@@ -83,7 +83,9 @@ theme manager. **New theme…** or **New theme from a picture…** opens the the
 panoramas work best; the band is 512 × 96 pixels and wraps once per full turn), choose how it fits, check the
 seam with the "Turn the view" slider, pick the **base course** (golfer scene colours, the picture behind the
 shot result, how the lower band scrolls, default music), optionally other music, and how many palettes
-(up to 4 × 15 colours). The preview shows the colours the game will use. Saved themes appear in every hole's
+(up to 4 × 15 colours). **Ground** turns the grass into snow, desert sand or dry grass on the holes that use
+the theme: behind the golfer, in the flight view and on the corner map (Playtest shows it behind the golfer; the
+editor's own map stays green). The preview shows the colours the game will use. Saved themes appear in every hole's
 theme list; **Use on this hole** / **Use on all holes** apply them. **Export** writes a `.ntmtheme.xml` to
 share, **Import theme…** reads one (or an asset pack), **Duplicate…** copies a custom theme, and
 **New theme on this base…** on an original theme copies only its settings (never its picture). Courses embed
@@ -134,7 +136,7 @@ palettes and a small patch; the export dialog shows the space used). Format note
 File → **Third Party Content…** shows what ships with the editor, with the author, licence and source link of each item:
 
 - **Skies** (16): put one on this hole or on all holes. They are also in every hole's theme list and in the
-  Theme manager. A sky uses up to 192 of the roughly 850 free picture tiles of an export, so for example four different skies fit,
+  Theme manager. The two snow skies and the two desert skies also change the ground to match. A sky uses up to 192 of the roughly 850 free picture tiles of an export, so for example four different skies fit,
   or two skies and about five typical objects.
 - **Objects** (44): trees, cacti, rocks and props. **Place on the map** selects one for the object tool; they are also in
   the palette under *Packs*. Each different object needs tiles from the same free space (its card shows how many);

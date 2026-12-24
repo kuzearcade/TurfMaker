@@ -13,7 +13,7 @@ needs (tiles, palettes, terrain rules, physics tables, fonts) from it, in your b
 - Top-down editor drawn with the game's own tiles: terrain brushes with automatic edges, green slope brush,
   trees and objects from all four courses, tee / 8 pin positions / height mounds, ruler in yards, undo/redo.
 - Import any original hole as a starting point; per-hole themes (scenery, music) from any course.
-- Theme manager: your own sky and horizon panoramas on any course's scenery, shared as `.ntmtheme.xml`.
+- Theme manager: your own sky and horizon panoramas on any course's scenery, with snow, desert or dry-grass ground, shared as `.ntmtheme.xml`.
 - Custom names (8-character in-game name, 12-character label, tournament titles) and generated artwork
   (hole pictures, strip maps, select-screen card, title banners) written into the ROM.
 - Custom objects and terrain textures from your own PNGs; asset packs (`.ntmassets.xml`).

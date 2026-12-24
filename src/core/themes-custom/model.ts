@@ -6,6 +6,7 @@
  * course. No game data: the panorama is the user's own picture.
  */
 import type { UserAsset } from '../model/asset';
+import type { GroundKind } from './ground';
 
 /** The band is 32 columns x 6 rows of 16x16 tiles: 512 x 96 pixels, one full turn of the view. */
 export const BAND_COLUMNS = 32;
@@ -22,7 +23,7 @@ export const MAX_CUSTOM_THEMES = 16;
 export const COURSE_NAMES = ['USA', 'Germany', 'Japan', 'Australia'] as const;
 const COURSE_KEYS = ['usa', 'germany', 'japan', 'australia'] as const;
 
-export type ThemeBehaviour = { kind: 'theme'; base: number; music?: number; palettes?: number };
+export type ThemeBehaviour = { kind: 'theme'; base: number; music?: number; palettes?: number; ground?: GroundKind };
 
 export function isThemeAsset(a: UserAsset | undefined): a is UserAsset & { behaviour: ThemeBehaviour } {
   return !!a && a.kind === 'backdrop' && a.behaviour.kind === 'theme';
@@ -72,10 +73,11 @@ export function resolveThemeRef(ref: string, assets: ReadonlyMap<string, UserAss
 }
 
 /** A new theme asset (settings only; the caller supplies the panorama PNG). */
-export function newThemeAsset(o: { id: string; name: string; png: string; base: number; music?: number; palettes?: number; author?: string; licence?: string; dither?: UserAsset['dither'] }): UserAsset {
+export function newThemeAsset(o: { id: string; name: string; png: string; base: number; music?: number; palettes?: number; ground?: GroundKind; author?: string; licence?: string; dither?: UserAsset['dither'] }): UserAsset {
   const behaviour: ThemeBehaviour = { kind: 'theme', base: o.base };
   if (o.music !== undefined) behaviour.music = o.music;
   if (o.palettes !== undefined) behaviour.palettes = o.palettes;
+  if (o.ground !== undefined) behaviour.ground = o.ground;
   return {
     id: o.id, name: o.name, author: o.author ?? '', licence: o.licence ?? 'CC-BY-4.0', kind: 'backdrop', behaviour,
     anchor: { x: 0, y: 0 }, dither: o.dither ?? 'ordered', frames: [{ png: o.png, durationFrames: 1 }],

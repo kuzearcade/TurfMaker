@@ -32,7 +32,7 @@ this document or the repository; the panorama a theme carries is the user's own 
   panorama scrolls the same way.
 
 ## What a custom theme is
-- A user asset of kind `backdrop` with behaviour `{ kind: 'theme', base, music?, palettes? }` and one frame:
+- A user asset of kind `backdrop` with behaviour `{ kind: 'theme', base, music?, palettes?, ground? }` and one frame:
   the 512 x 96 panorama (PNG, full colour, exactly as the theme editor fitted it). The asset-pack schema
   carries it (`<behaviour kind="theme" base="2" music="3" palettes="4"/>`), so themes live in the library,
   in packs, embedded in course files, and on their own as **.ntmtheme.xml**:
@@ -43,7 +43,8 @@ this document or the repository; the panorama a theme carries is the user's own 
   the shot-result backdrop, the two raster tests above, and the music when the course's music setting
   follows the scenery ("Match each hole's scenery theme"). **music** overrides that music course.
   **palettes** (1-4, default 4) limits the colours: n palettes of 15 colours (entry 0 is never used: the band
-  is opaque).
+  is opaque). **ground** (`snow`, `desert` or `dry`; absent = the game's grass) recolours the grass, see below.
+  The attribute is left out when absent; readers treat a value they do not know as absent.
 - Holes refer to a theme like any custom asset: `theme="user:<id>"` or `theme="pack:<pack>/<id>"` instead of
   `game:theme/<course>`. Courses embed the themes they use when "Embed my assets" is on; opening such a
   file adds them to the library (renamed when an asset with the same id but other content exists).
@@ -81,6 +82,29 @@ this document or the repository; the panorama a theme carries is the user's own 
   their own band.
 - Errors: missing theme asset, unexpected bytes at the site, more than 16 custom themes, no free tiles or
   program ROM space. The export dialog's budget shows the themes' tiles and bytes.
+
+## Ground colours (src/core/themes-custom/ground.ts)
+Only palettes change; the ground keeps the game's own pictures. The repository holds nothing but a short list of
+target colours per ground. At export every ground palette is read from the user's ROM, and its grass shades (green
+is the strongest channel, below the near-pure green of the map's markers) are replaced by the target colour of the
+same brightness. Water, sand and paths have no such shades and stay. Each ground is stored once per export.
+- **Behind the golfer:** slots 0x10-0x26 of the shot-setup list (0x57AD2), except the water slot 0x17. They are
+  added to the theme's own palette list, which the band routine loads right after that list; no extra code.
+- **Overhead flight view:** the shot-launch list (0x57A24) is loaded at 0x58498 and 0x586D8, and at 0x79A9C for the
+  green close-up of the hole intro. The patch loads it and then the hole's additions. Slots 0x1A-0x1D (putting
+  greens) are left alone; in 0x18 and 0x19 (green edges) only the shades without red change, which are the grass
+  around the green.
+- **Water animation:** in flight the actor at 0x7A040 reloads the shore and water slots from its own lists
+  (0x7A45C-0x7A55F) at 0x7A082 and 0x7A0EC, which would bring the green shore back. The patch moves the list pointer
+  to a recoloured copy of the block.
+- **Hole strip** (the corner map, and the map on the hole intro board): one palette, bank 0x26, requested at 0x5530E
+  and 0x79892. The patch requests the hole's own copy.
+- A 128-byte (slot, hole) table picks the ground (0 = unchanged), so holes without a ground, and slots that are not
+  exported, look as before.
+- **Not recoloured:** tee pads and putting greens (on purpose), the lie close-up after a shot, the tuft under the
+  golfer in the rough, trees, the solid hole picture on the intro board, and the editor's own map.
+- MAME (2026-12-24, headless and muted): a snow hole from the intro to the green, two desert holes for the tee shot
+  and the second shot, and a hole with normal grass in the same export, which kept its colours.
 
 ## Previews
 - The theme editor shows the band with the colours the game will use (the user's RGB555 table) and a 320 px

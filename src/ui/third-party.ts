@@ -11,6 +11,7 @@ import { estimateObjectBudget } from '../core/library/budget';
 import { courseTreeType, objectTypeInfo } from '../core/catalogue';
 import { COURSE_KEYS } from '../core/bridge/hole-bridge';
 import { resolveThemeRef, isThemeAsset } from '../core/themes-custom/model';
+import { GROUND_NAMES } from '../core/themes-custom/ground';
 import { pngBase64ToRgba, rgbaToCanvas } from '../assets-ui/image-io';
 import { CompositeCommand, HolePatch, ReplaceHole } from './commands';
 import { HOLE_TEMPLATES, applyTemplate, drawTemplate, type HoleTemplate } from './hole-templates';
@@ -55,6 +56,7 @@ export function openThirdParty(d: ThirdPartyDeps): void {
   };
 
   const sky = (r: ResolvedAsset) => h('div', { class: 'tp-card tp-sky', 'data-ref': r.ref }, picture(r), h('strong', {}, r.asset.name), creditLine(r.asset),
+    isThemeAsset(r.asset) && r.asset.behaviour.ground ? h('div', { class: 'small' }, 'Ground: ' + GROUND_NAMES[r.asset.behaviour.ground].toLowerCase()) : null,
     h('div', { class: 'row' },
       h('button', { type: 'button', class: 'small', onclick: () => { store.exec(new HolePatch('Theme', hi, c, { theme: r.ref })); announce('"' + r.asset.name + '" is now the sky of hole ' + (hi + 1) + '.'); } }, 'Use on hole ' + (hi + 1)),
       h('button', { type: 'button', class: 'small', onclick: () => { store.exec(new CompositeCommand('Theme on all holes', c.holes.map((_, i) => new HolePatch('Theme', i, c, { theme: r.ref })))); announce('"' + r.asset.name + '" is now the sky of every hole.'); } }, 'All holes')));

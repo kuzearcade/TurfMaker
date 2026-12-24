@@ -17,6 +17,9 @@ import { BACKDROP_TABLE } from '../catalogue/themes';
 import { CodeBuf } from '../patches/m68k';
 import { prepareBand, type PreparedBand } from './band';
 import { fitPanorama } from './panorama';
+import { GROUND_KINDS, perspectiveGround, overheadGround, cycleGround, stripGround, CYCLE_LISTS, CYCLE_LISTS_END, buildGroundCode, checkGroundSites, groundSites, type GroundKind } from './ground';
+import { STRIP_PALETTE } from '../identity/tables';
+import type { Rgb5Color } from '../gfx/palette';
 import { isThemeAsset, BAND_PALETTE_SLOTS, BAND_TILES, BAND_WIDTH, BAND_HEIGHT, MAX_CUSTOM_THEMES, BAND_ROWS } from './model';
 import { checkBackdropSite, buildPickRoutine, buildSiteBytes, BACKDROP_SITE, BACKDROP_TABLE_SIZE, PICK_ROUTINE_SIZE } from './patch';
 
@@ -29,6 +32,8 @@ export interface CustomThemesReport {
   tilesFree: number;
   p1Bytes: number;
   patched: boolean;
+  /** ground colours used (docs/format/custom-themes.md) */
+  grounds: GroundKind[];
 }
 
 /** Decode a theme asset's panorama and bring it to the band size (already 512x96 for themes made in the editor). */
@@ -62,7 +67,7 @@ export function encodeCellMap(tileNumbers: number[], tilePalette: number[]): Uin
 export function applyCustomThemes(base: P1Image, image: P1Image, c1: Uint8Array, c2: Uint8Array,
   backdrop: Uint8Array, custom: Map<number, string>, assets: ReadonlyMap<string, UserAsset>, pool: FreeSpaceAllocator,
   opts: { decode?: (b64: string) => RgbaImage } = {}): CustomThemesReport {
-  const rep: CustomThemesReport = { issues: [], themes: [], tilesUsed: 0, tilesFree: 0, p1Bytes: 0, patched: false };
+  const rep: CustomThemesReport = { issues: [], themes: [], tilesUsed: 0, tilesFree: 0, p1Bytes: 0, patched: false, grounds: [] };
   if (!custom.size) return rep;
   if (backdrop.length !== BACKDROP_TABLE_SIZE) throw new Error('backdrop table must be 128 bytes');
   try { checkBackdropSite(base); } catch (e) { rep.issues.push({ level: 'error', code: 'theme-custom-site', message: (e as Error).message }); return rep; }
@@ -76,6 +81,32 @@ export function applyCustomThemes(base: P1Image, image: P1Image, c1: Uint8Array,
     if (a !== undefined) rep.p1Bytes += size;
     return a;
   };
+  /** Palettes in 64-byte steps from the bank's start (the loaders address them by bank number); returns their bank numbers. */
+  const allocPalettes = (pals: Rgb5Color[][], label: string): number[] | undefined => {
+    const block = alloc(pals.length * 64 + 64, 16, label, PALETTE_BASE);
+    if (block === undefined) return undefined;
+    const at = block + ((PALETTE_BASE - block) % 64 + 64) % 64;
+    pals.forEach((p, k) => image.write(at + 64 * k, encodePalette(p)));
+    return pals.map((_, k) => paletteBankFor(at + 64 * k));
+  };
+  // ground colours: one set of palettes per kind, shared by all themes that use it
+  const groundOf = (ref: string): GroundKind | undefined => { const a = assets.get(ref); return isThemeAsset(a) ? a.behaviour.ground : undefined; };
+  const kinds = GROUND_KINDS.filter(k => refs.some(r => groundOf(r) === k));
+  const grounds = new Map<GroundKind, { view: [slot: number, bank: number][]; overhead: [slot: number, bank: number][]; cycle: [offset: number, bank: number][]; strip: number }>();
+  if (kinds.length) {
+    try { checkGroundSites(base); } catch (e) { rep.issues.push({ level: 'error', code: 'theme-ground-site', message: (e as Error).message }); return rep; }
+    for (const kind of kinds) {
+      const pals: Rgb5Color[][] = [], seen = new Map<string, number>();
+      const add = (p: Rgb5Color[]) => { const key = encodePalette(p).join(); let i = seen.get(key); if (i === undefined) { i = pals.push(p) - 1; seen.set(key, i); } return i; };
+      const view = perspectiveGround(base, kind).map(g => [g.slot, add(g.palette)] as const);
+      const over = overheadGround(base, kind).map(g => [g.slot, add(g.palette)] as const);
+      const cyc = cycleGround(base, kind).map(g => [g.offset, add(g.palette)] as const);
+      const strip = add(stripGround(base, kind));
+      const banks = allocPalettes(pals, 'ground palettes ' + kind);
+      if (!banks) { rep.issues.push({ level: 'error', code: 'theme-custom-space', message: 'no program ROM space for the ground colours' }); return rep; }
+      grounds.set(kind, { view: view.map(([s, i]) => [s, banks[i]!]), overhead: over.map(([s, i]) => [s, banks[i]!]), cycle: cyc.map(([s, i]) => [s, banks[i]!]), strip: banks[strip]! });
+    }
+  }
   const idx = buildTileRefIndex(base);
   const spare = spareBlankTiles(c1, c2, idx).filter(t => spriteTileIsBlank(c1, c2, t));
   // the band never stores an all-transparent tile, so the pool's blank tile is only a formality
@@ -99,12 +130,13 @@ export function applyCustomThemes(base: P1Image, image: P1Image, c1: Uint8Array,
     const mapBytes = encodeCellMap(numbers, band.tilePalette);
     const map = alloc(mapBytes.length, 2, 'theme map ' + name);
     const np = band.palettes.length;
-    const block = alloc(np * 64 + 64, 16, 'theme palettes ' + name, PALETTE_BASE);
+    const banks = allocPalettes(band.palettes, 'theme palettes ' + name);
     const listBytes = (() => { const c = new CodeBuf(0); return c; })();
-    if (map === undefined || block === undefined) { rep.issues.push({ level: 'error', code: 'theme-custom-space', message: 'no program ROM space for theme "' + name + '"' }); continue; }
-    const palAddr = block + ((PALETTE_BASE - block) % 64 + 64) % 64;
-    band.palettes.forEach((p, k) => image.write(palAddr + 64 * k, encodePalette(p)));
-    band.palettes.forEach((_, k) => listBytes.w(BAND_PALETTE_SLOTS[k]!, paletteBankFor(palAddr + 64 * k)));
+    if (map === undefined || banks === undefined) { rep.issues.push({ level: 'error', code: 'theme-custom-space', message: 'no program ROM space for theme "' + name + '"' }); continue; }
+    banks.forEach((b, k) => listBytes.w(BAND_PALETTE_SLOTS[k]!, b));
+    // the band routine loads this list after the shot-setup list, so ground slots given here win
+    const ground = groundOf(ref);
+    if (ground) for (const [slot, bank] of grounds.get(ground)!.view) listBytes.w(slot, bank);
     listBytes.w(0xffff);
     const lb = listBytes.bytes();
     const list = alloc(lb.length, 2, 'theme palette list ' + name);
@@ -137,8 +169,39 @@ export function applyCustomThemes(base: P1Image, image: P1Image, c1: Uint8Array,
   image.write(eAddr, eb);
   image.write(pAddr, buildPickRoutine(pAddr, tAddr, eAddr));
   image.write(BACKDROP_SITE, buildSiteBytes(pAddr));
+  if (kinds.length && !writeGroundPatch()) return rep;
   rep.patched = true;
   return rep;
+
+  /** Flight view and hole strip: per-hole ground number, its palette list and strip palette, two routines, four sites. */
+  function writeGroundPatch(): boolean {
+    const numbers = new Uint8Array(BACKDROP_TABLE_SIZE);
+    for (const [i, ref] of custom) { const g = groundOf(ref); if (g) numbers[i] = kinds.indexOf(g) + 1; }
+    for (let s = 0; s < 4; s++) { const h1 = numbers[s * 32 + 1]!; numbers[s * 32] = h1; numbers.fill(h1, s * 32 + 19, s * 32 + 32); }
+    const lists = [[] as [number, number][], ...kinds.map(k => grounds.get(k)!.overhead)].map(l => { const c = new CodeBuf(0); for (const [slot, bank] of l) c.w(slot, bank); c.w(0xffff); return c.bytes(); });
+    const strips = [STRIP_PALETTE, ...kinds.map(k => grounds.get(k)!.strip)];
+    const nAddr = alloc(numbers.length, 2, 'ground table');
+    const lAddrs = lists.map((l, i) => alloc(l.length, 2, 'ground palette list ' + i));
+    const pAddr = alloc(lists.length * 4, 2, 'ground list addresses'), sAddr = alloc(strips.length * 4, 2, 'ground strip palettes');
+    const copies = kinds.map(k => { const c = base.slice(CYCLE_LISTS, CYCLE_LISTS_END - CYCLE_LISTS).slice(); for (const [o, bank] of grounds.get(k)!.cycle) { c[o] = bank >> 8; c[o + 1] = bank & 0xff; } return c; });
+    const yAddrs = copies.map((c, i) => alloc(c.length, 2, 'ground water animation ' + kinds[i]));
+    const dAddr = alloc(strips.length * 4, 2, 'ground water animation offsets');
+    const cAddr = alloc(buildGroundCode(0, 0, 0, 0, 0).bytes.length, 2, 'ground routines');
+    if (nAddr === undefined || pAddr === undefined || sAddr === undefined || cAddr === undefined || dAddr === undefined || yAddrs.some(x => x === undefined) || lAddrs.some(x => x === undefined)) {
+      rep.issues.push({ level: 'error', code: 'theme-custom-space', message: 'no program ROM space for the ground colour patch' }); return false;
+    }
+    image.write(nAddr, numbers);
+    lists.forEach((l, i) => image.write(lAddrs[i]!, l));
+    const pc = new CodeBuf(0); for (const x of lAddrs) pc.l(x!); image.write(pAddr, pc.bytes());
+    const sc = new CodeBuf(0); for (const x of strips) sc.l(x); image.write(sAddr, sc.bytes());
+    copies.forEach((c, i) => image.write(yAddrs[i]!, c));
+    const dc = new CodeBuf(0); dc.l(0); for (const y of yAddrs) dc.l((y! - CYCLE_LISTS) >>> 0); image.write(dAddr, dc.bytes());
+    const code = buildGroundCode(cAddr, nAddr, pAddr, sAddr, dAddr);
+    image.write(cAddr, code.bytes);
+    for (const s of groundSites()) image.write(s.addr, s.replacement(code.hooks));
+    rep.grounds = kinds;
+    return true;
+  }
 }
 
 /** Rough budget of one theme before an export: distinct tiles (sprite ROM) and program ROM bytes. */

@@ -15,6 +15,12 @@ import {
   resolveThemeRef, themeToXml, themesFromXml, buildPickRoutine, buildSiteBytes, originalSiteBytes, checkBackdropSite,
   applyCustomThemes, encodeCellMap, BACKDROP_SITE, BACKDROP_SITE_SIZE, BAND_WIDTH, BAND_HEIGHT, BAND_TILES,
 } from '../src/core/themes-custom';
+import {
+  groundSites, checkGroundSites, buildGroundCode, groundPalette, groundColour, isGrass, perspectiveGround, overheadGround, cycleGround,
+  GROUND_KINDS, CYCLE_LISTS,
+} from '../src/core/themes-custom';
+import { encodePalette } from '../src/core/customassets/objects';
+import { readPaletteRequestList, OVERHEAD_PALETTE_LIST_ADDR, PERSPECTIVE_PALETTE_LIST_ADDR } from '../src/core/gfx/palette';
 import { courseSlotTheme, sceneryCourseFor } from '../src/core/pipeline';
 import { emptyCourse } from '../src/core/model/course';
 import type { UserAsset } from '../src/core/model/asset';
@@ -219,6 +225,91 @@ describe('game-graphics guard and skies', () => {
     const sky = createImage(64, 32);
     for (let y = 0; y < 32; y++) for (let x = 0; x < 64; x++) { const o = (y * 64 + x) * 4; sky.data[o] = 8 * y; sky.data[o + 1] = 100; sky.data[o + 2] = 200; sky.data[o + 3] = 255; }
     expect(checkImageAgainstRom(sky, RomTileIndex.fromPatterns([rowGrad])).ok).toBe(true);
+  });
+});
+
+describe('ground colours', () => {
+  const G = { r: 0, g: 12, b: 2 }, DARK = { r: 0, g: 5, b: 1 }, WATER = { r: 2, g: 10, b: 24 }, SAND = { r: 26, g: 22, b: 14 }, MARK = { r: 0, g: 31, b: 1 };
+  const pal = [{ r: 0, g: 0, b: 0 }, G, DARK, WATER, SAND, MARK, ...Array.from({ length: 10 }, () => ({ r: 1, g: 1, b: 1 }))];
+  const snowy = newThemeAsset({ id: 'snowy', name: 'Snowy', png: png(), base: 0, ground: 'snow' });
+  const list = (p: P1Image, at: number, pairs: number[][]) => { pairs.flat().forEach((v, i) => p.w16(at + 2 * i, v)); p.w16(at + 4 * pairs.length, 0xffff); };
+  /** Our own palette in bank 2, asked for by made-up lists; the patch sites as our assembler encodes them. */
+  function groundRom(): P1Image {
+    const p = synthP1();
+    for (const s of groundSites()) p.write(s.addr, s.original);
+    p.write(0xad730 + 2 * 64, encodePalette(pal));
+    p.write(0xad730 + 0x26 * 64, encodePalette(pal));
+    list(p, PERSPECTIVE_PALETTE_LIST_ADDR, [[0x10, 2], [0x17, 2], [0x28, 0]]);
+    list(p, OVERHEAD_PALETTE_LIST_ADDR, [[0x11, 2], [0x1a, 2], [0x24, 3]]);
+    [0x11, 2, 0xffff, 0x13, 3, 0xffff, 0xffff].forEach((v, i) => p.w16(CYCLE_LISTS + 2 * i, v));
+    return p;
+  }
+
+  it('replaces grass shades only, light to dark in order', () => {
+    expect([G, DARK, WATER, SAND, MARK].map(isGrass)).toEqual([true, true, false, false, false]);
+    for (const k of GROUND_KINDS) {
+      const out = groundPalette(k, pal)!;
+      expect(out.slice(3)).toEqual(pal.slice(3));
+      const sum = (c: { r: number; g: number; b: number }) => c.r + c.g + c.b;
+      expect(sum(out[1]!)).toBeGreaterThan(sum(out[2]!));
+      for (let g = 0; g < 32; g++) for (const v of Object.values(groundColour(k, { r: 0, g, b: 0 }))) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(31); }
+    }
+    expect(groundPalette('snow', pal.map(() => WATER))).toBeUndefined();
+  });
+  it('leaves water and putting-green slots alone', () => {
+    const p = groundRom();
+    expect(perspectiveGround(p, 'snow').map(g => g.slot)).toEqual([0x10]);
+    expect(overheadGround(p, 'snow').map(g => g.slot)).toEqual([0x11]);
+    expect(cycleGround(p, 'snow').map(g => g.offset)).toEqual([2]);
+  });
+  it('XML and drafts keep the ground; themes without one are written as before; unknown grounds read as grass', () => {
+    expect(assetFromXml(assetToXml(snowy)).behaviour).toEqual({ kind: 'theme', base: 0, ground: 'snow' });
+    expect(assetToXml(sunset)).not.toContain('ground');
+    expect(assetFromXml(assetToXml(snowy).replace('ground="snow"', 'ground="lava"')).behaviour).toEqual({ kind: 'theme', base: 0 });
+    expect(draftToAsset({ ...defaultDraft(), ground: 'desert' }, png(), 'x').behaviour).toMatchObject({ ground: 'desert' });
+  });
+  it('the routines pick lists and the strip palette by slot and hole', () => {
+    const CODE = 0x1000, TABLE = 0x2000, LISTS = 0x2100, BANKS = 0x2200, CYCLES = 0x2300;
+    const { bytes, hooks } = buildGroundCode(CODE, TABLE, LISTS, BANKS, CYCLES);
+    const run = (entry: number, slot: number, hole: number, stop: number, a0 = 0) => {
+      const bus = new FlatBus(); bus.put(CODE, bytes);
+      bus.w8(TABLE + 2 * 32 + 7, 1);
+      [[LISTS, 0x3000, 0x3100], [BANKS, 0x26, 0x4321], [CYCLES, 0, 0x100]].forEach(([at, x, y]) => { bus.w16(at! + 2, x!); bus.w16(at! + 6, y!); });
+      bus.w16(0xb9bde, 0x4e75);                                         // the loader: rts
+      bus.w16(COURSE_INDEX, slot); bus.w16(HOLE_NUMBER, hole);
+      const cpu = new Cpu68k(bus); cpu.a[7] = 0x8000; cpu.a[0] = a0; cpu.d[2] = 0x55; cpu.pc = entry;
+      let loads: number[] = [], done = false;
+      cpu.hook = pc => { if (pc === 0xb9bde) loads.push(cpu.a[0]! >>> 0); done = pc === stop && (stop !== 0xb9bde || cpu.a[7] === 0x8000); return done; };
+      cpu.run(1000);
+      expect(done).toBe(true);
+      return { cpu, loads };
+    };
+    expect(run(hooks.overhead, 2, 7, 0xb9bde).loads).toEqual([OVERHEAD_PALETTE_LIST_ADDR, 0x3100]);
+    expect(run(hooks.overhead, 2, 8, 0xb9bde).loads).toEqual([OVERHEAD_PALETTE_LIST_ADDR, 0x3000]);
+    expect(run(hooks.cycle, 2, 7, 0xb9bde, 0x7a45c).loads).toEqual([0x7a55c]);
+    expect(run(hooks.cycle, 1, 7, 0xb9bde, 0x7a45c).loads).toEqual([0x7a45c]);
+    for (const [hole, bank] of [[7, 0x4321], [1, 0x26]] as const) {
+      const { cpu } = run(hooks.strip, 2, hole, 0xb9a22, 0x1234);
+      expect([cpu.d[1], cpu.d[2], cpu.a[0], cpu.a[7]]).toEqual([bank, 0x55, 0x1234, 0x8000]);
+    }
+  });
+  it('export: ground palettes, lists and sites; nothing extra for themes without a ground', () => {
+    const c1 = new Uint8Array(0x2000 * 64), c2 = new Uint8Array(0x2000 * 64), visual = new Uint8Array(128);
+    const pool = () => new FreeSpaceAllocator([{ start: 0xc0000, end: 0xd0000 }]);
+    const assets = new Map([['user:sunset', sunset], ['user:snowy', snowy]]);
+    const base = groundRom(), image = groundRom();
+    const r = applyCustomThemes(base, image, c1, c2, visual, new Map([[1, 'user:sunset'], [2, 'user:snowy']]), assets, pool());
+    expect(r.issues).toEqual([]);
+    expect(r.grounds).toEqual(['snow']);
+    const slots = (ref: string) => readPaletteRequestList(image, r.themes.find(t => t.ref === ref)!.paletteList).map(x => x.slot);
+    expect(slots('user:sunset')).toEqual([0x28, 0x29, 0x2a, 0x2b]);
+    expect(slots('user:snowy')).toEqual([0x28, 0x29, 0x2a, 0x2b, 0x10]);
+    for (const s of groundSites()) expect(Array.from(image.slice(s.addr, s.original.length))).not.toEqual(Array.from(s.original));
+    const plain = groundRom();
+    expect(applyCustomThemes(base, plain, c1, c2, visual, new Map([[1, 'user:sunset']]), assets, pool()).grounds).toEqual([]);
+    expect(() => checkGroundSites(plain)).not.toThrow();
+    const odd = groundRom(); odd.w16(groundSites()[0]!.addr, 0x4e71);
+    expect(applyCustomThemes(odd, groundRom(), c1, c2, visual, new Map([[2, 'user:snowy']]), assets, pool()).issues[0]!.code).toBe('theme-ground-site');
   });
 });
 

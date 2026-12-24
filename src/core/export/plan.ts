@@ -287,6 +287,7 @@ export function planExport(rom: RomSet, assignments: SlotAssignment[], opts: Exp
       if (issues.some(i => i.level === 'error')) return { ...fail(), report: { ...fail().report, customThemes } };
       files = new Map([['200-c1.c1', c1], ['200-c2.c2', c2]]);
       if (customThemes.patched) patches.push('custom theme band routine + tables (' + customThemes.themes.length + ' theme(s), ' + customThemes.tilesUsed + ' tiles); site 0x63f38');
+      if (customThemes.grounds.length) patches.push('ground colours (' + customThemes.grounds.join(', ') + '): flight view sites 0x58498, 0x586d8, 0x7a082, 0x7a0ec; hole intro site 0x79a9c; hole strip sites 0x5530e, 0x79892');
     }
   }
 

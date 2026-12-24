@@ -55,10 +55,10 @@ src/core/gfx.
   - 0x57AD2 is loaded at shot setup for the behind-the-golfer view, whose
     ground is built from different tiles (see terrain.md).
 - Both lists are the same for every course, so hole-map colours are shared by
-  all four courses. During flight the game replaces slots 0x11, 0x13, 0x14,
-  0x15 and 0x17 with shaded variants from a graded series of banks
-  (0x1E0-0x1F6, picked through the index table at 0x26C0), so those slots shift
-  slightly while the ball flies; the editor uses the base list.
+  all four courses. During flight a small actor (0x7A040)
+  animates the water: it keeps reloading slots 0x11, 0x13, 0x14, 0x15, 0x17, 0x32,
+  0x33 and 0x3A from five phases of short palette lists (0x7A45C-0x7A55F), so those
+  slots shift slightly while the ball flies; the editor uses the base list.
 - Course-specific colours live elsewhere: slots 0x28-0x2B (backdrop, from the
   table at 0x612B4) and 0x40 upward (objects and scenery).
 - Hole directory entries (course tables at 0x57B44, 24 bytes each) also carry

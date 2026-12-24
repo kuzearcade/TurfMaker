@@ -35,6 +35,7 @@ One XML root covers both a single asset and a pack:
 - **Writer:** `src/core/xml/asset-xml.ts`. Its output is deterministic, so the same asset always gives the same bytes and the same hash.
 - **Single-asset export:** a pack with id `single-<assetId>`.
 - **Stored pictures:** the PNG is stored *after* cropping, key-colour removal, colour reduction (at most 15 colours plus transparent) and dithering. What you see in the editor preview is what gets exported.
+- **Themes (skies):** `kind="backdrop"`, `<behaviour kind="theme" base="0" music="3" palettes="4" ground="snow"/>`; `music`, `palettes` and `ground` (`snow`, `desert`, `dry`) are optional. See [custom-themes.md](custom-themes.md).
 - **Terrain textures:** `kind="terrain"`, `<behaviour kind="surface" surface="N"/>`. There is one 16x16 frame per piece, plus a `<piece name="fill" frame="0"/>` map.
   - Piece names: `fill`, `edge-n|s|e|w`, `corner-nw|ne|sw|se` and `inner-nw|ne|sw|se`.
   - Only `fill` is required.

@@ -13,7 +13,7 @@ import { blobToRgba, rgbaToCanvas, rgbaToPngBase64, pngBase64ToRgba, imageFromTr
 import { injectAssetStyles } from '../assets-ui/styles';
 import {
   fitPanorama, autoSeam, prepareBand, renderBand, seamStep, sunsetPanorama, nightPanorama, isThemeAsset,
-  BAND_WIDTH, BAND_HEIGHT, BAND_TILES, COURSE_NAMES, type PanoramaFit, type PreparedBand,
+  BAND_WIDTH, BAND_HEIGHT, BAND_TILES, COURSE_NAMES, GROUND_KINDS, GROUND_NAMES, isGroundKind, type PanoramaFit, type PreparedBand,
 } from '../core/themes-custom';
 import { defaultDraft, validateDraft, draftToAsset, type ThemeDraft } from './model';
 import { injectThemeStyles } from './styles';
@@ -48,7 +48,8 @@ export function openThemeEditor(o: ThemeEditorOptions): Promise<LibraryAsset | u
     name: editing.asset.name, author: editing.asset.author, licence: editing.asset.licence,
     base: (editing.asset.behaviour as { base: number }).base,
     ...((editing.asset.behaviour as { music?: number }).music !== undefined ? { music: (editing.asset.behaviour as { music?: number }).music! } : {}),
-    palettes: (editing.asset.behaviour as { palettes?: number }).palettes ?? 4, dither: editing.asset.dither,
+    palettes: (editing.asset.behaviour as { palettes?: number }).palettes ?? 4,
+    ...(isGroundKind((editing.asset.behaviour as { ground?: string }).ground) ? { ground: (editing.asset.behaviour as { ground?: ThemeDraft['ground'] }).ground! } : {}), dither: editing.asset.dither,
   } : { ...(o.draft ?? defaultDraft()) };
   let source: RgbaImage | undefined = editing ? pngBase64ToRgba(editing.asset.frames[0]!.png) : o.picture;
   let fit: PanoramaFit = 'stretch', offsetX = 0.5, seam = editing ? 0 : source ? autoSeam(fitPanorama(source, { seam: 0 })) : 16;
@@ -137,6 +138,8 @@ export function openThemeEditor(o: ThemeEditorOptions): Promise<LibraryAsset | u
           sel('Base course', COURSE_NAMES.map((n, i) => [String(i), n] as [string, string]), String(d.base), v => { d.base = Number(v); }, 'theme-base'),
           h('p', { class: 'small' }, 'The base course supplies everything around your sky: the golfer scene colours, the picture behind the shot result, how the lower part of the band scrolls (Japan and Australia move it separately for their water) and the default music.'),
           sel('Music (when the course follows the scenery)', [['', 'Base course'], ...COURSE_NAMES.map((n, i) => [String(i), n] as [string, string])], d.music === undefined ? '' : String(d.music), v => { if (v === '') delete d.music; else d.music = Number(v); }, 'theme-music'),
+          sel('Ground', [['', 'Grass (as in the game)'], ...GROUND_KINDS.map(k => [k, GROUND_NAMES[k]] as [string, string])], d.ground ?? '', v => { if (isGroundKind(v)) d.ground = v; else delete d.ground; }, 'theme-ground'),
+          h('p', { class: 'small' }, 'Recolours the fairway, rough and out of bounds behind the golfer, in the flight view and on the corner map. Putting greens, tees, water and bunkers keep their colours. The editor\'s own map stays green.'),
           sel('Palettes', [['4', '4 (60 colours)'], ['3', '3 (45 colours)'], ['2', '2 (30 colours)'], ['1', '1 (15 colours)']], String(d.palettes), v => { d.palettes = Number(v); }, 'theme-palettes'),
           sel('Dithering', [['ordered', 'Ordered'], ['floyd-steinberg', 'Error diffusion'], ['none', 'None']], d.dither, v => { d.dither = v as ThemeDraft['dither']; }),
           text('Author', d.author, v => { d.author = v; }),
