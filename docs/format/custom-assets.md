@@ -27,7 +27,7 @@ most 256x256.
 | Site | Original | Hook | Purpose |
 |---|---|---|---|
 | 0x3100 | jsr 0xB9A22 (tree palette) | 34 bytes | record in table -> custom overhead frame into $2C(a6), custom bank into d1 |
-| 0x3154 | jsr 0x80B36 | 30 bytes | record in table -> skip the course tree's crown-and-shadow overlay list |
+| 0x3154 | jsr 0x80B36 | 30 bytes | record in table -> skip the course tree's crown-and-shadow overlay list; others go on to the routine called before (0x80B36, or the canopy patch's insert) |
 | 0x7E06 | moveq/move.b/lsl (type -> jump offset) | 16 bytes | flag bit 7 set -> type 0 -> obstacle builder skips it (no collision) |
 | 0x678A2 | jsr 0xB9A22 (3D view palette) | 66 bytes | record in 3D table -> custom palette + custom frame ladder; skips the jsr 0x67FF4(pc) at 0x678A8 |
 

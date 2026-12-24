@@ -21,7 +21,8 @@
  *    into the per-frame list (20 entries, count at 0x10ECE2; a 21st entry halts the game) that
  *    positions the course tree's crown-and-shadow overlay sprites. For a record in the override
  *    table the hook returns without inserting it, so a custom object shows only its own picture
- *    and does not use one of the 20 overlay slots.
+ *    and does not use one of the 20 overlay slots. Other records go on to the routine the site
+ *    called before (0x80B36, or the canopy patch's insert when a slot mixes tree types).
  *
  * 3. TEEVIEW_SITE 0x678A2 (the pre-shot "behind the golfer" 3D view: every object actor of that
  *    view allocates its palette here, then calls the routine at 0x67FF4 which picks a pre-scaled
@@ -64,8 +65,17 @@ export function checkObjectSites(p1: P1Image): void {
   expect(p1, OVERLAY_SITE, OVERLAY_ORIG, 'tree overlay hook site');
 }
 
-/** 30 bytes: skip the overlay list for records in the override table ('table'). */
-export function buildOverlaySkipHook(base: number, table: number): Uint8Array {
+/**
+ * Where the overlay site leads now: the game's own insert, or the canopy patch's when a slot mixes tree
+ * types (that patch is written first). The skip hook must go on to it, or the trees never reach its lists.
+ */
+export function overlayInsertTarget(image: P1Image): number {
+  if (image.u16(OVERLAY_SITE) !== 0x4eb9) throw new Error('tree overlay hook site does not hold a call');
+  return image.u32(OVERLAY_SITE + 2);
+}
+
+/** 30 bytes: skip the overlay list for records in the override table ('table'), else go on to 'insert'. */
+export function buildOverlaySkipHook(base: number, table: number, insert = OVERLAY_LIST_INSERT): Uint8Array {
   const c = new CodeBuf(base);
   c.w(0x206e, 0x0040);        // +0  movea.l $40(a6),a0
   c.w(0x43f9).l(table);       // +4  lea table,a1
@@ -76,7 +86,7 @@ export function buildOverlaySkipHook(base: number, table: number): Uint8Array {
   c.w(0x5c89);                // +18 addq.l #6,a1
   c.w(0x60f4);                // +20 bra.s loop
   c.w(0x4e75);                // +22 found: rts (not inserted)
-  c.w(0x4ef9).l(OVERLAY_LIST_INSERT); // +24 notfound: jmp 0x80B36
+  c.w(0x4ef9).l(insert);      // +24 notfound: jmp insert
   if (c.pc !== base + 30) throw new Error('overlay hook layout');
   return c.bytes();
 }

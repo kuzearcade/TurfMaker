@@ -17,7 +17,7 @@ import { buildTileRefIndex, spareBlankTiles, knownBlankTile } from '../identity/
 import { spriteTileIsBlank } from '../gfx/sprite-tile';
 import { toIndexed, type DitherMode } from './quantize';
 import {
-  checkObjectSites, buildFrameHook, buildNoHitHook, siteBytes, encodeOverrideTable, paletteBankFor,
+  checkObjectSites, overlayInsertTarget, buildFrameHook, buildNoHitHook, siteBytes, encodeOverrideTable, paletteBankFor,
   FRAME_SITE, NOHIT_SITE, NOHIT_FLAG, PALETTE_BASE, type OverrideEntry,
   TEEVIEW_SITE, TEEVIEW_LADDERS, teeViewSiteOk, buildTeeViewHook, OVERLAY_SITE, buildOverlaySkipHook,
 } from './patches-objects';
@@ -247,7 +247,7 @@ export function applyCustomObjects(base: P1Image, image: P1Image, c1: Uint8Array
   image.write(tAddr, table);
   image.write(fAddr, buildFrameHook(fAddr, tAddr));
   image.write(nAddr, buildNoHitHook(nAddr));
-  image.write(oAddr, buildOverlaySkipHook(oAddr, tAddr));
+  image.write(oAddr, buildOverlaySkipHook(oAddr, tAddr, overlayInsertTarget(image)));
   for (const s of [siteBytes(FRAME_SITE, fAddr), siteBytes(NOHIT_SITE, nAddr), siteBytes(OVERLAY_SITE, oAddr)]) image.write(s.addr, s.bytes);
   if (teeView) {
     const t3 = encodeOverrideTable(records.map(r => { const p = placed.get(r.asset)!; return { record: r.record, frame: p.ladder!, bank: p.bank }; }));

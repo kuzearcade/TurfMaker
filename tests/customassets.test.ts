@@ -1,6 +1,9 @@
 import { medianCutPalette, quantizeTo, toIndexed, prepareImage, rgb5ToRgb8 } from '../src/core/customassets/quantize';
-import { buildFrameHook, buildNoHitHook, buildTeeViewHook, buildOverlaySkipHook, encodeOverrideTable, paletteBankFor, siteBytes } from '../src/core/customassets/patches-objects';
+import { buildFrameHook, buildNoHitHook, buildTeeViewHook, buildOverlaySkipHook, overlayInsertTarget, OVERLAY_SITE, encodeOverrideTable, paletteBankFor, siteBytes } from '../src/core/customassets/patches-objects';
 import { scaleIndexed, teeViewScales } from '../src/core/customassets/objects';
+import { P1Image } from '../src/core/rom/p1';
+import { buildCanopyHook } from '../src/core/patches/canopy-hook';
+import { addCanopySites } from './patches-synth';
 import { encodePng, bytesToBase64 } from '../src/core/customassets/png-encode';
 import { cactusArt, flowerBedArt } from '../src/core/customassets/art';
 import { prepareObject, encodePalette, previewObject } from '../src/core/customassets/objects';
@@ -58,6 +61,18 @@ describe('patch code', () => {
     expect(hex(buildOverlaySkipHook(0x100, 0x0caa00))).toBe('206e0040' + '43f9000caa00' + '2019' + '670a' + 'b088' + '6704' + '5c89' + '60f4' + '4e75' + '4ef900080b36');
     expect(hex(buildTeeViewHook(0x100, 0x0caa00))).toBe('206e0040' + '43f9000caa00' + '2019' + '670e' + 'b088' + '6704' + '5c89' + '60f4'
       + '2059' + '3211' + '6006' + '4ef9000b9a22' + '2f08' + '4eb9000b9a22' + '205f' + '302e004c' + 'b0680006' + '6304' + '5048' + '60f6' + '2d50002c' + '5897' + '4e75');
+  });
+  it('overlay hook goes on to the canopy patch when that is installed', () => {
+    const p = P1Image.fromFile(new Uint8Array(0x200000)); addCanopySites(p);
+    expect(overlayInsertTarget(p)).toBe(0x80b36);
+    const canopy = buildCanopyHook(0xcb000);
+    for (const s of canopy.sites) p.write(s.addr, s.bytes);
+    const insert = canopy.labels.get('insert')!;
+    expect(overlayInsertTarget(p)).toBe(insert);
+    const hook = buildOverlaySkipHook(0x100, 0x0caa00, overlayInsertTarget(p));
+    expect(hex(hook).slice(-12)).toBe('4ef9' + insert.toString(16).padStart(8, '0'));
+    p.w16(OVERLAY_SITE, 0x4e71);
+    expect(() => overlayInsertTarget(p)).toThrow();
   });
   it('override table and palette bank', () => {
     expect(hex(encodeOverrideTable([{ record: 0x20000, frame: 0xca000, bank: 0x1234 }]))).toBe('00020000' + '000ca000' + '1234' + '00000000');
