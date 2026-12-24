@@ -5,7 +5,7 @@
  */
 import type { Hole } from '../model/course';
 import type { TileSet, WordInfo } from './tileset';
-import { TerrainPainter, type PaintOptions } from './painter';
+import { TerrainPainter, type PaintOptions, type LayoutOptions } from './painter';
 import type { CellChange, Style } from './solver';
 import type { WordGrid } from './grid';
 
@@ -20,6 +20,11 @@ export interface SurfacePainter {
   fill(hole: Hole, x: number, y: number, cls: number, write: CellWriter, opts?: PaintOptions): CellChange[];
   /** green slope brush: direction 0..15 (16 steps = 360 degrees), strength 0..3 */
   slope(hole: Hole, cx: number, cy: number, radius: number, dir: number, strength: number, write: CellWriter, opts?: PaintOptions): CellChange[];
+  /**
+   * a whole hole at once: surface codes at SAMPLES x SAMPLES per cell and slope bytes
+   * (direction << 4 | strength) at 2 x 2 per cell, both row-major
+   */
+  layout(hole: Hole, surface: Uint8Array, slope: Uint8Array, write: CellWriter, opts?: LayoutOptions): CellChange[];
   /** call after the terrain changed outside the painter (undo/redo, paste, raw word brush, resize) */
   invalidate(hole: Hole, region?: { x0: number; y0: number; x1: number; y1: number }): void;
   /** surface code under a sub-cell point (eyedropper for surface brushes); x, y in cells */
@@ -36,6 +41,7 @@ export function createSurfacePainter(ts: TileSet, info: WordInfo): SurfacePainte
     cells: (hole, cells, cls, write, opts) => run(hole, write, p => p.paintCells(cells, cls, opts)),
     fill: (hole, x, y, cls, write, opts) => run(hole, write, p => p.fill(Math.floor(x * 8) + 4, Math.floor(y * 8) + 4, cls, opts)),
     slope: (hole, cx, cy, r, dir, s, write, opts) => run(hole, write, p => p.paintSlope(cx, cy, r, dir, s, opts)),
+    layout: (hole, surface, slope, write, opts) => run(hole, write, p => p.paintLayout(surface, slope, opts)),
     invalidate: (hole, region) => {
       const e = painters.get(hole);
       if (!e) return;

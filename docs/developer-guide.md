@@ -41,6 +41,7 @@ Put your own ROM set in `mame_roms/turfmast.zip` and BIOS in `mame_roms/neogeo.z
 | `gfx` | sprite/fix tile codecs, palettes, frame bank, terrain renderer, surface query |
 | `catalogue` | stable game asset ids (objects, terrain families, themes), previews |
 | `autotile` | surface painting -> terrain words (runtime-learned rules), slope brush |
+| `randomizer` | seeded hole generator: layouts, drawing, playability checks (`docs/format/randomizer.md`) |
 | `model`, `xml` | editor model; `.ntmcourse.xml` and `.ntmassets.xml` |
 | `bridge` | editor hole <-> ROM hole (row-major vs column-major, records, extra fields) |
 | `export` | slot assignment planning, free pool, table rewrites, themes step, hard-coded hole handling |

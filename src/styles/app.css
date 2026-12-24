@@ -157,6 +157,12 @@ textarea.mono { font-size: 12px; }
 .slope-opts { display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 4px; }
 .slope-opts input[type=range] { flex: 1; }
 .slope-opts[hidden] { display: none; }
+.dlg.rnd { width: min(760px, 96vw); }
+.rnd-warn { border-left: 3px solid #d9822b; padding: 6px 10px; margin: 0 0 12px; }
+.rnd-body { display: grid; grid-template-columns: minmax(200px, 1fr) auto; gap: 18px; }
+.rnd-info { min-height: 9em; margin-top: 10px; }
+.rnd-map { background: #0b0d0e; border-radius: 8px; max-width: 100%; }
+@media (max-width: 640px) { .rnd-body { grid-template-columns: 1fr; } }
 .dlg.export { width: min(860px, 96vw); }
 .slot-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .slot-table td, .slot-table th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }

@@ -19,7 +19,7 @@
   Packs*. Terrain is grouped in folding families (Solid ground, edges, greens, bunkers, cart paths, water,
   bridges/cliffs, sea cliffs, free-form art). Course markers, objects and Third Party Content follow.
 - **Centre:** the hole, drawn with the game's own tiles. Tee at the bottom, green at the top.
-- **Right:** minimap, hole inspector (name, par, wind, theme, yardage, notes, size, import original),
+- **Right:** minimap, hole inspector (name, par, wind, theme, yardage, notes, size, import original, randomize),
   selection inspector, checks list grouped by hole (click a problem to jump to it).
 - **Bottom:** the 18 holes.
 
@@ -62,6 +62,20 @@ range over all 8 pins.
 - **Green slope** sets the break direction and strength used by the putting physics.
 - Limits of auto edges: a cell can only mix two surfaces, so three-way joins get a straight cut; very
   large single-direction slopes show a grid pattern (use gradients).
+
+### Randomize a hole
+
+**File → Randomize hole…** (or **Randomize hole…** in the hole inspector) makes a complete hole: fairway, green with
+slopes, 8 pins, tee, bunkers, water, trees and cart path. It needs your ROM, because it plans the hole
+around the real club distances.
+
+- **Par:** 3, 4, 5 or any. **Difficulty:** changes fairway and green size, carries, bunkers, trees and slopes.
+- **Scenery:** keep the hole's theme, pick a course, or let the seed choose.
+- **Seed:** the same seed and settings always give the same hole, so you can share a seed. **Reroll** picks a new one.
+- The preview shows a safe route (white) that every golfer can reach and a bold route (red) for long hitters.
+
+**Replace hole** overwrites everything on the current hole, including its size, name and notes. It is one
+undo step (Ctrl+Z). The strategy and the seed are written to the hole's notes.
 
 ## 5. Objects, tee, pins, mounds
 

@@ -22,6 +22,11 @@ export interface PaintOptions extends SolveOptions {
   smooth?: number;
 }
 
+export interface LayoutOptions extends PaintOptions {
+  /** cell rectangles solved again with other options (e.g. another course's style, for pieces the main style rarely uses) */
+  redo?: { cells: readonly { x0: number; y0: number; x1: number; y1: number }[]; opts: SolveOptions };
+}
+
 export const SURFACE_FAIRWAY = 0, SURFACE_ROUGH = 1, SURFACE_HEAVY_ROUGH = 2, SURFACE_GREEN = 3, SURFACE_OB = 5,
   SURFACE_WATER = 6, SURFACE_WATER_OUT = 7, SURFACE_HARD = 8, SURFACE_BUNKER = 0xb;
 const COLLAR_REPLACES = new Set([SURFACE_ROUGH, SURFACE_HEAVY_ROUGH, SURFACE_OB]);
@@ -139,6 +144,17 @@ export class TerrainPainter {
     if (!any) return [];
     const b = opts.border ?? 1;
     return this.solveCells(Math.floor(sx0 / S) - b, Math.floor(sy0 / S) - b, Math.ceil(sx1 / S) + b, Math.ceil(sy1 / S) + b, opts);
+  }
+
+  /** Replace every target (whole-hole generators) and solve the whole map. */
+  paintLayout(surface: Uint8Array, slope: Uint8Array, opts: LayoutOptions = {}): CellChange[] {
+    if (surface.length !== this.targets.surface.length || slope.length !== this.targets.slope.length) throw new Error('layout size does not match the hole');
+    this.targets.surface.set(surface);
+    this.targets.slope.set(slope);
+    const { redo, ...solve } = opts;
+    const out = this.solveCells(0, 0, this.grid.width, this.grid.height, solve);
+    for (const c of redo?.cells ?? []) out.push(...this.solveCells(c.x0, c.y0, c.x1, c.y1, { ...solve, ...redo!.opts }));
+    return out;
   }
 
   /** Re-solve a cell region against the current targets. */

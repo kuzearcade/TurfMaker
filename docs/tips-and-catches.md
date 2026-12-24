@@ -34,6 +34,13 @@ Contents:
   cells is the hidden border. *What to do:* keep the tee, pins and play area away from the edge; the
   Checks panel warns when the tee is inside the border.
 
+- **Tip: start from a random hole.** **Randomize hole…** gives you a finished, checked hole to edit further.
+  Write down the seed and settings if you want the same one again; the seed is also in the hole's notes.
+- **Catch: Randomize replaces the whole hole**, including its size, name and notes. *What to do:* press Ctrl+Z if you
+  want the old hole back, or work on an empty hole.
+- **Catch: random holes use the common ground pieces only.** No cliffs, bridges or custom assets, and a creek bank
+  can show a straight cut where fairway and rough meet the water. *What to do:* touch these spots up by hand.
+
 ## Terrain painting
 
 - **Tip: paint surfaces, not tiles.** With **Automatic edges** on, the solid-ground brushes (fairway,

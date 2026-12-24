@@ -25,6 +25,7 @@ import type { RomSet } from '../core/rom/romset';
 import type { AssetLibrary } from '../core/library';
 import { embedUsedAssets, importEmbeddedAssets, sameEmbeds } from './custom-assets';
 import { playtestPorts } from './preview-image';
+import { openRandomizer } from './randomizer';
 import { createTutorialHost, type TutorialHost } from './tutorial-host';
 
 const TOOLS: { id: ToolId; label: string; icon: string; keys: string }[] = [
@@ -79,6 +80,7 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
       opts.library ? h('hr') : null,
       menuItem('Restore autosaved course…', '', () => void restoreDialog()),
       menuItem('Import an original hole…', '', () => importHoleDialog()),
+      menuItem('Randomize hole…', '', () => randomizeDialog()),
       menuItem('Course settings…', '', () => settingsDialog()),
       menuItem('Course artwork…', '', () => openArtwork()),
       menuItem('Test in emulator…', '', () => openEmu()),
@@ -360,6 +362,7 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
       field('Notes', notes),
       h('div', { class: 'row' },
         h('button', { type: 'button', class: 'small', disabled: !ports.holes.list().length, title: ports.holes.list().length ? '' : 'Available once the course data reader is connected', onclick: () => importHoleDialog() }, 'Import original…'),
+        h('button', { type: 'button', class: 'small', disabled: !opts.rom || !ports.surfacePainter, title: opts.rom ? 'Replace this hole with a new generated one' : 'Load your turfmast.zip first', onclick: () => randomizeDialog() }, 'Randomize hole…'),
         h('button', { type: 'button', class: 'small danger', onclick: () => { if (confirm('Clear everything on hole ' + (hi + 1) + '?')) store.exec(new ReplaceHole('Clear hole', hi, c, store.freshHole(hi + 1, hole.width, hole.height))); } }, 'Clear hole')));
   }
 
@@ -662,6 +665,16 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
   function thirdPartyDialog(): void {
     openThirdParty({ store, ports, dialog, ...(opts.library ? { library: opts.library } : {}), ...(opts.rom ? { p1: opts.rom.originalP1() } : {}), ...(templateWords ? { words: templateWords } : {}),
       picked: () => { store.filter = 'packs'; renderFilters(); renderPalette(); }, replaced: () => viewport.fit() });
+  }
+
+  function randomizeDialog(): void {
+    if (!opts.rom || !ports.surfacePainter) { messageDialog('Randomize hole', 'The randomizer needs your turfmast.zip: club distances and terrain pieces are read from it.'); return; }
+    if (!ports.surfacePainter.get()) {
+      announce('The automatic edges data is still loading…');
+      void ports.surfacePainter.ready.then(p => { if (p) randomizeDialog(); else messageDialog('Randomize hole', 'The automatic edges data could not be loaded, so holes cannot be generated.'); });
+      return;
+    }
+    openRandomizer({ store, ports, p1: opts.rom.originalP1(), dialog, field, done: () => viewport.fit(), ...(objectCounter ? { objectCount: objectCounter } : {}) });
   }
 
   const shortcuts: Shortcut[] = [
