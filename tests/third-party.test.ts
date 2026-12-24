@@ -1,0 +1,69 @@
+// Third Party Content: every shipped asset is credited; the hole templates are sane. No ROM needed.
+import { readFileSync } from 'node:fs';
+import { bundledPacks, AssetLibrary, MemoryKV, installBundledPacks } from '../src/core/library';
+import { packFromXml, packToXml } from '../src/core/xml/asset-xml';
+import { decodePng, base64ToBytes } from '../src/core/artgen/png';
+import { CREDITS } from '../src/ui/about';
+import { HOLE_TEMPLATES, applyTemplate, greenCentre, strokeDabs } from '../src/ui/hole-templates';
+import { emptyHole } from '../src/core/model/course';
+import { listThemes } from '../src/themes-ui/model';
+
+const packs = bundledPacks().map(p => packFromXml(p.xml));
+const all = packs.flatMap(p => p.assets);
+
+describe('third party packs', () => {
+  it('names author, CC0 licence and source of every asset, also in the notices and credits', () => {
+    const notices = readFileSync('THIRD_PARTY_NOTICES.md', 'utf8'), credits = CREDITS.map(c => c.who).join('; ');
+    expect(all.length).toBeGreaterThan(50);
+    for (const a of all) {
+      expect(a.licence, a.id).toBe('CC0-1.0');
+      expect(a.source, a.id).toMatch(/^https:\/\/(polyhaven\.com|opengameart\.org|kenney\.nl)\//);
+      const line = notices.split('\n').find(l => l.includes('| `' + a.id + '` |'));
+      expect(line, a.id).toContain('| ' + a.author + ' | ' + a.source + ' |');
+      for (const n of a.author.replace(/ \(.*\)$/, '').split(/, (?!after)/)) expect(credits, a.id).toContain(n);
+    }
+  });
+  it('pictures have the sizes and colour counts the game can show', () => {
+    for (const a of all) {
+      const i = decodePng(base64ToBytes(a.frames[0]!.png)), colours = new Set<number>();
+      for (let k = 0; k < i.width * i.height; k++) if (i.data[k * 4 + 3]) colours.add((i.data[k * 4]! << 16) | (i.data[k * 4 + 1]! << 8) | i.data[k * 4 + 2]!);
+      if (a.kind === 'backdrop') { expect([i.width, i.height], a.id).toEqual([512, 96]); expect(colours.size, a.id).toBeLessThanOrEqual(60); }
+      else { expect(i.width <= 80 && i.height <= 80, a.id).toBe(true); expect(colours.size, a.id).toBeLessThanOrEqual(15); expect(a.anchor.x < i.width && a.anchor.y < i.height, a.id).toBe(true); }
+    }
+  });
+  it('installs as bundled, is marked for the editor, and stays off when turned off', async () => {
+    const kv = new MemoryKV(), lib = await new AssetLibrary(kv).load();
+    expect(await installBundledPacks(lib)).toEqual([]);
+    expect(lib.enabledAssets().every(r => r.bundled)).toBe(true);
+    expect(listThemes(lib, []).every(t => t.thirdParty)).toBe(true);
+    await lib.setPackEnabled('third-party-skies', false);
+    const again = await new AssetLibrary(kv).load(); await installBundledPacks(again);
+    expect(again.pack('third-party-skies')!.enabled).toBe(false);
+  });
+  it('keeps https sources only', () => {
+    const p = { ...packs[0]!, assets: [{ ...packs[0]!.assets[0]!, source: 'javascript:alert(1)' }] };
+    expect(packFromXml(packToXml(p)).assets[0]!.source).toBeUndefined();
+  });
+});
+
+describe('hole templates', () => {
+  it('stay inside the map, with ids and names of their own', () => {
+    expect(new Set(HOLE_TEMPLATES.map(t => t.id)).size).toBe(HOLE_TEMPLATES.length);
+    for (const t of HOLE_TEMPLATES) {
+      expect(t.width * t.height, t.id).toBeLessThanOrEqual(11115);
+      for (const d of [...t.green, ...t.bunkers ?? [], ...t.fairway.flatMap(strokeDabs), ...(t.trees ?? []).map(([x, y]) => [x, y, 1] as const), [t.tee[0], t.tee[1], 2.5] as const])
+        expect(d[0] - d[2] >= 4 && d[0] + d[2] <= t.width - 4 && d[1] - d[2] >= 3 && d[1] + d[2] <= t.height - 3, t.id + ' ' + d.join()).toBe(true);
+      const g = greenCentre(t), yards = Math.hypot(g.x - t.tee[0], g.y - t.tee[1]) * 4;
+      expect(yards, t.id).toBeGreaterThan(t.par === 3 ? 100 : t.par === 4 ? 300 : 430);
+    }
+  });
+  it('fill a hole: tee, 8 pins, one flag, trees in order of y', () => {
+    const painter = { cells: () => {}, dab: () => {} };
+    for (const t of HOLE_TEMPLATES) {
+      const h = applyTemplate(emptyHole(3, t.width, t.height), t, { out: 1, rough: 2, fairway: 3, green: 4 }, painter, { asset: 'game:usa/obj/a', type: 0xa, flags: 0 });
+      expect(h.number).toBe(3); expect(h.par).toBe(t.par); expect(h.pins.length).toBe(8);
+      expect(h.objects.filter(o => o.type === 3).length).toBe(1);
+      const ys = h.objects.filter(o => o.type === 0xa).map(o => o.y); expect(ys).toEqual([...ys].sort((a, b) => a - b));
+    }
+  });
+});

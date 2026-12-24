@@ -8,7 +8,7 @@ import { Viewport } from './viewport';
 import { HolePatch, MetaPatch, ReplaceHole, TerrainBatch, CompositeCommand, type Command } from './commands';
 import { courseToXml, courseFromXml } from '../core/xml/course-xml';
 import { type Course, type Hole, emptyCourse } from '../core/model/course';
-import { starterHole } from './template';
+import { starterHole, type TemplateWords } from './template';
 import { openExportDialog } from './export-dialog';
 import { download, pickFile, dropZone, safeFileName } from './files';
 import { saveProject, listProjects, deleteProject, forgetRom } from './persist';
@@ -18,6 +18,7 @@ import { bindShortcuts, prettyKeys, type Shortcut } from './shortcuts';
 import { fillRect, mirrorClipboard } from './tools-core';
 import { cellIndex, estimateYardage } from './units';
 import { openArtworkPanel } from './artwork-panel';
+import { openThirdParty } from './third-party';
 import { openEmulatorPanel } from '../emu/panel';
 import { mountPreview, previewPortsFromRom, type PreviewHandle, type PreviewPorts } from '../preview';
 import type { RomSet } from '../core/rom/romset';
@@ -70,6 +71,7 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
       menuItem('Save course XML', 'Ctrl+S', () => saveCourse()),
       embedToggle,
       h('hr'),
+      menuItem('Third Party Content…', '', () => thirdPartyDialog()),
       opts.library ? menuItem('Asset library…', '', () => void openLibrary()) : null,
       opts.library ? menuItem('New custom object…', '', () => void newAsset('object')) : null,
       opts.library ? menuItem('New terrain texture…', '', () => void newAsset('terrain')) : null,
@@ -148,14 +150,17 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
     if (f === 'packs') return i.source === 'pack';
     return i.source === f || i.source === 'shared';
   }
+  let templateWords: TemplateWords | undefined;
   const openFamilies = new Set<string>();
   function renderPalette(): void {
     const items = ports.catalogue.items().filter(i => i.group !== 'theme' && matchesFilter(i));
     const groups: [string, CatalogueItem[]][] = [
       ['Terrain', items.filter(i => i.group === 'terrain')],
       ['Course markers', items.filter(i => i.group === 'special')],
-      ['Objects', items.filter(i => i.group === 'object')],
+      ['Objects', items.filter(i => i.group === 'object' && !i.thirdParty)],
     ];
+    const third = items.filter(i => i.group === 'object' && i.thirdParty);
+    if (third.length) groups.push(['Third Party Content', third]);
     const body = (title: string, list: CatalogueItem[]): Node => {
       if (!list.length) return h('p', { class: 'muted small' }, store.filter === 'custom' ? (opts.library ? 'No custom assets yet: File → New custom object… or New terrain texture….' : 'Custom assets need your ROM loaded.') : 'Nothing here yet.');
       if (title !== 'Terrain') return h('div', { class: 'swatches' }, list.map(i => swatch(i)));
@@ -179,9 +184,9 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
     const selected = i.group === 'terrain' ? store.brush?.id === i.id : store.objectBrush?.id === i.id;
     const thumb = i.thumbnail?.();
     const icon = h('span', { class: 'sw-icon', style: { background: i.color ?? '#666' } });
-    if (thumb) { const c = h('canvas', { width: 32, height: 32 }) as HTMLCanvasElement; c.getContext('2d')!.drawImage(thumb, 0, 0, 32, 32); replace(icon, c); }
+    if (thumb) { const c = h('canvas', { width: 32, height: 32 }) as HTMLCanvasElement; const g = c.getContext('2d')!; if (i.thirdParty && thumb instanceof HTMLCanvasElement) { const s = 32 / Math.max(thumb.width, thumb.height, 32); g.drawImage(thumb, (32 - thumb.width * s) / 2, 32 - thumb.height * s, thumb.width * s, thumb.height * s); } else g.drawImage(thumb, 0, 0, 32, 32); replace(icon, c); }
     return h('button', { type: 'button', class: 'swatch' + (selected ? ' on' : ''), 'aria-pressed': String(selected), title: i.name,
-      'data-surface': i.group === 'terrain' && (i.family ?? 'Solid ground') === 'Solid ground' && i.surface !== undefined && i.source !== 'custom' && i.source !== 'pack' ? String(i.surface) : undefined, 'data-special': i.special, 'data-tree': i.group === 'object' && i.objectType !== undefined && [0xa, 5, 4, 0xc].includes(i.objectType) ? '' : undefined,
+      'data-surface': i.group === 'terrain' && (i.family ?? 'Solid ground') === 'Solid ground' && i.surface !== undefined && i.source !== 'custom' && i.source !== 'pack' ? String(i.surface) : undefined, 'data-special': i.special, 'data-tree': i.group === 'object' && !i.thirdParty && i.objectType !== undefined && [0xa, 5, 4, 0xc].includes(i.objectType) ? '' : undefined,
       onclick: () => {
         if (i.group === 'terrain') { store.brush = i; if (!['paint', 'rect', 'fill'].includes(store.tool)) store.setTool('paint'); }
         else { store.objectBrush = i; store.setTool('object'); }
@@ -318,7 +323,8 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
     const wind = h('input', { type: 'checkbox', checked: hole.wind.enabled, onchange: () => store.exec(new HolePatch('Wind', hi, c, { wind: { enabled: wind.checked } })) }) as HTMLInputElement;
     const themes = ports.catalogue.items().filter(i => i.group === 'theme');
     const theme = h('select', { onchange: () => store.exec(new HolePatch('Theme', hi, c, { theme: theme.value })) },
-      themes.map(t => h('option', { value: t.id, selected: hole.theme === t.id }, t.name)),
+      themes.filter(t => !t.thirdParty).map(t => h('option', { value: t.id, selected: hole.theme === t.id }, t.name)),
+      themes.some(t => t.thirdParty) ? h('optgroup', { label: 'Third Party Content' }, themes.filter(t => t.thirdParty).map(t => h('option', { value: t.id, selected: hole.theme === t.id }, t.name))) : null,
       // a custom theme that is not in the library (deleted, or a course from someone else without it embedded)
       themes.some(t => t.id === hole.theme) ? null : h('option', { value: hole.theme, selected: true }, 'Missing theme: ' + hole.theme)) as HTMLSelectElement;
     const themesBtn = h('button', { type: 'button', class: 'small', 'data-testid': 'open-themes', title: 'Make your own sky and horizon, import or export themes', onclick: () => void openThemes() }, 'Themes…');
@@ -640,6 +646,11 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
       }, 'primary']]);
   }
 
+  function thirdPartyDialog(): void {
+    openThirdParty({ store, ports, dialog, ...(opts.library ? { library: opts.library } : {}), ...(opts.rom ? { p1: opts.rom.originalP1() } : {}), ...(templateWords ? { words: templateWords } : {}),
+      picked: () => { store.filter = 'packs'; renderFilters(); renderPalette(); }, replaced: () => viewport.fit() });
+  }
+
   const shortcuts: Shortcut[] = [
     ...TOOLS.map(t => ({ keys: t.keys, label: t.label, run: () => store.setTool(t.id) })),
     { keys: 'ctrl+z', label: 'Undo', run: doUndo },
@@ -726,7 +737,8 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
     const fill = (s: number) => ports.catalogue.items().find(i => i.group === 'terrain' && i.surface === s)?.terrainWord;
     const fw = fill(0), rough = fill(1), green = fill(3);
     if (fw !== undefined && rough !== undefined && green !== undefined && store.blankWord) {
-      const words = { out: store.blankWord, rough, fairway: fw, green };
+      const words: TemplateWords = { out: store.blankWord, rough, fairway: fw, green };
+      templateWords = words;
       store.starter = h => starterHole(h, words, store.autotile ? ports.surfacePainter?.get() : undefined);
       // the auto-tiler loads after the first paint: re-make an untouched first course with proper edges
       void ports.surfacePainter?.ready.then(p => {

@@ -1,8 +1,8 @@
 /**
  * Build-time slot for project asset packs (Phase 2d). Any packs/*.ntmassets.xml file in the repo is
  * inlined into the single-file build by Vite; an optional packs/<name>.sig.json holds
- * {"keyId": "...", "signature": "<base64 Ed25519>"}. The folder is empty for now.
- * Only original art with a stated licence may go there; npm run audit checks the folder like the rest of the repo.
+ * {"keyId": "...", "signature": "<base64 Ed25519>"}. The editor shows these packs as "Third Party Content".
+ * Rules (licence, credit, source link) are in packs/README.md; npm run audit checks the folder like the rest of the repo.
  */
 import type { AssetLibrary, PackSignature } from './library';
 

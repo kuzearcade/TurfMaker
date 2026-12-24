@@ -54,7 +54,8 @@ test('theme manager: create from a picture, apply, export / import, embed, build
   await page.getByTestId('open-themes').click();
   const mgr = page.locator('dialog[aria-label="Theme manager"]');
   await expect(mgr).toBeVisible();
-  await expect(mgr.locator('.theme-row')).toHaveCount(4);
+  await expect(mgr.locator('.theme-row[data-theme^="game:"]')).toHaveCount(4);
+  await expect(mgr.locator('.theme-row:not([data-theme^="pack:third-party-"])')).toHaveCount(4);
   await expect(mgr.locator('.theme-row.current')).toHaveAttribute('data-theme', /game:theme\//);
   await shot(page, '01-manager');
 

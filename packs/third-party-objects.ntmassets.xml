@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<assetPack xmlns="https://turfmaker.invalid/ns/assets/1" formatVersion="1" id="third-party-objects" name="Third-party objects" version="1" author="Various (see each item)" licence="CC0-1.0">
+  <description>CC0 trees, plants, rocks and props by other artists, adapted to the game. Sources: THIRD_PARTY_NOTICES.md.</description>
+  <asset id="joshua-tree" name="Joshua tree" author="ScratchIO" licence="CC0-1.0" source="https://opengameart.org/content/desert-level-decorations-pixel-art" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="20" y="47"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAAC4AAAAwCAYAAABuZUjcAAADZElEQVR4nNWYsXLbMBBE80P5BJcuXbpUmdKlSrUpU7pM6dJlynxCfknRcvI0zyuSkWMpIm8GQxE4AHt7i4OkT5eyzbfNnuf2+cv+8+Pdnr7F2v3T/QAyYAM6nx+2DwPo3fenSfA3DSybP7/uBqAJIJ8Dlv70zc3NeFoCzhoXDyZgsrj7shGSCEhk4neY5xn/rJVGsJlD8MyLX1re82T+WWYJwKIXYBwgeQeQ+2AS/7wbJL4OiH0J6OxMhAWzMiWBLN6smXnGmOvP+ONr4J3JPDn0s0xz0MyK3wmIRRmHdQCyIWDNuIHRAO6sNSmTwJ1GDg0LAsQSMJN58tlyAVTLiz7PN2DWBw/7vgEMG2gLJ7PicpfFSSmM9hN/Z4vgWkLOkrXu9U5AO0Vo2gwTjBmxRjn5frcfwCwzM2zQLSnrnDaAZlMzwmbWFqDMKpkZFn46rHFoL7vHN6w4CB/MsWDNcGfmCNgSsbNl4cuF4AjKUgDUz8M7DdBdbZzBoR2Cff1zbhxkVyDmT4L3oWRTNA27BguYbB7AP75ujg3wlFhkmKwQoH19P/hGPakgpKtPb0vHX54olc0GwAED6zYAO7j2yzpp8c0ev1624yUQSVgqrS1AjdV62M87oLIpT+YAssfNdixAHXyPnzDvQ+nDZCmwyG5zNzCRvoxlg2iVzdIAZWYNvA9x1qMZ9CzwGBKBca51AHZq2aCZ9YbWMmANvIOlwfosYJvZzsIcrE4f0jGrrIEPY5nboDsT7j+b6TbS5YgNfGwzsw3onoMPWWCcoHr9d4H25h1xa3dKo075FGstP8vq3YDNLPoFHID9nJo7Vw08NpW1f7Yp1sa0yBwHO6XPscpyEcA2H0CDcXrb35r9WyYvDhjjcLUGXU3s3/V76sY021cBPnZFd0mz39xh7Bp9NbbnNjaz9qGijDHp+R+qHB+xBtG35Vgm6M8t+d8BY2i8fzDQl+8waenz9w7GbgY8FiAGGAtAwPmXEGy3/02M78pm0fIBuNvNQceoybCYBrtm3eO3xnw0ajsAKZUAbb0vygDfwBcjjTnzLx/re/HAY75dFy2RMeuKsjrgi6wkc+aDuirgHNLVady36ao0TmVZHXC+q6xS46tlfJUaX21V8Z+Yq2Kc/1wW82vnHONPIv+BeW3wvwEPVZikQQdR3wAAAABJRU5ErkJggg==</frame>
+  </asset>
+  <asset id="joshua-tree-small" name="Small Joshua tree" author="ScratchIO" licence="CC0-1.0" source="https://opengameart.org/content/desert-level-decorations-pixel-art" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="17" y="35"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAACAAAAAkCAYAAADo6zjiAAACQ0lEQVR4nOWWMXLCMBBFc6EcgZIyJSUlpUtKWsqUlJQpU+YIuZbj5/FjPkYmOATMDJ7RSFlJu3//fm14GfO9Lmc182KzqF3f7TPoarusq92qXr0v6/3n5vYgDLr9WLdBCc6aeb2v6lk1PwuCs/P123VAcUAwBiCYcSyAfjk4wx3s7Z0uAcafgicLZG72BEqnnGvPdnbKlmxhvyhoiozL1BoHgJFSzmDzrPsEgRUDA5w9fLj3q8hEyyXsZoTDNkhzBrsBDIiNwRm1Yslk40S4l4gMh1x0j4Edp2amJmRMMPpwr6iDI5F1DOgQgKrYLHbNrPi8J0jZObAX/gQ+SmRJGYG/Ghuz2QhK8JZIZmROxk6y74uMtU6y9oD8btYAYBhYYUm5jco1Z6tuf7B79gPZ6XCcAgMc2TMMmJkyC4w5GbOERfWbedJoGfpCY08NSK8sYrec+CY4a2z5bI9eQtIiELNrKe4oVUScITjOvYdjMxUItJuIwpTlwfZMlh626QgiBacOvIc2HO4BIvuBsy+i1MIPnw3D92tZfMtmXAJh3WFA6hVrvo6z/xcSOSAM6mWDZLZ9W779LK3tmr8HQah8KfOyYAiQdG9Xs3YkiHxdvihLmTo7CW5dCGAXk9q8IACzF4ClUISlRCzLYAnyMyNB5B62UvZqgMGZDDj651xf3aUhA0M+ilSP+QTQnzP4OQD/8iUTpfrfHMAQoMkAZGkmBZAv4e4A+o3oOQHYhJ5ThA9Rgkta8U0BTNqIJi/Bw4jwmjL8AL5n6BGlt7tjAAAAAElFTkSuQmCC</frame>
+  </asset>
+  <asset id="saguaro" name="Saguaro cactus" author="ScratchIO" licence="CC0-1.0" source="https://opengameart.org/content/desert-level-decorations-pixel-art" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="7" y="33"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAAA8AAAAiCAYAAACA5IOiAAAA90lEQVR4nO2TrQ6DMBhF92KTk8hJJLKyEotEIpGTvGLHaXZJWVugWbKwZE2aQnPP95fbS271D+tMX7usYGsB123lKnMtDzBM1tmh/gCey/7Dp4KHqY0EW/DiPJyE8G5vK1EOJhHmwX0e7kaTEOVhMvtkC2wTcMKeh2C9qmKY/3ZsfF/xLHZg3QH7wQSLVpqu8ns3cwhr0lHmsDxFF0zf3KHV/VIiWbhERKBQ5OG5KrKxpVuVqFL4juBZzLkC1YeyI+AkIAYhoOAIDAdkXpYLYbbK3nwgGn8SPvossSVtfB8G/FGYvt9NcnKYhVHoVwGKYL1ZWTOnewIn8RKHq9xWnwAAAABJRU5ErkJggg==</frame>
+  </asset>
+  <asset id="saguaro-small" name="Small saguaro" author="ScratchIO" licence="CC0-1.0" source="https://opengameart.org/content/desert-level-decorations-pixel-art" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="4" y="23"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAAAkAAAAYCAYAAAAoG9cuAAAAnElEQVR4nOWRrQ7AIAyE92KTk5OTk0gkchaJRE5O8oodV9KlsD+7ZCQNgX65O0qnV0yOXJypumxX2BzZMP0N8pulyfXcuIUwwNG+QGg8QcaP1AWlBGsN4XyCltUwJBljWmoIVshnPKChgXITl/h9tmOo5116TMMGVTIUJSjAWqJwQCmBoCbZqlEEBR0KFZRDo3Twy6F+DdIf3D59B0zY9gZ2zKkJAAAAAElFTkSuQmCC</frame>
+  </asset>
+  <asset id="prickly-pear" name="Prickly pear" author="ScratchIO" licence="CC0-1.0" source="https://opengameart.org/content/desert-level-decorations-pixel-art" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="9" y="17"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABMAAAASCAYAAAC5DOVpAAABIElEQVR4nKWUoRKDMBBE+0NIJBKJRCKRkUgsEolEVvYXr3k3LJMy0A5NZiJIyMvt7sHjzhjW0cI6WN3Xduvg2Rifk4VlsG7qrWzLPGC/BJtes3Vzb0VTZMLm4DKBNkNrVVdZHZo82ciUZC6gUsB/ywXEJBSAVOiblA59X9gG6244e4kUpUqFgID7WT8Qp98QF5USLwrGHsDUO97VmV2mNKsCwXjGF9YcFuHHqlXR7heLxC2pipy0vAIuiyAdcL8ApT59pBMh6h8gTDzyGQ/oAiqlSskGfJmipCktoOm+ZDtoq/oSJv88re2zObaELpKPl7AUlDYjMt3DNMFvoGNK8kQBSJq8vN3xqdlnHt4aagE3PlaX9UF7i8TWUKv8+oe9Aa9LdOUTRFj4AAAAAElFTkSuQmCC</frame>
+  </asset>
+  <asset id="prickly-pear-small" name="Small prickly pear" author="ScratchIO" licence="CC0-1.0" source="https://opengameart.org/content/desert-level-decorations-pixel-art" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="6" y="17"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABQAAAASCAYAAABb0P4QAAABG0lEQVR4nKWToRKDMBBE+1PISiQSiYxEIrFIJLKysrK/R3kHS0NIB0oyk+m12dvbu73ezpzm2Y5lW46nwGfIuG6ox6pz6aT1oxldXxtpXhd2D5Oq3lkSKsIE3tpXZ+p4I7YiE7ZoIuQ89O/BAALeXb4Bql2uFJPD96zMtqSAlaB55QEhBwLIwEE4x9UPwqVdaz2ikN99ZWBwHdxupoBRxWykFBCx3IWMCwkXZZAxQ+E2a0Vla2UxRbHMgIwkCCCiTXB+QeKws5Xc1C5F6OD7OSvzxwURbyq2I5Q5GjwxnxQJzUIpRKiNkkmhDJBZvgnRpKOzurmQQrZbj38PrYvosjKOllv/3WRVclgrkdSqTFjXZlqH5Nn5Ll+Z3Qfh34A35m5j7wAAAABJRU5ErkJggg==</frame>
+  </asset>
+  <asset id="barrel-cactus" name="Barrel cactus" author="ScratchIO" licence="CC0-1.0" source="https://opengameart.org/content/desert-level-decorations-pixel-art" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="8" y="13"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABEAAAAOCAYAAADJ7fe0AAAAb0lEQVR4nGPABY7Vxv4H4XWhKnCMUzE2EFub+h8Zu8b6wjFBzW3z2uAakdkgzUQZBtIEkkSmYYYhG4JsGFEGILuIoEHYDIEpRjYE3VVwQ3BpxGcIhkGjhhAXuLgMITmKsSV99FSLkeBw2YZNI7oBAHdaq1sjKk/oAAAAAElFTkSuQmCC</frame>
+  </asset>
+  <asset id="agave" name="Agave" author="ScratchIO" licence="CC0-1.0" source="https://opengameart.org/content/desert-level-decorations-pixel-art" kind="object" dither="none">
+    <behaviour kind="decoration" gameType="10"/>
+    <anchor x="15" y="17"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAAB8AAAASCAYAAACjMAXnAAAByElEQVR4nK2VIXfEIBCE++cqI09GRiIjYyNPnqysrOzfS5mFDxaaXHKvzXt9hQVmZmcX7u2vX/iYNz8fplsz/1eCIbTg4VHXbvO4PVs/JzoA6+OM58/Fxtrn4xKM6JfcEODytZaDwzTYuMQiEbH1+27/x2Xc3se6D+JxmX65ce5APGwgMWMBi0zzkmmcj+tkc3PICYQ4xS8Q7ykUMWBkJjLNPbnOad3W4hlIfcl0BuG7H3VraoeAR7C4RArIxpFcccUgTiWRmKk45Ult/VkZBNo3UAGPwDST7YsOWGaZWA5M99CU6OgmHFpituZS6CCE2Kr9WidrERLvSX0SiGreBzLzDYNFACDAxtaIyXYRK2OfhPqjCM8J0sS7dnNYm3WF6j1NQNQ7NVyc55p7YbXmyX7h9G40TdbXFyf8QREpmyIgZ94Iyjgi9YTESeCw03lAECNQRFTLEzjZEWfcdn7C0t5du3sRypJm05/IBAahzV39sT2Ram8oxC+/bv5+SggE/gYghvtOt3Pd+jKeft52zbEVIXR1em5vldBEpTglkRNWhiySK3pO7ppQJGSHCIAhRqB/fMDix6b/Nbz8UTv90VT9ne9fvSu4P9GPA6P60yO2AAAAAElFTkSuQmCC</frame>
+  </asset>
+  <asset id="agave-small" name="Small agave" author="ScratchIO" licence="CC0-1.0" source="https://opengameart.org/content/desert-level-decorations-pixel-art" kind="object" dither="none">
+    <behaviour kind="decoration" gameType="10"/>
+    <anchor x="11" y="15"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAYAAAAMJL+VAAAAm0lEQVR4nJ2SUQqAMAxDvaCfHmOfXserKhMGsWvSzIKwFvqStm4q2nXemO/teHOsj9pSYFMGq2q/RSKMweVU2IyA/vUc35jHHhmxgQkweLquuBLmdLyradJVZWuJADWVtSolotaE4hOcOWAAFz7dgjVgvYJHsx+37pFVTo+MQsqhuoG8gyNU/aYSrpyoaZiR1L0jlsEsqCuyCn0Av5Uor3ehWUAAAAAASUVORK5CYII=</frame>
+  </asset>
+  <asset id="boulder-pile" name="Boulder pile" author="ScratchIO" licence="CC0-1.0" source="https://opengameart.org/content/desert-level-decorations-pixel-art" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="13" y="17"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABsAAAASCAYAAACq26WdAAABcklEQVR4nK2UsXKDMBBE85MpXVK6pKSlpFRJ6TJlfk/Ru9FqFkVxjAfP3IBB3Ls97enj7O+RtqzYtzXfb5/5dJJXfmlb8tee8p7WgKV1yct9ug72/UiZ2AsIWCgqMKD8n6fbdTBXIhDt25Y5L/N0rTLBFAKyVxFF2WXqgLkpCNSgrkUthOfA34bRKiVljwiS9gV4IS8BWYwZuEoRLeJjWsZ9qLJ2entPwcJ1XQKUAGqQ/QjRM8YA06i4f2EjM5CEj0dq+jUyDEFxT53qynRCaM9GIKlijdosmFz6J9CH1k+IaF0FHqI8p3UO6GMIQxUV8nG0k3OPxeUZSaWUAsKV5arhliqNgSv8BWMBMD4kwhR1D1gcAFTWE0PhTuW9H9B6d4ChQkpYqEpbK+p927uqsqmXU21fm2mq4nbC9HNCkthw22RBenPETEmVve+LbrPXmwGQt8cN4vZXAtaQ2N3qyg571wZ34KRQNZgrKYqiOtizfD/xGjK49v03CQAAAABJRU5ErkJggg==</frame>
+  </asset>
+  <asset id="boulder" name="Desert boulder" author="ScratchIO" licence="CC0-1.0" source="https://opengameart.org/content/desert-level-decorations-pixel-art" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="12" y="17"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABoAAAASCAYAAABFGc6jAAABTElEQVR4nLWUsXLDMAxD+5MeM3rU6NGrR40aM3rsL7oCTCisLKWqr80d75LY4iNAUh+jn/0Zj2faLrGnyBhO1Ev+uScmakEEittyH4QkgPQAHrTMj/ugn5R40BrmIzyme7ARNYy4HSErAgzxLyD0UAAokwt/CqKtpqb8NjjO/hqk8a2DkNyXbQ2XXvKdDBwC6WUkxGGMMKZLVkEJIfmd1tCo0KEd8snDPFGBD4BQSIrrS6kpwn9Dk+itQ0IpWJcz+N3GGsWgKITfLZwZs81swIGUK5dNeiYLGabyWxHvQMVfJLZl5Pi6funaYXKBamAPJIAfU1pmVfqG1yAkZREWpUe5r5fG+2YqkABet8b37BtA02UNBNH57vVfElnFtRpNFNVkta1LVkUUC3tbLxAsaoKsHxyS6nlZB+sb78B314y8b4POirVDbUWvIfkCKsNC2IcwAo4AAAAASUVORK5CYII=</frame>
+  </asset>
+  <asset id="spruce-tall" name="Tall spruce" author="pistachio" licence="CC0-1.0" source="https://opengameart.org/content/pixel-pine-tree-assets-10-pack" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="8" y="43"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABAAAAAsCAYAAABsSzi3AAAB1klEQVR4nKVWMY6DQAy8B1xJuSUtJSUl5ZX3jPt/yXkmHstLYLVLLFlCCR7bM7aTr5aVdTqaL7Rs3soBgHktx/KzPAMqy6cVGECZzZ8AoXwGm+eWuoLRM5xBXgG9DACsDkA3IofKX/b5gCs7QIYAZOtiLfSWfWX79qqiOwDlovSqArRgHMBJZEsJAbB/e/FxCyTPAgEAHwaQiQPK+vuSdXgXNM4I1nxUoy1iNDQxhU6aeJim7/jsNpMA8iIhY1ami8D8jGD0Tx+5C9xGtGCBbGukChgUQP+aC7XWvdYCAHnwc3v9c2AKDK9zBngUiJKRWRU8AoFxiDCFvo088ZD1bj9ytrjI9hndn2+zVTNvWeKgeqCUkGnlKY1GWJc3jgeepb3uI1rRZ6ooSvVFCd1xE2wS978tAjRYXSQSwMdYs6D2ugCyCmcOhg5Kvkji4HL7VF6lgm8l9XcggoHoLKtWN6Q7H5l82tOP7htpfMlPnFZYJAq44gMSwVUanrX/+i4mUXJ7awTQtYFHgJcOF6Ba1IUCSFSiL/L8iySB6r8SiMxH5s24ylLEgnKLVdbWVc66I6PaamY+y8lfIN8Fld0MzEaifGE4PKMAeRd41kb+YF0C+FW6eucf0UTJQtOu5McAAAAASUVORK5CYII=</frame>
+  </asset>
+  <asset id="spruce" name="Spruce" author="pistachio" licence="CC0-1.0" source="https://opengameart.org/content/pixel-pine-tree-assets-10-pack" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="8" y="41"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABAAAAAqCAYAAAC6EtuqAAACDElEQVR4nKWVPXKFMAyEc4CUlJS0lJQpX/nKlDlGzk/87Wg1htjBvDDD2APWarX68Vvrmeb3vflj9JnWaV+2+XWQeS4A6z8AYMD7mnGJH+/rx7LP27Rvz+UeGIdtyHpbizMAjG5lRfFjFDog6C0GApmKDo9lX4oO7IeM8GQB2TuVw/RdPPUqwMJCQFeZgLLTiHhiBBihlHc4I+Q/mWBc9mJR1iFBHT8vqRTYsJDk3WkklBBW9COMpqHoBk1TTbCoBYc1HMLH17Zv5ZV3sjASBodchXhUI/nbSD1wmCzgvaautFapbYLpZwBIsDDePtesTrPrMpCIMQswtGcZEsqViBoitedgc6ul7cnZANQz4tI446z7AUDauxqyzZTWB6EvteNbvlGdvya2at4dV1bSqNhdiVGV+h86HQDktYAIqOw5VFeiW1n/ei0NxezEYJKV6Na+Kun0EiwsqAqJMHrGOhTGZxaHbFjYXk1k54V4HmcSNeKHmco96qN9qWAQarMHQCAxL1yxh+IxAMLpcHgxA1Vkj77oRgH5SmN9fj9yzQHbSmPeATRReMejAAooDOqZ0Eyf27dOGUCAaMDUg/YcinOfqQpGADkD58GbF6/j9zRKqlU1WhOVN0wr4fPxTw46TQbiu/XwjX2oShnG7HPKrAuiZqP5yvurJ/AEPQzZCyxK3HNg6I60sB5rvXM/mCgaSx9FjWEAAAAASUVORK5CYII=</frame>
+  </asset>
+  <asset id="spruce-short" name="Short spruce" author="pistachio" licence="CC0-1.0" source="https://opengameart.org/content/pixel-pine-tree-assets-10-pack" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="8" y="31"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABAAAAAgCAYAAAAbifjMAAABmUlEQVR4nJ1VO5bDIAzcA6SkpKRNSZnSpY+wR9j7lywz1ihybJwQ3uMZbDSMRh//jEYuqaV0a8MD70Yqt4b5NUCuqYHFtGGpuZVHaXgC5CsWuJmzA5RHngeR4Y5N/hAEytPQjLDHcwpA9EFdxlyba5eGoFzXO11gLiCcxuIyLwRQFxiX541gEBjJvSGIJvPAjMkImly5EAcMYy5MJZVrwRA+b5ULpzrEl1IdWtTf2u4dKEZjGE7drMNgAAD4LxeiRnvDgO4gMrKq1D7OQ/670iYc6GtNJmYIgQdJtPkrII+EQEdNxt0wEMUda7DAXgx09rR8KVw/uP4tvB3vAID9q5gHFvEjjGnUo7DLRIS3r6mNpfk+hU1tGOpW6iC3tGa9WI+IZcqPiL1Nr86+lnsuNAD6ZVv4bOOJcxLSmB/Shwy8ZG2ylfUJFyim5YIXVgRHMnn5hl4gn1kHanH2XmKK3bET6yMA4ZIVlUD0bljeMWxqb7GhYK1zpwAYyvXXPjn9p4puzf9cutFae0ba/Pi/EAcMl7VsqTsA+AdZPLD2FfWNCgAAAABJRU5ErkJggg==</frame>
+  </asset>
+  <asset id="spruce-wide" name="Wide spruce" author="pistachio" licence="CC0-1.0" source="https://opengameart.org/content/pixel-pine-tree-assets-10-pack" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="12" y="44"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABgAAAAtCAYAAAC0wKvmAAACy0lEQVR4nLWXvXLCQAyE8wApKSlpXbqkTJkyZR4h71+SW0WfZn1zDjYYz9zYHFg/q9XqeNt7nS6n2+6Xtlzn+XxjXa7nFzlp0Wu9xLig0VL0h2cwfVwici098/lpwxhUxML+dHr/czQtjfeftztoLxK5nsOB9mw9DFcZEfbNMIt91eOQopfhzpGvp41rXabzbf6aq8BPG8cBhZ4/p9v1+xpO5IyOPiQDOZGDz5+PvwxUh2TVbgdRvK6IFLvgyYa7fk2RUTjbU+zoWqJP/QnjeoauTt9HmSQDwrsckI0cdTTF8WbjwtzhEBTak0M6O+7maJODkTSE0TQMo8gqGPVIoakDGHsviK5awLVLLpw9MihDihR2LbLIvVLYe6LnWPIcjZWQLfDufvtwgwFDRGwMIpNpbtkhKR2rho5LMZPzBZcxyaMPGlszwrqCywc5WMP9uBvukgpGJsaoTcmHO4NdIQMtVShaItf2FDGRU0jqQlZETLOtatRInlFQdxLGMzsoC9uKACNG9SzyKGku8K7OxpkPJNeogKYtDC6Gu1FTyhnNZeKnmkTk7X26vW/Q4Sz2AQO+MoY0x2RTfXLCuYzUCXCVojlcKn1BxDRTDZph6gL7XPwcrnENUEnuoml7iayQj1V1/W/SFffBP6nnVNW+HNATzv+hYW+UahwTNnCGolCSAvM7cP9XuotimUn0QhpGc6hFHACyHrBn1YkP+UUWtuj0Recmo4ptzOzeST/2vA/4cS8jTku6usSuZ5JPMJqkb3s/qzInfC4vzq79mRVIyjN45vJphkHnPPfVkx4Ga+BnFLAovms1qG42nH363WWPFl0LRESMAwIJinYn7lUHXOhLcL2JWxXQT3fJHkTOHSB6q8Ofjg1+y0Hi7g1VR5isB5Gz507vZqSLoQItMUrzjeDeZNgvunrxn+2IPyGhnILLFnuH/csZOdzzzi8fy59F7JXZyQAAAABJRU5ErkJggg==</frame>
+  </asset>
+  <asset id="dead-pine" name="Dead pine" author="pistachio" licence="CC0-1.0" source="https://opengameart.org/content/pixel-pine-tree-assets-10-pack" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="5" y="38"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAAAwAAAAnCAYAAAA7HqkSAAABPklEQVR4nJWUsRKEIAxE7wOutLSktbS0tLS0tLzyyvt+jse4Ds4gJMwwArJhk03yKscUxng76I15cgCWZJ3pegEAtMI42IDLHKKLVghDZJoBw/D2+QB3M38G/M2g7XQYWus6xXWf66Djs0YmEcrWk9P5LAGqAcASFlljHRD7x/DKstaufMIPvWYa0HAB3KkBfxzX7AJwvrzcBLmsb8eShSu10L46iIy0EK1mTs2FeEpA1lQg2jTplSUKLXKqCYCO0gMA/nUBJfeukGbRSi1MFUddKEJEh8g9Xv7+9qskTaEsheMy09X91BAyzdZr6q2qCzSoliyWREOJJ8UVtZtfWNLTXMR6jlT6khp68epV+eBsABxKD86JIH0KwE11mhYgXcidnB6VDLCvhhoAPwGxViI+Zqwc1gvmRqCmXPv/B66yA56L6ksQAAAAAElFTkSuQmCC</frame>
+  </asset>
+  <asset id="dead-pine-tall" name="Tall dead pine" author="pistachio" licence="CC0-1.0" source="https://opengameart.org/content/pixel-pine-tree-assets-10-pack" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="6" y="39"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAAAsAAAAoCAYAAAAolAC+AAAA/klEQVR4nKWUPQ6DMAxGe4COjBmzZszIyMjI/Y+S5lkYpRXgDzUS6o+ezYsd5+Urp6kdP6L1GJYDUno3Hjn7I7g8Uak5NQKkrCVPbS5JyzzPudUOS9lNRc7cwVCDClC20Blg/A6M89r9Q18gC+qf21rOA4Acpt5hVrzXmixIaj2ZpcYAAS+1B0QbPAK6ylil/5rjFRgbE1YFXzRuIStZz0TJLOBqg0DjK62L+9TcTg7OZB7/87edNmVbLs7EVRd1mKYoo8WGpIlh+cTI3miEjfmC96rcHig03Dsr7n5M5Tq7SgjjysMshhq+Oen6dYUQttuow1wwKITTAmTwzwY/nvm0s9oeEgQAAAAASUVORK5CYII=</frame>
+  </asset>
+  <asset id="stump" name="Tree stump" author="pistachio" licence="CC0-1.0" source="https://opengameart.org/content/pixel-pine-tree-assets-10-pack" kind="object" dither="none">
+    <behaviour kind="decoration" gameType="10"/>
+    <anchor x="9" y="13"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABQAAAAOCAYAAAAvxDzwAAABAUlEQVR4nJ2ToRLCMAyGeQBkJbJ2crISWTk5iZxE7tlLvtB/N8bBuvUuV9olX/4k5bK34i2UFEPJ3a3ovBv0a4VwLclAQx8LoK2dAj5yX55TLp2p5KwknA8DUTGk6NAxd64KEIoPAx1mgRiKkoExEtBPlDaB5MwgCB6BGBSVAqr8JlU4AwXCTqlA2XWvyf+FrUECYCjDpjE5RAPhN35fvUQ6lw4RqO5MVzBKBeJDqSBvCz22HdXeBvVCagQEhhEAcAHYN1e7Ggz+evgfw1AJNH+e729lFeiTxuw7ibhrftwACfAJV7XckdQT2k41TTCt5RFXtbTi1L9ju1CFWpW95/8C/jjsQPs4/88AAAAASUVORK5CYII=</frame>
+  </asset>
+  <asset id="stump-small" name="Small stump" author="pistachio" licence="CC0-1.0" source="https://opengameart.org/content/pixel-pine-tree-assets-10-pack" kind="object" dither="none">
+    <behaviour kind="decoration" gameType="10"/>
+    <anchor x="8" y="11"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABMAAAAMCAYAAACA0IaCAAAA10lEQVR4nJ2RIQ4EIQxF9wArkUgsEokcOUdAruT+ku1r+MkIlpAlIaHQPv5vX6t1X3mUFEaKYYTw9s25pjiWBb9WrWl8DEZhnsBoMPado8fHMCloJbo6zsUggIlReQQikWIBUemKsG1AYMTHMLbs9FYcQgwIdU+FW8uCYBFlKKK4mUKgGohbn1Cd3T6FNBwVFDrECtUrzrzrTm2gTp8DcvtcqCeuwpJkRWDe2WoBOVub+k2SnzAGgXJylHc8ACQLKJvAgBxPc7UAAOr98kH8DdJy2FS2y/sCCKS++VcN5osAAAAASUVORK5CYII=</frame>
+  </asset>
+  <asset id="palm-short-left" name="Short palm, left" author="cynicmusic" licence="CC0-1.0" source="https://opengameart.org/content/pixelsphere-32x32-tileset-grass-trees" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="13" y="34"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABQAAAAjCAYAAACU9ioYAAABUklEQVR4nM2SLXLDMBBGCwIDAwNNAw0LA32EwB4hsLSwsMco7FV6nMRPyXMUWcpkMgusmR3Z+nn77ad9e2V0h+1pd+xO/fcuxX6Ml0DChJTB+nSQjCwyc2kzbFLkMP5Vx1zGdD7Bfm9Z+Dc4yJl1v56S8G3MSkjyrzAVpu9x7fDfp2Bt1a0SgNmoQlWkEr4FESnZGCgrYc531ghyoE4Ye1zigrYwC9E3fa2+IorzMgku5Grds3X0+yHQBzCACiTy7rAfq1AfxTL0ar+9QFXqefbzlqs+kFltEYGE/ub3OGeX3AHNkhsvMO0DvVrSqmwGtNy8pGkfhf2lrWr+z0qu+VACVVkDzoa+tfaBfQ7v7RYpR9nkLeBTsGcHwFBoODC8bGA/xyEOSB+GKgT49/WxYA9RGO7h8oGhj2LbMC9TIW2zfA9RGNbcKgwrW2CoQtS12uYM/caTLzfwA1EAAAAASUVORK5CYII=</frame>
+  </asset>
+  <asset id="palm-short-right" name="Short palm, right" author="cynicmusic" licence="CC0-1.0" source="https://opengameart.org/content/pixelsphere-32x32-tileset-grass-trees" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="6" y="34"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABQAAAAjCAYAAACU9ioYAAABTUlEQVR4nM2ULXLDMBBGCwIDAwNNAw0LA32EwB4hsLSwsMco7FV6HNfP9dPIctU4me00O7OjWD9P37fayYNxfD307ZSHc9M3p32fFq8JAMDKZP4m6K7bjQfLVCXr5X7PsIfLGasXbNttb3qY36wJMZO79wpU0KbZpPSbA6fPdkwAKktlGua4YGbFwyWUtREypFBSVSpPwLxejkBHBZMd5oCznpTmiiZwAnoDoxZzVWxWsfZnFg1BwpwXRqo6z1+BFtjXFKiy4/7brmUY52rt4iuV/ZbqNMByIPt0M3uIHPjTTRYdGN85UKW6W1heyFZhOxyYgEReEm0vgLVQXQ2Y138VkM3P3eMMWIb1XAUkLgGJ1f9IwMjVt/8L8JLdq+Lt3MUrpA/DgB8vT7HAP6lhqML7B4Y+CqD7bxtqGNo2oQqpX+grAwtXGN42t1r+Al1cky/8XuzMAAAAAElFTkSuQmCC</frame>
+  </asset>
+  <asset id="palm-tall-right" name="Tall palm, right" author="cynicmusic" licence="CC0-1.0" source="https://opengameart.org/content/pixelsphere-32x32-tileset-grass-trees" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="5" y="44"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABQAAAAtCAYAAACu/EtoAAABZklEQVR4nOWVLXLDMBCFe5BC08BAw0JDw0LDwsBeIbCwsMfI1VI/JZ+yWjuRk1ngSXZmp7Z+Pr99WjVvxMd+eyTb703KPHlPWJDP7fAgVNH0zZHcfDZZpYfqXcl8tZoMbi9gvWvOQ1RF93fKWagANoEqtXk4tCkFwBIL1t8CpgWUrOcEPb+zAagSVVqj9RnoS8E7+2WrGGChSOBxPgPtyWpCY/iDR1SgZ6uwCA9j3MIoHc9QeRPo24Oykn/Nez55b8sEyM3w45ymYADxERiKJ0AtnAMmH0cYhltFV5v62vUSsB8hSsZocJ7xfm7/JPRlwVBYtIURI1sWARU/Q1co9IGfi4G77nQot9ZYG6rqlIu/XgupU4YBa/49IfB318crrLXMXXHYf72SQikLPWXdkHAP1TahHoYCw0sWMPSmCLbutglXKHWhpwxwvSXTNmElS926gfzIhwA54TAg/xjCShYEhY/s/weOYesh1P3j3QAAAABJRU5ErkJggg==</frame>
+  </asset>
+  <asset id="palm-tall-left" name="Tall palm, left" author="cynicmusic" licence="CC0-1.0" source="https://opengameart.org/content/pixelsphere-32x32-tileset-grass-trees" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="14" y="44"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABQAAAAtCAYAAACu/EtoAAABYUlEQVR4nOWVq3KDUBCG+yCV2EgkshKJrERWRvYVIisr+xh5tTTfmfxk2bNMbotJdmYHOMB3/r3B2z3WfW8O+MeunfwuENaOc5D3alc5L+Iepvubz+bQDGevQuj/2uLs4uE8w0sTqFsAYQAsSCGxNu674lwDEkzn8goIRLsBFUgw4AqRI8/rWucTkB39BoJZRTYSm0ufmsqkkKMU2Bzj5d5xI1vxi0BUKacK1UKjNgqhPhxVtG/eC1TpiHqzAtr+E0zJB1j8VP0osmpiogSXkE+FA6iUeKAKN1tULmzD2vPhCMYjoDafLRCOX7RthUKAixX1prwt3Qf2M/bXf1nC2TSGwm3/wKcqMhTepPKSoTBV5c15fA7g73bIA9I66Qr3u69XUqgqozRVYdq0oCy9bVKB6SFrUlKBKEwLe7W2SVOoKqeNn4qSClwl5PTRS/virAJM/dkLmFZpG3JaYaQwGr9/gDPrIZVjyAQAAAAASUVORK5CYII=</frame>
+  </asset>
+  <asset id="desert-saguaro" name="Painted saguaro" author="Cethiel" licence="CC0-1.0" source="https://opengameart.org/content/desert-assets" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="7" y="34"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAAA0AAAAjCAYAAABPTYA6AAABSElEQVR4nKWUqxLCQAxF+SEkEolEIpGVlZVYJLISyW+Wnm3uknbT17AzOw2bntwkm3KYrtf71rWfYRfOufVsrx17N/R4/QGR6maoeV62Q6oHCAB7FeJFUqsNWlUiulTqx2CvKqGwG+LllFoPVM052UCLKWaofwIpXSDsEEJBSrJ9N0NI0VFKoCkDYRcAKQBV1GM1KV2ph63GcatPGSK6QM4KSG0WdG9+AM8QkvNanRLAJohqDLsmNZTYwEQnGAHCrqULNZjfSrNowAg0SNMApAzmIVOTYlZaglgqngDUpEtehNSUkdIWKE2Fa8T0fsJPRdOQIBsr+fz3Fiqle7LmTP9wgGchGiMlP4P4Z2vyUN3YDJq/gDRGqit31o3ZZsj7RpAf2GlUIFIOIQ4v92PuoHwAoRIHHvJKPmAB4RTko/qAI4jFod/R+ReKeBENC6quRQAAAABJRU5ErkJggg==</frame>
+  </asset>
+  <asset id="desert-cactus-flowers" name="Flowering cactus" author="Cethiel" licence="CC0-1.0" source="https://opengameart.org/content/desert-assets" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="9" y="29"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABYAAAAeCAYAAAAo5+5WAAABqUlEQVR4nLWTO5LCQAxEuRjhhoQOHfoIhKSEDgkJOcJej3Xbfq62RjNQxeKqKX80emr1yIdPr/HePbU+BmXg26N/Xq6n/4Nfb91zW+MXwFL9FbDWebXi9hhma5qJ2jCO3eyfEppWrEv7dH8LvBxQmYC3ug+Xn/fAi8oVvMKjj35w9zPg/rXfjNJcQOBM8bQE/Z0US4Dem6OnIMMPNFOsQ9NegRXPBOwuJeBfbVYFxF+eBW4qjq1l8Lm4jVscvYM8imB9Exg1JG5JdsAAEVCMjYMFFIQ7z96mvjEF2LYV9hbceGC1xR48LabBW/S/S+qi6n6yxzvwXOI7MB4Cy6zQHTBL7567OyTf5BUBcoi073u9aPG3EeyG467q9v+vh8IPA9TVK9enZbPiNCzBCFZy9FExh3qhQrE+Cu5gOsn8d3gVDJSDyKaCmMfJ0Z3nHVgWEMw68cOJfyj+YmUKjgEloYS2d4mr6mN/nHOr4KhY32lVyTHu4CxWBetCrZILD6cLaBVcqypPFXulWKsAt9oRuJXsRYt8glkiNqSKArjY4+BYtVVUl9sY9/wBnXoajMBFSi8AAAAASUVORK5CYII=</frame>
+  </asset>
+  <asset id="desert-prickly-pear" name="Painted prickly pear" author="Cethiel" licence="CC0-1.0" source="https://opengameart.org/content/desert-assets" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="11" y="21"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABkAAAAWCAYAAAA1vze2AAABV0lEQVR4nLWUq3LDMBBF+yGFpYWFgYGBhoaGhoahhoGFhf3N1EfOmWxl5aGJrZkdyfJq7+69K73Vjp/f7oxVH3x2jKcmATBvBnIcDwlgOO63A+n6rzNA/bDbDqTtPv8BQN3pu10XkIDqwVr6mFcFkS50GcbZVqXP4NDWTvqgEXt8rwbCIHgCuejTtC8A3BK06+fMqQKAl/RInBfuA3tUAEjUKfpUvQhQU9oDQD3yRACtehXonPyAomPQZUUM27nqwuJMpsxWtW8+UnAtdpYUA2xjPNQMJ7IDgLX8Ezzq4pBC/pOMCT4Un4w4xDpeRmmJQWa9nmhrhWROVUwgZGXmiYpAhxTlXXeXHp1Y5+bdUAtpK9mig3x/yJxyBbk+H17Aab5UAmCsIIIvnhlLtx3l0z27yfla1Qwcq8IHW4DEn67z/Whq5P/d4b3ot9ACR620F83A9yyP/wcv1N36LkbvBwAAAABJRU5ErkJggg==</frame>
+  </asset>
+  <asset id="rock-pillar" name="Rock pillar" author="Cethiel" licence="CC0-1.0" source="https://opengameart.org/content/desert-assets" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="6" y="36"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAAAwAAAAlCAYAAAB21ggZAAABbElEQVR4nIWUrXLDQAyE80KFhYaGgYaGhoaBoYGBhXmEvqJ7q/N3Vn1S4hnNeexd/a10l+j5fayb7LXOWwjged0XAxrYvX8Ee5IsJSgFQM912h7zdXsu1TqCAPaznD/FRNYp07eOcJ9H+wGxRdojKFpHwPAs0Hod7FsXQT9lt2lsBljvYdGkJJDAt2noUznXUD1Wz1bLXnxHkEdv527lhPHbckYDGhCmBEhn0yASTQ+ioTA1hARaSltJzyJG6QCah69mEJRWqAOgpRQtgxCq7Asn2nEOSdF7RxAOwnulC0HgVvDuIE1JolFDjVIUz3RAbUYcXdjClERnzqqnEZhUhEzV9inVBTpGPCXgmcX3O56CG8Etfzi1dQ98Skdq4SyJ4GdJ1gaxvKcFM9qARQzHQ2FJh/sIQjiAFE0dMh+hmymGDvFk5934B4ZASpzdfjdw8eTv1yNarYvvF99GWks6/mLDqaXklx8g/Ucbzj/BkWuiYH2uuwAAAABJRU5ErkJggg==</frame>
+  </asset>
+  <asset id="rock-spire" name="Layered rock spire" author="Cethiel" licence="CC0-1.0" source="https://opengameart.org/content/desert-assets" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="9" y="36"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABIAAAAlCAYAAABPsblCAAAB70lEQVR4nJWVsZKDMAwF78dSpkyZkpKSMmXalFemvPLK+8Uca7NGELAJMxoCsdbSsyS+atfvvX/9PYZkP7fuVV28d+GIRRj2EeTRXwtAGPZxVM+he2EAse8JzLvDEB1wfg4ZEN8dgrCQ8AHgaFpRL/5rgh7dpaSEg4AMn9NtgtLCEaYZmUZETZB6qIVprtNrnhwR4Mz9PqW4Prmc8gEYUemARX3i+/v1UgcNl/Nid1NUfKNuVjM7AeNuatYTkaU1I6wKMg0WAlJko8rgfK+CbMq8+Lros9hv2OFTI71YkMJ8VwWRjnqo1Xxqc+sc6rf+fEoQFt8uy8jKCbbE5kJIQAA9IZ6L0TqtiNyRxbF21jo1p6ThC4hHX6p6irAKMvTcZ3MroBN6WUvNgiwpjfd5iGXNTMk6qqaHg3Mozmgh83DLqe+CUo9NkDXUSB12u0Vpc6Y6ctyGSanIEfgG8bRSd0/tkSJapVeFxGg8GSdkAYYUPcVNEOmoA4t4Vi+sO+VnNmrWkC2hNraEv4FgZZM9IH+6QFFLy6yg8euyKAMrNkYSnXVUP+to/pS/weLnOszoEIUFKfBtaiJoH0TlN4vd0XFiKcQhxzp8ZsFHZ14k6CSqfWez7mm3/V2bjj3WkpPBDSyTRSRbo1YAz9GEbBXlP29VtTCBUVZyAAAAAElFTkSuQmCC</frame>
+  </asset>
+  <asset id="rock-crag" name="Rock crag" author="Cethiel" licence="CC0-1.0" source="https://opengameart.org/content/desert-assets" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="20" y="34"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAACIAAAAjCAYAAADxG9hnAAACQUlEQVR4nM2XvZLCMAyE76WuTJmSkjIlJSXltZT3yjnW8UZroZj8HSEzHoaQWJ9XK9l8bbl+Lqf+dmn7TZPscX0UCMbRHANIdzDIrWuTGvg8FuThjQHkaEUIcn6DIr+3c4/xBPEIfr+e07iemmp6dqkqQCCYv4/gMCmAAFFTZRcQBItAaNakxovUTL2/6GIKomC4R1Vqc+zSZ64nC6Y9g/5AxbxFEfpBR/JFVgNBaisGaGT2TdelbXoMtnUCJVUmqgbPvYJdBYLASBcG00J1onfosd23AbZ0gACMHko+Csr0X0C0d9CoVAa/MXW+qnYBwSq50hEEm10OQBh8Jww+FSSNrR5h+6Y5R3/kjspUEYTv0E9j6VcMvah0Rx9kgCJYrqKusbRQmbGy8pi36iyhNx19gN+oBqFoWu8B+qV81kCnQYImRZPpinylaD/x8xJE96SqaRXCQ1F67rDmD8s9we6BKjrXnH2pyOngCxrTSpZBfd4VROWPnp19iNLJCadQuspo4Dmda9yfcoUt7idcjd/w6BGCReYtSlzT/IDx6Zt1qdsZlCrhs2u+HZgO3i83Se03sy8vOauGAyB+KKBCF3vS2sO2SW4QzyD2He/YPQ80mH/VGUV7iB8eRN+Lnmd62SAXw5h5c3PKTUrT4EGojFVf6S/OuQjEDkXlhH6lU6c6quZTyrlmQfAUr/9h1DO+xP32EZlazZ3mfPXfB3mEscq9RpUQI7alKtoYfXC/iEhN1/atN9Qk1nv0lAJPlbm+9wefnAX91iYG3wAAAABJRU5ErkJggg==</frame>
+  </asset>
+  <asset id="autumn-tree" name="Autumn tree" author="Kenney" licence="CC0-1.0" source="https://kenney.nl/assets/foliage-pack" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="8" y="34"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAAA8AAAAjCAYAAABLuFAHAAABSklEQVR4nKWUIRLCMBBFERyDa3AcjoHEViI5AhKJRCJrKyMrkciyu83PbNPdtCmd2enA5O3/P9lmZz39dT+EZj/wm8tc5IEdgd1lfHMTlNvoexsXCOiU2QB/lkAUIlWDgDmSwLCzFtbrk/omeIsyGIG3gEn5L9i0HYekVD58PSzDnmr/aoZwO5oOypkJCM/zWI/TrEk5M8ME9N1zCO97ZWZWocyf8BrtG+pF2wyzsqiT/dWZRSXClm0/c8zLkCiTbW/H/Q2jnMjsDYx7zimzAS8elYYlBjlZPdttc5DcyXo2rpK55XwFmNXzDyUpM8w1saxse0clVxBAvCVbPC62rGEIcaWrV//JMEZSw3oNfs/UpUH8KABzfg1PlHGD5g5yWNufwPmmWfAMsh5Rpi8pZaadX4T0g8zSgBpVwZgumTBqVA1DvRrGLVKCf96jRJaZvrGCAAAAAElFTkSuQmCC</frame>
+  </asset>
+  <asset id="autumn-tree-round" name="Round autumn tree" author="Kenney" licence="CC0-1.0" source="https://kenney.nl/assets/foliage-pack" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="12" y="34"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABkAAAAjCAYAAABhCKGoAAABeUlEQVR4nLWVsZWDMBBEL3B4JVwbV8KVcGVcCaQXUoJDl+DQoUOnDgkJXQLWCkZvBWs0CzLv6YExmq+ZXcRH6ejbw1AaRZGSePd/GO7TkGt9X/92wzAJ4sxwg7wADaIAeHgLBNEWIboGW0FviWkOeRkbumUvBHGbjmq4WG0CWKwNydzs6Si609yQhnOygHiEu/Ofz0nRRRAX0e70O14ff4b+0lJuMkixdZvPAGoiSADRiScyDjIOATy6a3TDQFJkFASxBfER8k3HtQMyOWHrsgcSHbEQaohoKDwgseMKDZDVxAvpb+fU0tS2TxdQx0W2cHpPbjLZCyFcYE62rQisJkT0ZCRIcrM2URd+BQLxBQSgVTfTHoaaCCh7KWfisugFRINMWIQ0eXe9WD3umd95vQJrACJn638NNQEaNF/dvf1KOzFqsgBYNWBAgEn2sgNLTDGqUBMqfxaWhORjFQCIS3fXZoB1ACKuzBatCgnn6uIaAtDbIHDhhTwB7yg8wQ6IWVYAAAAASUVORK5CYII=</frame>
+  </asset>
+  <asset id="autumn-cypress" name="Autumn cypress" author="Kenney" licence="CC0-1.0" source="https://kenney.nl/assets/foliage-pack" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="4" y="33"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAAAoAAAAiCAYAAABmzUjmAAAA3ElEQVR4nLXUKw7DMAwG4IHCXWdwRxsdHBzsMQoLB0sDAwsDB738kZw5Lyeb1EiWWvWrnbhpTvnYbhMhigd/QXufyPjoQiDGRsMSqllDphEYy2oQaH98Ie4R1bISOn/dhFyas6swjwJyBhkoXyyE55TDJOtPsFaaF9eF3Kqkfy0US+NTtUoWEFtK9lFuDv5aEcrMEsYF5VCiAnLwFLow4ErWAyFv/RqM7ZFN598UAZAgOcIL85Xs8+LBWT8EnF3JrLOO9m2hIYjxti9yZumcPT4TMgIPQ0yjO8da+Q945g8l5Jpy4gAAAABJRU5ErkJggg==</frame>
+  </asset>
+  <asset id="snowy-pine" name="Snowy pine" author="Kenney" licence="CC0-1.0" source="https://kenney.nl/assets/foliage-pack" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="8" y="34"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABIAAAAjCAYAAACZ6FpfAAABa0lEQVR4nM2VIXLDMBBFc4jCwlyjx+kRCksNc4wcwdAwMNQwsNAwUNVT+puVbMmSM5mJPDsGsZ7//v1WdjXL+VX14BrkdUCCPAx7GmgT7Dh+uss0uOl6cf3YbQd9D++uO+1dN+zdV//2D2sGCaISbBMIVQCCOg/j3gzCm3Hqg0/4BRBYE8ROCeDh9BHUHM6oaoABQAmeAFBrt3YbQEBoRe1E5WFVEPy4tfCnIil+q/LK5mexatsrQmrbs9JLpdaLoFSRQmmryidtxoeQHZ8hBkARh/PPMWTr6q8shM0KHcXbAeRWEbRkNqqkQlcRptGmoJKy5onhFx6pUJgF5RRZZSrAnA5Vo1+rxSzZQ0zjrwnmDIRMeg8frZ9SGsZYyf0eQdJJMF7M5DjhBYRQh5sypqis/n/ZBSwC5I4Ue6zqU7Bt5s4m1QzCJhlujV87UsL05IMg6yO3df+4dzZg8YOKQVrx1KR+lqWWsnt/ATrP3SAQK7pXAAAAAElFTkSuQmCC</frame>
+  </asset>
+  <asset id="frosted-pine" name="Frosted pine" author="Kenney" licence="CC0-1.0" source="https://kenney.nl/assets/foliage-pack" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="9" y="34"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABMAAAAjCAYAAAB2KjFhAAABTElEQVR4nK1Vuw7DMAjs/39Yx64ZPXrM6DE1GGzwEyephKxE+ModB/lYfj6Ey5RoAQrX9Q6Yi2A+gsH5GAyAjnAi4OOqHIK9UB1cBiCoDM7bYKwVAx3nA6qFIoGRbreqKxRLuGgSOLfBft4jtd/pU+Tncx8MKoCLX+8wEIzobgMl8Vuq202Af0+agfg6sCk7VJUleo2wNqFQHIEli5i00xQHlVmpcuIISMa8KhoZSakNI1WsiGNWFeWsNQOjumjUWdA0LMXPNGl0wPk5RNVrmtX+GgeZdwa2MmsDOOqo7JAVjCXpm/U9MAtAS7OrW3/l9AxrGHrYpmyHJVXOG21e0It9hduVzKmjvOc13lSGL2uabFr+Bohq6s2rdNMrx95NmUtarfeXZRpQu0yBZi9TUY0QpxCe7+FzPPH7yIA6UQx4HXUuvW8+vLsh7/8BdS2O5UZzjMkAAAAASUVORK5CYII=</frame>
+  </asset>
+  <asset id="grey-rock" name="Grey rock" author="Kenney" licence="CC0-1.0" source="https://kenney.nl/assets/foliage-pack" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="11" y="17"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABcAAAASCAYAAACw50UTAAAA2ElEQVR4nK2UrRIDIQyE+/4PcrISiYzEnkSeRFbSbgiUtvxTZnZgjuMjLAm3lWbdw5/O+aXFtQYgBDhZ+x94hEL6PP2diLUNRoSIVBuBas1SxnC/BUekKoMmuHxbBgPAEX+Bk3asySMsacua3OMinBbheWRNrVjTs2TLmpolRxqH+Sl4KpROxO9NgrpQc12sttfkD6WC4iaSskUwqhBQ/NC/xBccUIEDjB6nBePnQcMENhjKjoY1WA/4x6NGKPFJcAkeUxOsZMnIBdYsKheXvDs8GMjnKQnvCa7D6svMm1WqAAAAAElFTkSuQmCC</frame>
+  </asset>
+  <asset id="stone-head" name="Stone head" author="Kenney" licence="CC0-1.0" source="https://kenney.nl/assets/nature-kit" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="8" y="26"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABEAAAAbCAYAAACa9mScAAABbklEQVR4nJWULXaDQBSFu7HKysouIRJZiUUikcjIykpkZLaQJSAjp71DPrgMM4RwzjtMXuZ975+3vecy3sP1HoLeuxdLxgBcDsH6YVgZA3PdU0jd96E9/4Tz5RqGcVxBAEm/C/nuuhCl7SIsB3makiIBpHMpml2IvMsY+b3dXkuJejhEtUkhyCGIUqJbLoqimFIO4sWVMVJMydMAQnFTUZpIsajeIRUXzxRaaer/LIQZifI46yIDSGqCCbSC4BWpmnaGneo6vH98RlC6CoItkIdHPAhaNU2EfJ2qCJEOCHu0gtAFKXWWd6LR7wj+P9OZLITB0mV5BqJoiFA6ikw0m3TkUbJAmigCA/G6rD4NFJAO6A1A0QBhBDwVPhkzBNDUnQkgYagmeBuNgW4g3lbX6aI6Q5upEZ+JBWITOk+sQTyKdAXm4ub2xic2tz+kVZzYFOJbjDEjsdlkTyuFuPFm8XKPR0WLDxtvIrP52bv3B8HeDrCZXpNGAAAAAElFTkSuQmCC</frame>
+  </asset>
+  <asset id="stone-column" name="Stone column" author="Kenney" licence="CC0-1.0" source="https://kenney.nl/assets/nature-kit" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="6" y="29"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAAAwAAAAeCAYAAAAYa/93AAABKElEQVR4nM2UoQ7CMBCGeUkkEjmJxCInJyeRyEnkXgE5OTk5Wfbd8nfX0pAgIDS5rGv/79pr77ortX4OAStOloS5vQivfR/6ad5E9LP/22NYwfp6CwBN19m3G8YovI+TCRnna9CpacK5aQMgkEAJ1QfGdpe2NSAHc6G2aCtILBAnbC0KF6PPmMVRXWoTelBiRBgrxlM616sYEANApDgS7zSJD1UVIcXA9oiJ1bYVFo+I9sejQTjAI0LGOYjPAX/jOaAYfgdY0F8F/jDotxeHeQAHpEcCWMItCcgkADdNHilz6SfJZ0W0AEo8Ab7yWC3WNOYhvhJqXvUeKw7AGx4lTGpaZalqQ1wSFh8BD6pE4yPgHzV5xjzghcmx+vsQHF++kjBvALbfQnsCjIhpp9TXJvYAAAAASUVORK5CYII=</frame>
+  </asset>
+  <asset id="wooden-sign" name="Wooden sign" author="Kenney" licence="CC0-1.0" source="https://kenney.nl/assets/nature-kit" kind="object" dither="none">
+    <behaviour kind="decoration" gameType="10"/>
+    <anchor x="4" y="17"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAAAsAAAASCAYAAACNdSR1AAAAxUlEQVR4nLWSoRLCMAyGeSnk5GRlJbKycnIWOTnJIyB5BCR2j4BEIkP/HH/Gupap5a6XXfblT5r0kJtcouSxqfPy6Nwyfg2tyBjkPQT9MfVeCK7gvj3KPToD6J/nk34vYCoggRCqoJrBWi4dwjMUFTR49I1BSKBSfhRGn7jYK6n9Kv2Fa4qIQ0inUYMJQREXtnHNcFTPURVny54V+i5itdp8EUiC5waLdksQE6GMnqswbXCNtoLeN2EsaGe48KaLsK69An8AU4k7ehK93VIAAAAASUVORK5CYII=</frame>
+  </asset>
+  <asset id="log" name="Log" author="Kenney" licence="CC0-1.0" source="https://kenney.nl/assets/nature-kit" kind="object" dither="none">
+    <behaviour kind="decoration" gameType="10"/>
+    <anchor x="22" y="17"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABsAAAASCAYAAACq26WdAAAA10lEQVR4nLXTIRLDIBAF0F6ssrIyEpkjVGIrkTkCMseIrO0RkJWRlKX9lMxsGiCbzOyEwAxv/hJO+TOb3s9DKKP8YkHyeeguAD/If9/uCJQwlLurCBH+QQWTTrdrgngUSQVQbE4o4HwsimJjDstT82hfhw7d2Vt1ScVBou0lMEfXoL8o/uAwT+vV6BbIoagiUALFee5qbwnIJaW5w9GE14K1KG3+sto/rfGjbsBqUBfOzE1jLALpuwkruTKUaoG1JttC0UJgNBaBOJQSoo0RlUq1huIK5PNvuap27Lvn75EAAAAASUVORK5CYII=</frame>
+  </asset>
+  <asset id="canoe" name="Canoe" author="Kenney" licence="CC0-1.0" source="https://kenney.nl/assets/nature-kit" kind="object" dither="none">
+    <behaviour kind="decoration" gameType="10"/>
+    <anchor x="21" y="17"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABsAAAASCAYAAACq26WdAAABF0lEQVR4nLXUMRKCMBCFYQ9ja0lpSUlJSUnJEWgtLS0pLTkCR7D1CB7BMvrHebhGUYHAzA5CnHzZXZLV9VA611Q+VktfXZX22GWX+9ACFgFPdeYnP9e5Ayf4beFoeFOsnUCAfZb00RSJx6PBx3Lj2nsI5F6nm7cAFzwLBSRD9ZAJyUpQtX0Gz4xR6kn9VXaA3LV6JtT7EAUUOjpTgcqScrJyAryrEj/Wltt+MYzxDDob5G5RlU0LYIxeqrxaxGjQovqALEZ/GbOlJch0dJYWtJnaraCDgPf2i7WHxWgwRG22gu0+1AGhKvwNDqEhzOQWj7IfP6EW1n8sTkwChX6DX3tMH5P5Z2uIhvAjwwjQEGzxaFn9usKsbvIuQUWVBPwRAAAAAElFTkSuQmCC</frame>
+  </asset>
+  <asset id="red-flower" name="Red flower" author="Kenney" licence="CC0-1.0" source="https://kenney.nl/assets/nature-kit" kind="object" dither="none">
+    <behaviour kind="decoration" gameType="10"/>
+    <anchor x="5" y="15"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAAAoAAAAQCAYAAAAvf+5AAAAArElEQVR4nI2PoRKDMBBE+zHYyEhkJBKZ36nsJyArK5FIJLYSiaysvGavszOXNOlwMzsE7u0uudjZh1HeY1Qd6ZwtOY++lyUEwZOGLQz6noE374WCAYkQTD+pFgTQrC8Tq2kliH9sgoQBbjG2IU7YF3HP+T/o1rv413oCTIAFYYR0AXXz9F0YEN/ckc4A7bKbrgpYkAFZpSagyrTAXL0IVU2zqQqlFKp5a9aV0AcJJM2KpRxSbgAAAABJRU5ErkJggg==</frame>
+  </asset>
+  <asset id="rock-pale" name="Pale rock" author="Écrivain" licence="CC0-1.0" source="https://opengameart.org/content/rocks" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="11" y="17"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABUAAAASCAYAAAC0EpUuAAABVklEQVR4nJ2TIRLCMBBFOUCP0CtUIpFIJBJZiazEIpGVyEpkj8C1Ai8zr7MtbadDZ3bSJLsvu3+T3dp3Oh6T9nzc071pUnOts60Gzn2H/T6DgDxuTbrWl9S1beq7Z2q/cNbqy3k7uKqqDCSY7BgBCmUEyrgZbKnv/pUNKDAtHoCfB1DVYpboRQDOjIDngEqhRBgJjYBsAqUkNtGVNYM5zNLNnjX8GX+gdrQsywHoATi7zz8lY+zhYw9o5ghKRizgIFiA2iqJ5QsxCeYY/zlLgoWyGHWL2lo6o3cWEP+YVzFnCdSSGb1O7BEkJOonkNFKiR0yxUmoGk1fkM3C4kuzsTYtQ22GUDUlC8DxjjKPWkZ/56NnqQPGQWqlhjZh2hR1zBnOXXyARVEMElie+vGvtuofM158pkA1g+IVs8vRb9P7j3AlsVTnVrUZuJT59KDVkv+Br/l+AHqmP96n8TUTAAAAAElFTkSuQmCC</frame>
+  </asset>
+  <asset id="rock-brown" name="Brown rock" author="Écrivain" licence="CC0-1.0" source="https://opengameart.org/content/rocks" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="9" y="17"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABMAAAASCAYAAAC5DOVpAAABGklEQVR4nI2UsRLDIAxD+xEZGVkZGTN27P9/DkUOMoJwCb3jTGn9Yskmn7fPN6fyO1M5UyzYvyasAdmSATlrzBL3Id9sIMKQbKC6UgwlHMcezKupC5EwgBABiiG8V4c/EECfKFMl4oHYo0rEJQw/zkDzq8mjd4Rxv6ySMCapVFYKP1klK7/BaLKabcm2ajO8KQ1cv1MqPIyhNSXXg9noeTRwhkR2mf5RPvYGBIwDqXLcm6FKHZ1uBaKNTK9EEy9p5o0kd8m9clqDKg3GrqnEAbDwTnMG39hJ7aiPh4+BjIXM3tWE6VYYSKFtKF2GdFql3UAK7FX2p+si5BGk80YgvPBErnqGzm1feF5mSFKgri3QCMVb4hiH8wH0B+BAe4yCXh0BAAAAAElFTkSuQmCC</frame>
+  </asset>
+  <asset id="rock-dark" name="Dark rock" author="Écrivain" licence="CC0-1.0" source="https://opengameart.org/content/rocks" kind="object" dither="none">
+    <behaviour kind="obstacle" gameType="10"/>
+    <anchor x="13" y="17"/>
+    <frame duration="1">iVBORw0KGgoAAAANSUhEUgAAABkAAAASCAYAAACuLnWgAAABiElEQVR4nJWUrY7DQAyE+wAHCwNLAwsLAxcGBgYGHrxnz2Xc/azZNFWblSztj+0Zj51cvl1lGtdpnlbOQylxDlvmvD+1FKgEJC9jCRvKEKZ7zuGz+XP3FWOCYKrAcZrC8g2rlehtf3cI8Bgqq5p8XpZ1+fsNI5EAHUR3HpckK7m2gsqWxA6gvSd0k1x93zdy6nx/3GPfSlSdouyNRWht56Yqazg+ygFwd7utXdc9bdtHBXLIBtaSxSRk2PUj5fS+0PRKVu+KF8jP9bpuo/hE1yXaN1NFsBm98UqPBiWAVIlAUp5aEXdylhPaUxnSoDvAkISMfHKi5IzRNABhpD3vkkF7ZKQShkTWfDM0xwH0Nfu0QYDp4UziHIbtLH/6h+9FjYEZIN50DOZoj68rgdRIG1OmnkQ1VgnjR5CSqjIfSQf2e4yGx2T5go0eBeZMMd0psCFUzQnKB4UaEB5kgCTLrKwkUCSxjw5SxL1UsV+wcFaeGL33b9jHv/B+OUuYcz5S4TTAO9CzCf8BwW10+h+kVYYAAAAASUVORK5CYII=</frame>
+  </asset>
+</assetPack>

@@ -44,9 +44,14 @@ export function starterHole(hole: Hole, words: TemplateWords, painter?: Template
       painter.dab(hole, cx, greenY + 0.5, greenR, S_GREEN, write);
     } catch { /* keep the plain layout */ }
   }
+  return placeMarkers(hole, { x: cx, y: teeY + 0.5 }, { x: cx, y: greenY + 0.5 }, greenR);
+}
+
+/** Tee, 8 pins around the middle of the green, and the flag, tee and green marker records. Positions and radius in cells. */
+export function placeMarkers(hole: Hole, tee: { x: number; y: number }, green: { x: number; y: number }, greenR: number): Hole {
   const u = UNITS_PER_CELL;
-  const gx = Math.round(cx * u), gy = Math.round((greenY + 0.5) * u);
-  hole.tee = { x: gx, y: Math.round((teeY + 0.5) * u) };
+  const gx = Math.round(green.x * u), gy = Math.round(green.y * u);
+  hole.tee = { x: Math.round(tee.x * u), y: Math.round(tee.y * u) };
   const pr = Math.max(8, Math.round(greenR * u * 0.45));
   hole.pins = Array.from({ length: 8 }, (_, i) => {
     const a = (i / 8) * Math.PI * 2;

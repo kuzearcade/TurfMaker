@@ -9,7 +9,7 @@
  */
 import type { Hole as CoreHole, HoleObject as CoreObject } from '../course/types';
 import type { Hole as ModelHole, HoleObject as ModelObject, Point } from '../model/course';
-import { OBJECT_TYPE } from '../course/limits';
+import { OBJECT_TYPE, normalizeObjectOrder } from '../course/limits';
 import { isCustomTerrainWord, decodeCustomTerrainWord, holeTextureRefs } from '../customassets/terrain';
 import { generateScene3d, scene3dSignature, type SurfaceFn } from '../scene3d';
 
@@ -195,6 +195,8 @@ export function modelHoleToCore(m: ModelHole, opts: BridgeOptions = {}): CoreHol
     if (p) withMounds.push({ ...o, x: p.x, y: p.y });
   }
   for (; mi < m.mounds.length; mi++) withMounds.push({ type: OBJECT_TYPE.MOUND, flags: NEW_MOUND_FLAGS, x: m.mounds[mi]!.x, y: m.mounds[mi]!.y });
+  // trees may be placed in any order in the editor; the game stops unless they are listed from top to bottom
+  const ordered = normalizeObjectOrder(withMounds);
 
   if (m.pins.length === 0) problems.push(where + 'needs at least one pin position');
   if (m.pins.length > 8) problems.push(where + 'at most 8 pin positions');
@@ -211,7 +213,7 @@ export function modelHoleToCore(m: ModelHole, opts: BridgeOptions = {}): CoreHol
   const core: CoreHole = {
     flags, par: m.par, width: m.width, height: m.height,
     map: rowToColumnMajor(terrain, m.width, m.height),
-    objects: withMounds, cupGrid, markers, pins,
+    objects: ordered, cupGrid, markers, pins,
   };
   if (opts.scene3d && scene3dNeedsRegeneration(m, opts.scene3d.mode)) {
     const g = generateScene3d(core, opts.scene3d.surface);

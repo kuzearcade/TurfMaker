@@ -28,7 +28,7 @@ export class ThumbnailCache {
 export function libraryCatalogueItems(lib: AssetLibrary, thumbs = new ThumbnailCache()): CatalogueItem[] {
   return lib.enabledAssets().map((r): CatalogueItem => {
     const a = r.asset;
-    const base = { id: r.ref, name: a.name || a.id, source: r.source, thumbnail: () => thumbs.get(r, a.pieces?.['fill'] ?? 0) } as const;
+    const base = { id: r.ref, name: a.name || a.id, source: r.source, ...(r.bundled ? { thirdParty: true } : {}), thumbnail: () => thumbs.get(r, a.pieces?.['fill'] ?? 0) } as const;
     if (a.kind === 'backdrop' && a.behaviour.kind === 'theme') {
       // custom round theme (src/core/themes-custom): listed with the game themes in the hole inspector
       return { ...base, group: 'theme', color: '#5c6bc0' };

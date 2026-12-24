@@ -35,7 +35,7 @@ export interface LibrarySettings {
 }
 export const DEFAULT_SETTINGS: LibrarySettings = { allowPackUrls: false };
 
-export interface ResolvedAsset { ref: string; asset: UserAsset; source: 'custom' | 'pack'; packId?: string; packName?: string }
+export interface ResolvedAsset { ref: string; asset: UserAsset; source: 'custom' | 'pack'; packId?: string; packName?: string; /** from a pack that ships with the editor (Third Party Content) */ bundled?: boolean }
 
 export class LibraryError extends Error {}
 
@@ -92,9 +92,9 @@ export class AssetLibrary {
 
   // ------------------------------------------------------------ guard
 
-  /** Throws LibraryError when any frame of the asset reproduces game graphics. */
-  checkAsset(a: UserAsset): void {
-    const index = this.opts.guard?.();
+  /** Throws LibraryError when any frame is unreadable, too big or (unless 'trusted') reproduces game graphics. */
+  checkAsset(a: UserAsset, trusted = false): void {
+    const index = trusted ? undefined : this.opts.guard?.();
     for (const [i, f] of a.frames.entries()) {
       let img;
       try { img = (this.opts.decode ?? ((b: string) => decodePng(base64ToBytes(b))))(f.png); }
@@ -193,13 +193,15 @@ export class AssetLibrary {
     let pack: AssetPack;
     try { pack = packFromXml(xml); } catch (e) { throw new LibraryError(e instanceof AssetXmlError ? e.message : 'Could not read the pack: ' + (e as Error).message); }
     if (!isValidAssetId(pack.id)) throw new LibraryError('Pack id "' + pack.id + '" may only use letters, digits, . _ - (max 64).');
-    for (const a of pack.assets) this.checkAsset(a);
     const sha256 = await sha256HexOf(xml);
+    const same = this.packMap.get(pack.id);
+    if (same?.sha256 === sha256) return { record: same, unchanged: true }; // checked when it was installed
+    // packs in the build were checked against the game's graphics before release (packs/README.md); doing it here would hold up the first start
+    for (const a of pack.assets) this.checkAsset(a, !!o.bundled);
     const status = await verifyPack(pack, o.signature, this.opts.trustedKeys ?? TRUSTED_PACK_KEYS);
     const prev = this.packMap.get(pack.id);
     let renamedFrom: string | undefined, replaced = false;
     if (prev) {
-      if (prev.sha256 === sha256) return { record: prev, unchanged: true };
       if (prev.pack.version !== pack.version) replaced = true;
       else {
         renamedFrom = pack.id;
@@ -240,7 +242,7 @@ export class AssetLibrary {
   enabledAssets(): ResolvedAsset[] {
     const out: ResolvedAsset[] = this.assets().map(r => ({ ref: 'user:' + r.id, asset: r.asset, source: 'custom' as const }));
     for (const p of this.packs()) if (p.enabled) for (const a of p.pack.assets)
-      out.push({ ref: 'pack:' + p.id + '/' + a.id, asset: a, source: 'pack', packId: p.id, packName: p.pack.name });
+      out.push({ ref: 'pack:' + p.id + '/' + a.id, asset: a, source: 'pack', packId: p.id, packName: p.pack.name, ...(p.bundled ? { bundled: true } : {}) });
     return out;
   }
 

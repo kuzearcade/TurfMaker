@@ -30,6 +30,8 @@ export interface UserAsset {
   name: string;
   author: string;
   licence: string;
+  /** page the picture came from (https), for third-party work */
+  source?: string;
   kind: AssetKind;
   behaviour: AssetBehaviour;
   anchor: { x: number; y: number };

@@ -80,7 +80,9 @@ export function mountThemeManager(container: HTMLElement, o: ThemeManagerOptions
   function render(): void {
     const entries = listThemes(lib, o.gameThemes);
     list.replaceChildren();
+    let thirdParty = false;
     for (const e of entries) {
+      if (e.thirdParty && !thirdParty) { thirdParty = true; list.append(h('h3', {}, 'Third Party Content')); }
       const used = o.usage?.(e.ref) ?? 0;
       const actions: HTMLElement[] = [];
       if (o.onApply) {
@@ -100,7 +102,7 @@ export function mountThemeManager(container: HTMLElement, o: ThemeManagerOptions
       }
       list.append(h('div', { class: 'theme-row' + (o.current === e.ref ? ' current' : ''), role: 'listitem', 'data-theme': e.ref },
         thumb(e),
-        h('div', {}, h('div', { class: 'name' }, e.name), h('div', { class: 'small' }, themeDescription(e)), used ? h('div', { class: 'small' }, 'Used by ' + used + ' hole(s) of this course') : null),
+        h('div', {}, h('div', { class: 'name' }, e.name), h('div', { class: 'small' }, themeDescription(e), e.thirdParty && e.asset?.source ? h('span', {}, ' ', h('a', { href: e.asset.source, target: '_blank', rel: 'noopener noreferrer' }, 'Source')) : null), used ? h('div', { class: 'small' }, 'Used by ' + used + ' hole(s) of this course') : null),
         h('div', { class: 'actions' }, ...actions)));
     }
     if (!lib) list.append(h('p', { class: 'small' }, 'Custom themes need your ROM loaded (they are kept in this browser\'s asset library).'));

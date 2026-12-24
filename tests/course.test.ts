@@ -2,6 +2,8 @@ import { encodeRle, decodeRle } from '../src/core/course/rle';
 import { serializeHole, parseHoleBytes, holeBlockSize } from '../src/core/course/hole';
 import { validateHole, normalizeObjectOrder } from '../src/core/course/limits';
 import type { Hole } from '../src/core/course/types';
+import { emptyHole } from '../src/core/model/course';
+import { modelHoleToCore } from '../src/core/bridge/hole-bridge';
 
 function synthHole(): Hole {
   const width = 8, height = 12;
@@ -52,6 +54,13 @@ describe('hole block', () => {
   });
   it('validates a good hole without errors', () => {
     expect(validateHole(synthHole()).filter(i => i.level === 'error')).toEqual([]);
+  });
+  it('exports trees from top to bottom whatever order they were placed in', () => {
+    const m = emptyHole(1, 40, 60); m.tee = { x: 300, y: 900 }; m.pins = [{ x: 300, y: 100 }];
+    for (const y of [500, 200, 350]) m.objects.push({ asset: 'game:usa/obj/a', type: 0xa, flags: 0, x: y, y });
+    const core = modelHoleToCore(m);
+    expect(core.objects.filter(o => o.type === 0xa).map(o => [o.x, o.y])).toEqual([[200, 200], [350, 350], [500, 500]]);
+    expect(validateHole(core).map(i => i.code)).not.toContain('y-order');
   });
   it('flags y-order, tee, mound and size problems', () => {
     const h = synthHole();

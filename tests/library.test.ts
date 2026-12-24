@@ -125,7 +125,7 @@ describe('asset library', () => {
     const lib = await new AssetLibrary(new MemoryKV()).load();
     expect(await installBundledPacks(lib, [{ file: 'x.ntmassets.xml', xml: src.exportAssetsXml(['a1'], { id: 'proj' }) }])).toEqual([]);
     expect(lib.pack('proj')?.bundled).toBe(true);
-    expect(await installBundledPacks(lib)).toEqual([]); // repo packs/ folder is empty
+    expect(await installBundledPacks(lib)).toEqual([]); // the packs that ship with the editor
     await expect(loadPackFromUrl(lib, 'https://example.invalid/p.ntmassets.xml')).rejects.toThrow(/turned off/);
     await lib.setSettings({ allowPackUrls: true });
     await expect(loadPackFromUrl(lib, 'http://example.invalid/p.xml')).rejects.toThrow(/https/);

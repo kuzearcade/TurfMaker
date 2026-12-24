@@ -17,7 +17,7 @@
   problems counter, Export ROM.
 - **Left:** tools, brush size, the palette with filters *All / USA / Germany / Japan / Australia / Custom /
   Packs*. Terrain is grouped in folding families (Solid ground, edges, greens, bunkers, cart paths, water,
-  bridges/cliffs, sea cliffs, free-form art). Objects and course markers follow.
+  bridges/cliffs, sea cliffs, free-form art). Course markers, objects and Third Party Content follow.
 - **Centre:** the hole, drawn with the game's own tiles. Tee at the bottom, green at the top.
 - **Right:** minimap, hole inspector (name, par, wind, theme, yardage, notes, size, import original),
   selection inspector, checks list grouped by hole (click a problem to jump to it).
@@ -128,6 +128,23 @@ palettes and a small patch; the export dialog shows the space used). Format note
 - Assets live in your browser library; export/import single assets or **.ntmassets.xml** packs.
   Images that match graphics from the game are refused.
 - Custom objects use spare graphics space in the ROM; the export dialog shows how much is left.
+
+### Third Party Content
+
+File → **Third Party Content…** shows what ships with the editor, with the author, licence and source link of each item:
+
+- **Skies** (16): put one on this hole or on all holes. They are also in every hole's theme list and in the
+  Theme manager. A sky uses up to 192 of the roughly 850 free picture tiles of an export, so for example four different skies fit,
+  or two skies and about five typical objects.
+- **Objects** (44): trees, cacti, rocks and props. **Place on the map** selects one for the object tool; they are also in
+  the palette under *Packs*. Each different object needs tiles from the same free space (its card shows how many);
+  placing the same one again costs nothing. Trees, rocks and big props stop the ball; flowers, agaves, stumps, logs and signs do not.
+- **Hole templates** (10): original layouts by the Turf Maker project on classic design ideas (Redan, Cape, island green and
+  so on). A template replaces the hole but keeps its theme, wind and music; one Undo brings the old hole back.
+
+The skies and objects are by other artists, who released them under CC0 1.0 (public domain dedication), so courses that
+use them can be shared freely. They are not part of the game, and no game graphics are included. Everyone is named under
+Help → Credits and in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). To hide a pack, turn it off in File → Asset library….
 
 ## 9. Saving and sharing
 

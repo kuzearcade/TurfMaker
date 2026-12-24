@@ -11,7 +11,7 @@ export function assetToXml(x: UserAsset, indent = ''): string {
   const L: string[] = [];
   const b = x.behaviour;
   L.push(indent + '<asset' + a('id', x.id) + a('name', x.name) + a('author', x.author) + a('licence', x.licence)
-    + a('kind', x.kind) + a('dither', x.dither) + (x.transparent ? a('transparent', x.transparent) : '') + '>');
+    + (x.source ? a('source', x.source) : '') + a('kind', x.kind) + a('dither', x.dither) + (x.transparent ? a('transparent', x.transparent) : '') + '>');
   L.push(indent + '  <behaviour' + a('kind', b.kind)
     + ('gameType' in b ? a('gameType', b.gameType) : '') + ('surface' in b ? a('surface', b.surface) : '')
     + (b.kind === 'theme' ? a('base', b.base) + (b.music !== undefined ? a('music', b.music) : '') + (b.palettes !== undefined ? a('palettes', b.palettes) : '') : '') + '/>');
@@ -82,6 +82,7 @@ function parseAsset(n: Node): UserAsset {
     id: str(n, 'id'), name: str(n, 'name', ''), author: str(n, 'author', ''), licence: str(n, 'licence', ''), kind, behaviour,
     anchor: { x: num(an, 'x', 0), y: num(an, 'y', 0) }, dither, frames,
   };
+  const src = n['@_source']; if (src !== undefined && /^https:\/\/[^\s"'<>]{1,300}$/.test(String(src))) out.source = String(src);
   const t = n['@_transparent']; if (t !== undefined) { if (!/^#[0-9a-fA-F]{6}$/.test(String(t))) throw new AssetXmlError('bad colour'); out.transparent = String(t); }
   if (cn) out.collision = { x: num(cn, 'x'), y: num(cn, 'y'), w: num(cn, 'w'), h: num(cn, 'h') };
   const pieces = arr(n['piece']);

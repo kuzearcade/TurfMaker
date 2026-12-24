@@ -26,13 +26,20 @@ is not endorsed by the MAME team. All other trademarks belong to their owners.
 - The page makes no network requests (its Content-Security-Policy has `connect-src 'none'`); ROM files are
   never uploaded. Links in the About dialog only open pages in a new tab.
 - Course (`.ntmcourse.xml`), asset pack (`.ntmassets.xml`) and theme (`.ntmtheme.xml`) files contain only
-  the user's own work. The library refuses imported pictures that match game tiles.
+  the user's own work and any Third Party Content used. The library refuses imported pictures that match game tiles.
 - Exported ROM sets are built from the user's own ROM on their own computer and are meant for personal use.
 
 ## Turf Maker's licence
 
 Turf Maker's own code and documentation are released under the MIT License ([LICENSE](../LICENSE)). The
 licence covers only the project's own work; it grants nothing in Neo Turf Masters or any game content.
+
+## Third Party Content
+
+The skies and objects under **Third Party Content** are by other artists, who released them under CC0 1.0
+(public domain dedication). They are credited in the app (Help → Credits), and
+[THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) lists each item with its author, source and changes. The authors do
+not endorse Turf Maker. The hole templates in the same window are the project's own work (MIT).
 
 ## Bundled libraries
 

@@ -35,6 +35,28 @@ The desktop MAME harness used during development (`tools/mame/`) runs a stock MA
 | [fast-xml-parser](https://github.com/NaturalIntelligence/fast-xml-parser) | course, asset and theme XML | Amit Kumar Gupta | MIT |
 | [Emscripten](https://emscripten.org/) runtime | inside the emulator files only | Emscripten authors | MIT / University of Illinois NCSA |
 
+## Third Party Content (skies and objects)
+
+Art by other people, released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) and adapted to the game's
+sizes and colours. Every item with its source and changes is listed in
+[THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). The authors do not endorse Turf Maker.
+
+| Source | Used for | Author |
+|---|---|---|
+| [Poly Haven skies](https://polyhaven.com/) | Alpine valley, Green mountains, Alpine forest, Rocky desert, Snowy field, Sunset fairway, Parkland course, Beach sunrise, Lake sunset, Pink coast | Greg Zaal, Andreas Mischok, Dimitrios Savva, Jarod Guest, Rico Cilliers (Poly Haven) |
+| [Skyline Background; Background Clouds And Mountains Parallax](https://opengameart.org/content/skyline-background) | City at night, Mountain sunset | FabinhoSC |
+| [Rocky desert landscape](https://opengameart.org/content/rocky-desert-landscape-layered-looping) | Red desert | Emcee Flesher, after Quantiset |
+| [Ice planet landscape](https://opengameart.org/content/ice-planet-landscape-layered-looping) | Ice world | Reemax, after Emcee Flesher and Quantiset |
+| [Warped Ocean View](https://opengameart.org/content/warped-ocean-view) | Ocean clouds, Ocean night | ansimuz (Luis Zuno) |
+| [Desert level decorations](https://opengameart.org/content/desert-level-decorations-pixel-art) | Joshua trees, cacti, agaves and boulders | ScratchIO |
+| [Pixel Pine Tree Assets](https://opengameart.org/content/pixel-pine-tree-assets-10-pack) | Spruces, dead pines and stumps | pistachio |
+| [Pixelsphere tileset](https://opengameart.org/content/pixelsphere-32x32-tileset-grass-trees) | Palm trees | cynicmusic |
+| [Desert - Assets](https://opengameart.org/content/desert-assets) | Painted cacti and rock formations | Cethiel |
+| [Foliage Pack and Nature Kit](https://kenney.nl/) | Autumn and snowy trees, grey rock, stone head and column, sign, log, canoe, flower | Kenney |
+| [Rocks](https://opengameart.org/content/rocks) | Pale, brown and dark rocks | Écrivain |
+
+Red desert and Ice world derive from [Mars background](https://opengameart.org/content/mars-background-pixel-art) by Quantiset (CC0).
+
 ## Research reference
 
 - **ntm-decomp** by Blake Bratcher and contributors (<https://github.com/blakebratcher/ntm-decomp>, MIT):

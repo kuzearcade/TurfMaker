@@ -88,7 +88,8 @@ test('create an asset, export a pack, re-import it in a fresh profile', async ({
   await packRow.getByRole('button', { name: 'Copy to my assets' }).click();
   await expect(p2.locator('tr[data-asset="mushroom-sign"]')).toBeVisible();
   const refs = await p2.evaluate(() => (window as unknown as { __lib: { enabledAssets(): { ref: string }[] } }).__lib.enabledAssets().map(r => r.ref));
-  expect(refs).toEqual(['user:mushroom-sign', 'pack:e2e-garden/mushroom-sign']);
+  // the Third Party Content packs that ship with the editor are always there too
+  expect(refs.filter(r => !r.startsWith('pack:third-party-'))).toEqual(['user:mushroom-sign', 'pack:e2e-garden/mushroom-sign']);
   // importing the same file into My assets again is a no-op (same hash)
   const ch3 = p2.waitForEvent('filechooser');
   await p2.getByRole('button', { name: 'Import assets…' }).click();

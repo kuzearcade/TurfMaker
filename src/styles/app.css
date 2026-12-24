@@ -240,3 +240,14 @@ textarea.mono { font-size: 12px; }
 .gate-top { display: flex; justify-content: flex-end; }
 .emu-stage > p { color: #b8c0c7; }
 .hole-card.on .par { color: var(--fg); }
+
+/* ---------------- Third Party Content window (src/ui/third-party.ts) */
+dialog.third-party { width: min(1000px, 94vw); }
+.tp-body { max-height: 62vh; overflow: auto; }
+.tp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.tp-grid.wide { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.tp-card { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.tp-card button { margin-top: auto; }
+.tp-sky canvas { width: 100%; aspect-ratio: 512 / 96; image-rendering: pixelated; border-radius: 4px; }
+.tp-pic { height: 84px; width: 100%; display: flex; align-items: flex-end; justify-content: center; background: #3f7a3f; border-radius: 4px; }
+.tp-template canvas { align-self: center; }

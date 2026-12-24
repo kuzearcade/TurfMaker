@@ -11,6 +11,89 @@ The full licence texts are in node_modules/<package>/LICENSE and must accompany 
 built page (the release script copies them into the release folder). The one-file build `index-full.html`
 also embeds them, together with Turf Maker's own LICENSE, and shows them under Help → Legal.
 
+## Third Party Content: skies and objects (shipped in dist/index.html)
+
+The editor's **Third Party Content** (`packs/third-party-skies.ntmassets.xml`, `packs/third-party-objects.ntmassets.xml`)
+is artwork by other people, released by them under **CC0 1.0 Universal** (public domain dedication),
+https://creativecommons.org/publicdomain/zero/1.0/ (full text: https://creativecommons.org/publicdomain/zero/1.0/legalcode).
+CC0 does not require credit; we give it gladly. The licence was read on each source page in December 2026. All pictures
+were changed for Turf Maker as listed, and reduced to the game's colour limits. The authors do not endorse Turf Maker.
+CC0 does not cover trademarks. If something here should not be, please open an issue and it will be removed.
+
+### Skies
+
+| Item | Id | Author | Source | Changes |
+|---|---|---|---|---|
+| Alpine valley | `alpine-valley` | Andreas Mischok (Poly Haven) | https://polyhaven.com/a/alps_field | cropped to the horizon, scaled to 512x96, reduced to 60 colours |
+| Green mountains | `green-mountains` | Greg Zaal (Poly Haven) | https://polyhaven.com/a/champagne_castle_1 | cropped to the horizon, scaled to 512x96, reduced to 60 colours |
+| Alpine forest | `alpine-forest` | Andreas Mischok (Poly Haven) | https://polyhaven.com/a/immenstadter_horn | cropped to the horizon, scaled to 512x96, reduced to 60 colours |
+| Rocky desert | `rocky-desert` | Greg Zaal (Poly Haven) | https://polyhaven.com/a/goegap | cropped to the horizon, scaled to 512x96, reduced to 60 colours |
+| Snowy field | `snowy-field` | Andreas Mischok (Poly Haven) | https://polyhaven.com/a/snowy_field | cropped to the horizon, scaled to 512x96, reduced to 60 colours |
+| Sunset fairway | `sunset-fairway` | Greg Zaal (Poly Haven) | https://polyhaven.com/a/sunset_fairway | cropped to the horizon, scaled to 512x96, reduced to 60 colours |
+| Parkland course | `parkland-course` | Dimitrios Savva, Jarod Guest (Poly Haven) | https://polyhaven.com/a/limpopo_golf_course | cropped to the horizon, scaled to 512x96, reduced to 60 colours |
+| Beach sunrise | `beach-sunrise` | Greg Zaal (Poly Haven) | https://polyhaven.com/a/umhlanga_sunrise | cropped to the horizon, scaled to 512x96, reduced to 60 colours |
+| Lake sunset | `lake-sunset` | Dimitrios Savva, Jarod Guest (Poly Haven) | https://polyhaven.com/a/flamingo_pan | cropped to the horizon, scaled to 512x96, reduced to 60 colours |
+| Pink coast | `pink-coast` | Greg Zaal, Rico Cilliers (Poly Haven) | https://polyhaven.com/a/pink_sunrise | cropped to the horizon, scaled to 512x96, reduced to 60 colours |
+| City at night | `city-night` | FabinhoSC | https://opengameart.org/content/skyline-background | layers combined, scaled and cropped |
+| Mountain sunset | `mountain-sunset` | FabinhoSC | https://opengameart.org/content/background-clouds-and-mountains-parallax | layers combined, scaled and cropped |
+| Red desert | `red-desert` | Emcee Flesher, after Quantiset | https://opengameart.org/content/rocky-desert-landscape-layered-looping | layers combined on our own sky gradient, scaled and cropped |
+| Ice world | `ice-world` | Reemax, after Emcee Flesher and Quantiset | https://opengameart.org/content/ice-planet-landscape-layered-looping | layers combined on our own sky gradient, scaled and cropped |
+| Ocean clouds | `ocean-day` | ansimuz (Luis Zuno) | https://opengameart.org/content/warped-ocean-view | layers combined, scaled and cropped |
+| Ocean night | `ocean-night` | ansimuz (Luis Zuno) | https://opengameart.org/content/warped-ocean-view | layers combined, scaled and cropped |
+
+Red desert and Ice world derive from *Mars background* by Quantiset, also CC0: https://opengameart.org/content/mars-background-pixel-art
+
+### Objects
+
+| Item | Id | Author | Source | Changes |
+|---|---|---|---|---|
+| Joshua tree | `joshua-tree` | ScratchIO | https://opengameart.org/content/desert-level-decorations-pixel-art | cut out and scaled |
+| Small Joshua tree | `joshua-tree-small` | ScratchIO | https://opengameart.org/content/desert-level-decorations-pixel-art | cut out and scaled |
+| Saguaro cactus | `saguaro` | ScratchIO | https://opengameart.org/content/desert-level-decorations-pixel-art | cut out and scaled |
+| Small saguaro | `saguaro-small` | ScratchIO | https://opengameart.org/content/desert-level-decorations-pixel-art | cut out and scaled |
+| Prickly pear | `prickly-pear` | ScratchIO | https://opengameart.org/content/desert-level-decorations-pixel-art | cut out and scaled |
+| Small prickly pear | `prickly-pear-small` | ScratchIO | https://opengameart.org/content/desert-level-decorations-pixel-art | cut out and scaled |
+| Barrel cactus | `barrel-cactus` | ScratchIO | https://opengameart.org/content/desert-level-decorations-pixel-art | cut out and scaled |
+| Agave | `agave` | ScratchIO | https://opengameart.org/content/desert-level-decorations-pixel-art | cut out and scaled |
+| Small agave | `agave-small` | ScratchIO | https://opengameart.org/content/desert-level-decorations-pixel-art | cut out and scaled |
+| Boulder pile | `boulder-pile` | ScratchIO | https://opengameart.org/content/desert-level-decorations-pixel-art | cut out and scaled |
+| Desert boulder | `boulder` | ScratchIO | https://opengameart.org/content/desert-level-decorations-pixel-art | cut out and scaled |
+| Tall spruce | `spruce-tall` | pistachio | https://opengameart.org/content/pixel-pine-tree-assets-10-pack | cut out and scaled |
+| Spruce | `spruce` | pistachio | https://opengameart.org/content/pixel-pine-tree-assets-10-pack | cut out and scaled |
+| Short spruce | `spruce-short` | pistachio | https://opengameart.org/content/pixel-pine-tree-assets-10-pack | cut out and scaled |
+| Wide spruce | `spruce-wide` | pistachio | https://opengameart.org/content/pixel-pine-tree-assets-10-pack | cut out and scaled |
+| Dead pine | `dead-pine` | pistachio | https://opengameart.org/content/pixel-pine-tree-assets-10-pack | cut out and scaled |
+| Tall dead pine | `dead-pine-tall` | pistachio | https://opengameart.org/content/pixel-pine-tree-assets-10-pack | cut out and scaled |
+| Tree stump | `stump` | pistachio | https://opengameart.org/content/pixel-pine-tree-assets-10-pack | cut out and scaled |
+| Small stump | `stump-small` | pistachio | https://opengameart.org/content/pixel-pine-tree-assets-10-pack | cut out and scaled |
+| Short palm, left | `palm-short-left` | cynicmusic | https://opengameart.org/content/pixelsphere-32x32-tileset-grass-trees | cut out and scaled |
+| Short palm, right | `palm-short-right` | cynicmusic | https://opengameart.org/content/pixelsphere-32x32-tileset-grass-trees | cut out and scaled |
+| Tall palm, right | `palm-tall-right` | cynicmusic | https://opengameart.org/content/pixelsphere-32x32-tileset-grass-trees | cut out and scaled |
+| Tall palm, left | `palm-tall-left` | cynicmusic | https://opengameart.org/content/pixelsphere-32x32-tileset-grass-trees | cut out and scaled |
+| Painted saguaro | `desert-saguaro` | Cethiel | https://opengameart.org/content/desert-assets | cut out and scaled |
+| Flowering cactus | `desert-cactus-flowers` | Cethiel | https://opengameart.org/content/desert-assets | cut out and scaled |
+| Painted prickly pear | `desert-prickly-pear` | Cethiel | https://opengameart.org/content/desert-assets | cut out and scaled |
+| Rock pillar | `rock-pillar` | Cethiel | https://opengameart.org/content/desert-assets | cut out and scaled |
+| Layered rock spire | `rock-spire` | Cethiel | https://opengameart.org/content/desert-assets | cut out and scaled |
+| Rock crag | `rock-crag` | Cethiel | https://opengameart.org/content/desert-assets | cut out and scaled |
+| Autumn tree | `autumn-tree` | Kenney | https://kenney.nl/assets/foliage-pack | scaled |
+| Round autumn tree | `autumn-tree-round` | Kenney | https://kenney.nl/assets/foliage-pack | scaled |
+| Autumn cypress | `autumn-cypress` | Kenney | https://kenney.nl/assets/foliage-pack | scaled |
+| Snowy pine | `snowy-pine` | Kenney | https://kenney.nl/assets/foliage-pack | scaled |
+| Frosted pine | `frosted-pine` | Kenney | https://kenney.nl/assets/foliage-pack | scaled |
+| Grey rock | `grey-rock` | Kenney | https://kenney.nl/assets/foliage-pack | scaled |
+| Stone head | `stone-head` | Kenney | https://kenney.nl/assets/nature-kit | scaled |
+| Stone column | `stone-column` | Kenney | https://kenney.nl/assets/nature-kit | scaled |
+| Wooden sign | `wooden-sign` | Kenney | https://kenney.nl/assets/nature-kit | scaled |
+| Log | `log` | Kenney | https://kenney.nl/assets/nature-kit | scaled |
+| Canoe | `canoe` | Kenney | https://kenney.nl/assets/nature-kit | scaled |
+| Red flower | `red-flower` | Kenney | https://kenney.nl/assets/nature-kit | scaled |
+| Pale rock | `rock-pale` | Écrivain | https://opengameart.org/content/rocks | scaled |
+| Brown rock | `rock-brown` | Écrivain | https://opengameart.org/content/rocks | scaled |
+| Dark rock | `rock-dark` | Écrivain | https://opengameart.org/content/rocks | scaled |
+
+The hole templates shown in the same window are original work of the Turf Maker project (MIT, see LICENSE).
+
 ## Development only (not shipped)
 
 - Vite, vite-plugin-singlefile, Vitest, TypeScript, Playwright — MIT / Apache-2.0 (see each package).

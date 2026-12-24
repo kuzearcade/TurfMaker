@@ -34,6 +34,8 @@ export interface CatalogueItem {
   /** optional thumbnail for the palette */
   thumbnail?: () => CanvasImageSource | undefined;
   placeholder?: boolean;
+  /** from a pack that ships with the editor: listed under "Third Party Content" */
+  thirdParty?: boolean;
 }
 
 export interface AssetCatalogue {

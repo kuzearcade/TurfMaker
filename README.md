@@ -17,6 +17,8 @@ needs (tiles, palettes, terrain rules, physics tables, fonts) from it, in your b
 - Custom names (8-character in-game name, 12-character label, tournament titles) and generated artwork
   (hole pictures, strip maps, select-screen card, title banners) written into the ROM.
 - Custom objects and terrain textures from your own PNGs; asset packs (`.ntmassets.xml`).
+- Third Party Content: ready-made skies and objects by other artists (CC0, all credited in
+  [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)), plus our own hole templates on classic golf designs.
 - Share courses as `.ntmcourse.xml` (no game data inside).
 - Export: choose which of the four course slots (USA, Germany, Japan, Australia) each custom course replaces,
   then download a new `turfmast.zip`, the changed files, or IPS/BPS patches.

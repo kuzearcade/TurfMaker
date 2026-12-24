@@ -123,7 +123,7 @@ Status values:
 
 At build time, `packs/*.ntmassets.xml` (and an optional `*.sig.json`) are inlined into the page through `import.meta.glob`. They are installed on first run, marked `bundled`, and enabled.
 
-The folder is empty today. Rules for adding a pack are in `packs/README.md`: original art only, an explicit licence, and the guard must pass.
+The folder holds the two Third Party Content packs (CC0 skies and objects). Their assets have an optional `source` attribute on `<asset>`: the https page the picture came from. Rules for adding a pack are in `packs/README.md`: original or CC0 art, author, licence and source on every asset, and the guard must pass.
 
 ## Loading packs from a URL
 

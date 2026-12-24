@@ -19,6 +19,8 @@ export interface ThemeEntry {
   packName?: string;
   /** custom / pack themes only */
   asset?: UserAsset;
+  /** from a pack that ships with the editor (Third Party Content) */
+  thirdParty?: boolean;
   /** library id of a custom theme */
   id?: string;
 }
@@ -37,7 +39,7 @@ export function listThemes(lib: AssetLibrary | undefined, game: GameThemeInfo[])
     if (!isThemeAsset(r.asset)) continue;
     const b = r.asset.behaviour;
     out.push({ ref: r.ref, name: r.asset.name || r.asset.id, source: r.source, base: b.base, ...(b.music !== undefined ? { music: b.music } : {}),
-      ...(r.packName ? { packName: r.packName } : {}), asset: r.asset, ...(r.source === 'custom' ? { id: r.ref.slice(5) } : {}) });
+      ...(r.packName ? { packName: r.packName } : {}), ...(r.bundled ? { thirdParty: true } : {}), asset: r.asset, ...(r.source === 'custom' ? { id: r.ref.slice(5) } : {}) });
   }
   return out;
 }
@@ -87,7 +89,8 @@ export function draftToAsset(d: ThemeDraft, png: string, id: string): UserAsset 
 export function themeDescription(e: ThemeEntry): string {
   if (e.source === 'game') return COURSE_NAMES[e.base] + ' course scenery (from your ROM)';
   return 'Own sky and horizon on ' + COURSE_NAMES[e.base] + ' scenery' + (e.music !== undefined && e.music !== e.base ? ', ' + COURSE_NAMES[e.music] + ' music' : '')
-    + (e.source === 'pack' ? ' · pack ' + (e.packName ?? '') : '');
+    + (e.source === 'pack' ? ' · pack ' + (e.packName ?? '') : '')
+    + (e.thirdParty && e.asset ? ' · by ' + e.asset.author + ' (' + e.asset.licence + ')' : '');
 }
 
 export function themeFileName(name: string): string {
