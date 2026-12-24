@@ -65,6 +65,12 @@ Red desert and Ice world derive from [Mars background](https://opengameart.org/c
 - MAME's Neo Geo driver and the NeoGeo Development Wiki: hardware references (memory map, sprite and fix
   tile formats).
 
+## Bug reports
+
+Thanks for the heads up:
+
+- **matijaerceg** (Reddit): File and Help menus that stayed open and overlapped.
+
 ## Tools (not shipped)
 
 Vite, vite-plugin-singlefile and TypeScript (build); Vitest and Playwright (tests). MIT / Apache-2.0.

@@ -32,6 +32,8 @@ export interface OpenCourse {
   /** changed since last autosave */
   unsynced: boolean;
   fileName?: string;
+  /** made by newCourse(), not opened from a file or the autosave */
+  blank?: boolean;
   lastEditAt: number;
 }
 
@@ -118,6 +120,8 @@ export class Store {
     c.holes = c.holes.map(h => { const f = this.freshHole(h.number, h.width, h.height); return this.starter ? this.starter(f) : f; });
     const oc = this.open(c);
     oc.unsynced = false; // nothing worth autosaving until the first edit
+    oc.blank = true;
+    this.emit({ kind: 'history' }); // redraws the tab, now that it is known to be blank
     return oc;
   }
 

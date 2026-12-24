@@ -76,7 +76,7 @@ table.files tr.bad td:last-child { color: var(--bad); }
 .menu, .menu-help { position: relative; }
 .menu summary, .menu-help summary { list-style: none; cursor: pointer; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); }
 .menu summary::-webkit-details-marker, .menu-help summary::-webkit-details-marker { display: none; }
-.menu-items { position: absolute; z-index: 20; top: 110%; left: 0; min-width: 280px; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 4px; box-shadow: 0 8px 24px var(--shadow); }
+.menu-items { position: absolute; z-index: 20; top: 110%; left: 0; min-width: 280px; max-height: calc(100vh - 70px); overflow-y: auto; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 4px; box-shadow: 0 8px 24px var(--shadow); }
 .menu-items button { display: flex; justify-content: space-between; width: 100%; border: none; background: none; text-align: left; padding: 6px 10px; }
 .menu-items button:hover:not(:disabled) { background: var(--menu-hover); }
 .menu-items hr { border: none; border-top: 1px solid var(--line); margin: 4px 0; }

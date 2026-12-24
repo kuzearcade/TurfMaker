@@ -20,6 +20,7 @@ import { cellIndex, estimateYardage } from './units';
 import { openArtworkPanel } from './artwork-panel';
 import { openThirdParty } from './third-party';
 import { openThumbnailDialog } from './thumbnail-dialog';
+import { bindMenus } from './menus';
 import { openEmulatorPanel } from '../emu/panel';
 import { mountPreview, previewPortsFromRom, type PreviewHandle, type PreviewPorts } from '../preview';
 import type { RomSet } from '../core/rom/romset';
@@ -108,6 +109,8 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
     schemeToggle(),
     h('button', { type: 'button', onclick: () => settingsDialog() }, 'Course settings'), issuesBtn,
     h('button', { type: 'button', 'data-tut': 'emu', disabled: !opts.rom, title: opts.rom ? 'Play your course in the emulator' : 'Load your turfmast.zip first', onclick: () => openEmu() }, 'Test ▶'), exportBtn);
+
+  bindMenus([menu, helpMenu]);
 
   function menuItem(label: string, keys: string, run: () => void, owner: () => HTMLDetailsElement = () => menu): HTMLElement {
     return h('button', { type: 'button', role: 'menuitem', onclick: () => { owner().open = false; run(); } }, h('span', {}, label), keys ? h('kbd', {}, keys) : null);
@@ -301,7 +304,9 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
       const sel = i === store.active;
       return h('div', { class: 'tab' + (sel ? ' on' : '') },
         h('button', { type: 'button', role: 'tab', 'aria-selected': String(sel), onclick: () => store.activate(i) }, (oc.dirty ? '● ' : '') + oc.course.meta.name),
-        h('button', { type: 'button', class: 'close', 'aria-label': 'Close ' + oc.course.meta.name, onclick: () => closeTab(i) }, '×'));
+        // closing the only course opens a new one, so on an untouched new course the button would do nothing
+        store.courses.length === 1 && oc.blank && !oc.dirty && !oc.undo.length ? null
+          : h('button', { type: 'button', class: 'close', 'aria-label': 'Close ' + oc.course.meta.name, onclick: () => closeTab(i) }, '×'));
     }));
     undoBtn.disabled = !store.canUndo(); redoBtn.disabled = !store.canRedo();
   }

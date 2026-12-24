@@ -46,6 +46,11 @@ export const CREDITS: Credit[] = [
   { name: 'Vitest, Playwright', role: 'Test tools (not shipped)', who: 'Their authors', licence: 'MIT / Apache-2.0' },
 ];
 
+/** People who reported problems that were fixed. */
+export const BUG_REPORTERS: { who: string; what: string }[] = [
+  { who: 'matijaerceg (Reddit)', what: 'File and Help menus that stayed open and overlapped' },
+];
+
 export const LEGAL_PARAGRAPHS: string[] = [
   'Turf Maker is an unofficial fan tool. It is not affiliated with, endorsed by or sponsored by SNK, Nazca or any other holder of rights in Neo Turf Masters. Neo Turf Masters, Big Tournament Golf, Neo Geo and SNK are trademarks of their respective owners; all other trademarks belong to their owners.',
   'Turf Maker contains no game program code, graphics, sound, data or BIOS. To use it you must supply your own legally obtained copy of the MAME turfmast.zip ROM set (and neogeo.zip for the test emulator). Everything runs locally in your browser: your ROM files are never uploaded and the page makes no network requests.',
@@ -97,6 +102,9 @@ function creditsPanel(): HTMLElement {
     h('p', {}, APP_NAME + ' is built on the work of these projects and people. Thank you!'),
     h('ul', { class: 'credits' }, CREDITS.map(c => h('li', {},
       h('strong', {}, c.name), ' — ', c.role.replace(/\.$/, ''), '. ', c.who, '. Licence: ', c.licence, '.', c.url ? [' ', link(c.url, c.url)] : null))),
+    h('h3', {}, 'Bug reports'),
+    h('p', {}, 'Thanks for the heads up:'),
+    h('ul', { class: 'credits' }, BUG_REPORTERS.map(b => h('li', {}, h('strong', {}, b.who), ' — ', b.what, '.'))),
     h('p', { class: 'small' }, 'Full licence texts: LICENSE and THIRD_PARTY_NOTICES.md in the source repository and release folder; MAME\'s are in the emu folder (see Legal).'));
 }
 
