@@ -14,7 +14,9 @@
     "test:e2e": "vite build && node tools/emu/package-emu.mjs --if-available && playwright test",
     "build:emu": "node tools/emu/package-emu.mjs",
     "build:emu:full": "node tools/emu/package-emu.mjs --full",
-    "release": "npm run build && npm test && npm run audit && node tools/release.mjs"
+    "release": "npm run build && npm test && npm run audit && node tools/release.mjs",
+    "build:cf": "npm run build && node tools/emu/package-emu.mjs --full && node tools/cf/build-site.mjs",
+    "deploy:cf": "npm run build:cf && npm run audit && npx wrangler@4 deploy"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

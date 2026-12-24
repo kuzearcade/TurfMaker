@@ -37,6 +37,7 @@ npm run build        # type check + dist/index.html
 npm test             # unit tests, synthetic data only
 npm run audit        # leak audit: fails if any tracked/built file contains ROM data
 npm run build:emu    # optional: package the MAME WebAssembly emulator into dist/emu/ (see docs/emulator.md)
+npm run build:cf     # optional: one-file page with the emulator, ready for Cloudflare Workers (see docs/hosting.md)
 ```
 
 Developers: see [docs/developer-guide.md](docs/developer-guide.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

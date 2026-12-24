@@ -1,0 +1,9 @@
+// Cloudflare Worker that serves Turf Maker as static assets (no Worker script).
+// The assets folder is produced by "npm run build:cf" (see docs/hosting.md); it is gitignored.
+{
+  "name": "turfmaker",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist/site"
+  }
+}

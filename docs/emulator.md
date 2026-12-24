@@ -23,7 +23,8 @@ missing.
 |---|---|---|---|
 | Editor (default) | `npm run build` | `dist/index.html` | Single file. Without `emu/`, the panel shows the fallback text. |
 | Emulator files | `npm run build:emu` | `dist/emu/player.html`, `ntmneo.js` (0.3 MiB), `ntmneo.wasm` (28.4 MiB, about 5 MiB gzipped) | Upload `dist/emu/` next to `index.html`. Must be served over http(s). |
-| All-in-one | `npm run build:emu:full` | `dist/index-full.html` (about 7.6 MiB) | Editor plus emulator in one file, with the wasm gzipped and embedded. Also works offline from `file://`. |
+| All-in-one | `npm run build:emu:full` | `dist/index-full.html` (about 7.9 MiB) | Editor plus emulator in one file, with the wasm gzipped and embedded. Also works offline from `file://`. |
+| Cloudflare site | `npm run build:cf` | `dist/site/` | The all-in-one page as `index.html` plus licence files, for `wrangler deploy`. See [hosting.md](hosting.md). |
 
 `build:emu` takes the engine from `$NTM_MAME_WASM_DIR` or from `local/emu/build/mame`. If neither
 has it, it stops with a hint (`--build` runs the build script). `npm run test:e2e` calls it with

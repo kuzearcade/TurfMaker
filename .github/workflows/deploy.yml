@@ -1,0 +1,83 @@
+name: Deploy to Cloudflare
+
+# Builds the one-file page (editor + MAME WebAssembly test emulator) and deploys it as a Cloudflare Worker
+# with static assets (wrangler.jsonc). Setup and secrets: docs/hosting.md.
+# The emulator engine is built here from the unmodified MAME source (tools/emu/build-mame-wasm.sh) and cached;
+# it is never committed. This workflow never downloads ROMs or BIOS files.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      rebuild_engine:
+        description: Ignore the cached MAME engine and build it again
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # A cold engine build takes far longer on hosted runners than on a desktop; cached runs take a few minutes.
+    timeout-minutes: 150
+    env:
+      NTM_ROM: /nonexistent/turfmast.zip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Unit tests (synthetic fixtures only, no ROM)
+        run: npm test
+
+      # Only the engine and the MAME licence texts are cached, not the 1.6 GB build tree.
+      # The key changes whenever the build script (MAME tag, Emscripten version, flags) changes.
+      - name: Restore MAME engine
+        id: engine
+        if: ${{ !inputs.rebuild_engine }}
+        uses: actions/cache/restore@v4
+        with:
+          # each save gets a unique key (see below); restore picks the newest one for this build script
+          key: mame-wasm-${{ hashFiles('tools/emu/build-mame-wasm.sh') }}-
+          restore-keys: mame-wasm-${{ hashFiles('tools/emu/build-mame-wasm.sh') }}-
+          path: |
+            local/emu/build/mame/ntmneo.js
+            local/emu/build/mame/ntmneo.wasm
+            local/emu/build/mame/COPYING
+            local/emu/build/mame/docs/legal
+      - name: Build MAME engine (Neo Geo driver only, from mame0285 source)
+        if: steps.engine.outputs.cache-matched-key == ''
+        run: bash tools/emu/build-mame-wasm.sh local/emu/build
+      - name: Save MAME engine
+        if: steps.engine.outputs.cache-matched-key == ''
+        uses: actions/cache/save@v4
+        with:
+          key: mame-wasm-${{ hashFiles('tools/emu/build-mame-wasm.sh') }}-${{ github.run_id }}
+          path: |
+            local/emu/build/mame/ntmneo.js
+            local/emu/build/mame/ntmneo.wasm
+            local/emu/build/mame/COPYING
+            local/emu/build/mame/docs/legal
+
+      - name: Build the site (dist/site)
+        run: npm run build:cf
+      - name: Leak audit (no ROM available in CI; checks extensions and binaries)
+        run: npm run audit
+      - name: Deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4'
+          command: deploy
