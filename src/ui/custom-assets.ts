@@ -9,6 +9,7 @@ import type { UserAsset } from '../core/model/asset';
 import { assetToXml, assetFromXml } from '../core/xml/asset-xml';
 import { assetHash } from '../core/library/hash';
 import type { AssetLibrary } from '../core/library';
+import { decodePng, base64ToBytes } from '../core/artgen/png';
 import {
   isCustomTerrainWord, decodeCustomTerrainWord, holeTextureRefs, textureSlot, texturesUsed,
   textureGeometry, customTerrainWord, variantAt, CUSTOM_TERRAIN_KEY, MAX_TEXTURES, type TextureGeometry, type TexturePaintTarget,
@@ -78,9 +79,11 @@ export function sameEmbeds(a: EmbeddedAsset[], b: EmbeddedAsset[]): boolean {
  * On open: add the course's embedded object / terrain assets to the library (same id and hash:
  * kept; same id with other content: imported under a new id) and rewrite the course's refs
  * to the library ids. Pack refs whose pack is not installed become user assets. Artwork
- * overrides stay embedded (the artwork panel reads them from the course). Mutates the course.
+ * overrides stay embedded (the artwork panel reads them from the course), but pictures that are
+ * unreadable or reproduce game graphics are removed ('refused' lists why). Mutates the course.
  */
-export async function importEmbeddedAssets(c: Course, lib: AssetLibrary): Promise<{ added: number; remapped: Record<string, string> }> {
+export async function importEmbeddedAssets(c: Course, lib: AssetLibrary): Promise<{ added: number; remapped: Record<string, string>; refused: string[] }> {
+  const refused = refuseBadArtwork(c, lib);
   const remapped: Record<string, string> = {};
   const artworkRefs = new Set(Object.values(c.artwork.overrides));
   const toImport: { ref: string; asset: UserAsset }[] = [];
@@ -91,7 +94,7 @@ export async function importEmbeddedAssets(c: Course, lib: AssetLibrary): Promis
     const id = ref.startsWith('user:') ? ref.slice(5) : lib.freeId(a.id || 'asset');
     toImport.push({ ref, asset: { ...a, id } });
   }
-  if (!toImport.length) return { added: 0, remapped };
+  if (!toImport.length) return { added: 0, remapped, refused };
   const res = await lib.importAssets(toImport.map(t => t.asset));
   for (const t of toImport) {
     const finalId = res.renamed[t.asset.id] ?? t.asset.id;
@@ -99,7 +102,24 @@ export async function importEmbeddedAssets(c: Course, lib: AssetLibrary): Promis
     if (nref !== t.ref) remapped[t.ref] = nref;
   }
   if (Object.keys(remapped).length) remapCourseRefs(c, remapped);
-  return { added: res.added.length, remapped };
+  return { added: res.added.length, remapped, refused };
+}
+
+/** Drop artwork replacements that cannot be decoded or that contain game graphics; returns one message each. */
+function refuseBadArtwork(c: Course, lib: AssetLibrary): string[] {
+  const out: string[] = [];
+  const embeds = new Map(c.embeddedAssets.map(e => [embeddedRef(e.id), e] as const));
+  for (const [key, ref] of Object.entries(c.artwork.overrides)) {
+    const e = embeds.get(ref); if (!e) continue; // missing pictures are reported by the export
+    let bad: string | undefined;
+    try { const f = assetFromXml(e.xml).frames[0]; bad = f ? lib.checkPicture(decodePng(base64ToBytes(f.png))) : 'no picture'; }
+    catch (err) { bad = 'unreadable (' + (err as Error).message + ')'; }
+    if (!bad) continue;
+    delete c.artwork.overrides[key];
+    if (!Object.values(c.artwork.overrides).includes(ref)) c.embeddedAssets = c.embeddedAssets.filter(x => x !== e);
+    out.push(key + ': ' + bad);
+  }
+  return out;
 }
 
 export function remapCourseRefs(c: Course, map: Record<string, string>): void {

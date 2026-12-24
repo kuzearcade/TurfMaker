@@ -97,9 +97,35 @@ Pictures whose palette is fixed in code (hole pictures, strips, the HUD label, p
 centre-panel map and label, card name) are quantised onto that palette. Where the palette id
 comes from a per-course table (logo emblem, card photo) the best-fitting palette of the whole
 palette bank is chosen and written into the table (logo palette pair, every centre-panel record
-of the slot, every card record of the slot). No palette data is written.
+of the slot, every card record of the slot). No palette data is written for generated pictures; a
+course thumbnail gets a palette of its own (next section).
 
 Quantisation uses a weighted RGB distance over colours 1-15 and optional 4x4 ordered dithering.
+
+## Course thumbnail (user picture on the select-screen card)
+
+`src/core/identity/thumbnail.ts`, dialog in `src/ui/thumbnail-dialog.ts`. The thumbnail is the
+override of picture key `card/photo`, an `artwork` asset embedded in the course file like every
+other replaced picture, so undo, autosave and the course XML need nothing new.
+
+- **Size.** The card photo is 5x4 tiles, but only the left 72 and top 56 pixels are visible picture on
+  all four original cards; the rest is empty. Anything drawn there covers the card's frame, so both
+  thumbnails and the generated card photo are 72x56.
+- **Framing.** The dialog stores the picture already framed (crop with zoom and position, or fit with
+  bars; area-averaged; opaque). Other sizes, for example from older course files, are centre-cropped
+  at export.
+- **Colours.** Median cut to 15 colours, with the asset's own dither setting (none, ordered, error
+  diffusion). The card record holds a palette bank number which the game multiplies by 64 from
+  0xAD730, so a 64-byte palette in free program space at a matching address works like a bank palette.
+  An identical bank palette is reused; without reachable space the closest bank palette is used and
+  the export warns.
+- **Where it shows.** The export repoints the slot's card record in all three country tables (Japan,
+  USA, Europe). Highlighted and unselected cards use the same picture; only the frame around it changes.
+- **Checks.** The game-graphics guard runs on the chosen picture, on the framed result, and on
+  replacement pictures in course files that are opened (bad ones are left out with a message).
+
+Checked in MAME (headless, muted): a test picture in each of the four slots (US BIOS), plus Germany
+with the Japan BIOS and Japan with the Europe BIOS, with the cursor on and off the card.
 
 ## Generated pictures
 

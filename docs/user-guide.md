@@ -117,6 +117,12 @@ palettes and a small patch; the export dialog shows the space used). Format note
 - **Course artwork panel:** previews every generated picture (hole pictures, strip maps, HUD labels,
   par rows, title banners, logo, select-screen card and panel). Choose the featured hole, camera angle
   and dithering, or replace any picture with your own PNG.
+- **Course thumbnail** (File menu, Course settings, or the artwork panel): your own picture on the
+  course's card of the game's course select screen. Choose or drop a PNG, JPEG, WebP, GIF or BMP, then
+  crop it (zoom and position) or fit the whole picture, and pick the dithering. The preview shows the
+  card at the game's size and colours (72x56 pixels, 15 colours) with the course name on top. The
+  framed picture is saved inside the course file, never uploaded; **Remove** goes back to the picture
+  made from the featured hole. Pictures that contain game graphics are refused.
 
 ## 8. Custom objects, textures and asset packs
 

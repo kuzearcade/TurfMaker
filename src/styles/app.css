@@ -186,6 +186,12 @@ textarea.mono { font-size: 12px; }
 
 /* course artwork panel */
 .dlg.artwork { width: min(1100px, 96vw); }
+.dlg.thumbnail { width: min(620px, 96vw); }
+.thumb-drop { border: 2px dashed var(--line); border-radius: 6px; padding: 10px; text-align: center; }
+.thumb-drop.over { border-color: var(--fg); }
+.thumb-canvas { image-rendering: pixelated; max-width: 100%; height: auto !important; background: #000; }
+.thumb-controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.thumb-controls label { display: flex; gap: 6px; align-items: center; }
 .art-controls label { display: inline-flex; gap: 4px; align-items: center; }
 .art-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; max-height: 62vh; overflow: auto; }
 .art-item { margin: 0; padding: 6px; background: var(--art-bg); border-radius: 6px; display: flex; flex-direction: column; gap: 4px; }

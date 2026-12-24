@@ -21,10 +21,11 @@ export function decodePng(bytes: Uint8Array): RgbaImage {
   if (w <= 0 || h <= 0 || w > 4096 || h > 4096) throw new Error('bad PNG size');
   const total = idat.reduce((s, d) => s + d.length, 0); const z = new Uint8Array(total);
   let p = 0; for (const d of idat) { z.set(d, p); p += d.length; }
-  const raw = unzlibSync(z);
   const chans = ctype === 0 ? 1 : ctype === 2 ? 3 : ctype === 3 ? 1 : ctype === 4 ? 2 : 4;
   if (depth !== 8 && !(ctype === 3 && (depth === 1 || depth === 2 || depth === 4))) throw new Error('unsupported PNG bit depth ' + depth);
   const bpp = Math.max(1, (chans * depth) >> 3), stride = Math.ceil((w * chans * depth) / 8);
+  // inflate into exactly the bytes the size in the header needs: a hostile file cannot expand further
+  const raw = unzlibSync(z, { out: new Uint8Array(h * (stride + 1)) });
   const cur = new Uint8Array(stride), prev = new Uint8Array(stride);
   const img = createImage(w, h);
   let r = 0;

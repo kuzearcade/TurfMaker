@@ -12,6 +12,7 @@ import { ASSET_FORMAT_VERSION } from '../model/asset';
 import { packFromXml, packToXml, AssetXmlError } from '../xml/asset-xml';
 import { decodePng, base64ToBytes } from '../artgen/png';
 import { objectBehaviour } from '../customassets/objects';
+import type { RgbaImage } from '../gfx/image';
 import type { KV } from './kv';
 import { assetHash, sha256HexOf } from './hash';
 import { checkImageAgainstRom, type RomTileIndex } from './guard';
@@ -92,17 +93,22 @@ export class AssetLibrary {
 
   // ------------------------------------------------------------ guard
 
+  /** Message when the picture reproduces game graphics, undefined when it is fine (or no ROM is loaded). */
+  checkPicture(img: RgbaImage): string | undefined {
+    const index = this.opts.guard?.();
+    const r = index ? checkImageAgainstRom(img, index) : undefined;
+    return r && !r.ok ? r.message : undefined;
+  }
+
   /** Throws LibraryError when any frame is unreadable, too big or (unless 'trusted') reproduces game graphics. */
   checkAsset(a: UserAsset, trusted = false): void {
-    const index = trusted ? undefined : this.opts.guard?.();
     for (const [i, f] of a.frames.entries()) {
       let img;
       try { img = (this.opts.decode ?? ((b: string) => decodePng(base64ToBytes(b))))(f.png); }
       catch (e) { throw new LibraryError('Frame ' + (i + 1) + ' of "' + (a.name || a.id) + '" is not a readable PNG: ' + (e as Error).message); }
       if (img.width > 1024 || img.height > 1024) throw new LibraryError('"' + (a.name || a.id) + '" is larger than 1024x1024 pixels.');
-      if (!index) continue;
-      const r = checkImageAgainstRom(img, index);
-      if (!r.ok) throw new LibraryError('"' + (a.name || a.id) + '": ' + r.message);
+      const bad = trusted ? undefined : this.checkPicture(img);
+      if (bad) throw new LibraryError('"' + (a.name || a.id) + '": ' + bad);
     }
   }
 

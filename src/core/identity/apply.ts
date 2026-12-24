@@ -35,6 +35,7 @@ import {
   SCENERY_MAPS, SCENERY_PALETTES, PANEL_LABEL_X, PANEL_LABEL_Y, PANEL_MAP_X, PANEL_MAP_Y, type IdentityFrameSlot,
 } from './tables';
 import { writeBestScoreName, writeMemcardName, writeYardage, readYardage, formatYardage } from './names';
+import { THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT, frameThumbnail, prepareThumbnail, storeThumbnailPalette } from './thumbnail';
 import { buildTileRefIndex, exclusiveTiles, spareBlankTiles, knownBlankTile } from './tiles';
 
 export type PictureKey = string; // 'holePicture/1'..'/18', 'strip/N', 'hudLabel/N', 'parRow/front|back', 'banner/stroke|match', 'logo/emblem|text', 'panel/map|label', 'card/photo|name'
@@ -278,9 +279,20 @@ export function applyIdentity(rom: RomSet, slot: number, opts: IdentityOptions, 
   });
   gens.set('card/photo', () => {
     const b = bounds(origFrame('card/photo'));
-    const w = Math.min(80, b.right - b.left), hh = Math.min(64, b.bottom - b.top);
+    const o = ov('card/photo');
+    if (o) {
+      // the user's course thumbnail: framed to the card, with 15 colours of its own when a palette fits in free space
+      const src = frameThumbnail(overrideImage(o));
+      const t = prepareThumbnail(src, 'data' in o ? dither : o.dither);
+      const own = storeThumbnailPalette(p1, t.palette, alloc, 'slot ' + slot + ' thumbnail palette');
+      if (own !== undefined) return { img: t.img, ox: -b.left, oy: -b.top, palette: own, source: 'override' };
+      warnings.push('card/photo: no room for the thumbnail\'s own colours; the closest palette of the game is used');
+      const pi = bestBankPalette(p1, src).index;
+      return { img: quantize(src, pal(pi), dither), ox: -b.left, oy: -b.top, palette: pi, source: 'override' };
+    }
+    const w = THUMBNAIL_WIDTH, hh = THUMBNAIL_HEIGHT;
     const img = cardPhoto(ccs[featured - 1]!, holes[featured - 1]!, w, hh, opts.cameraAngle ?? 0);
-    return fromRgba('card/photo', img, ov('card/photo') ? 'best' : pickPalette(p1, img, 'photo'), { ox: -b.left, oy: -b.top });
+    return fromRgba('card/photo', img, pickPalette(p1, img, 'photo'), { ox: -b.left, oy: -b.top });
   });
   gens.set('card/name', () => {
     const key = 'card/name';

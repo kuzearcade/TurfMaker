@@ -8,10 +8,12 @@ import type { Store } from './store';
 import type { RomSet } from '../core/rom/romset';
 import { MetaPatch } from './commands';
 import { previewArtwork, pictureLabel, type ArtworkPreview } from './artwork-preview';
-import { assetToXml } from '../core/xml/asset-xml';
-import type { UserAsset } from '../core/model/asset';
+import { decodePng } from '../core/artgen/png';
+import type { AssetLibrary } from '../core/library';
+import { THUMBNAIL_KEY } from '../core/identity/thumbnail';
 import type { Course } from '../core/model/course';
-import { sha256Hex } from '../core/rom/validate';
+import { overrideCommand, resetCommand } from './artwork-override';
+import { openThumbnailDialog, pictureCheck } from './thumbnail-dialog';
 import { pickFile } from './files';
 
 const SLOTS = ['USA', 'Germany', 'Japan', 'Australia'];
@@ -29,8 +31,9 @@ function b64(bytes: Uint8Array): string {
   return btoa(s);
 }
 
-export async function openArtworkPanel(o: { store: Store; rom: RomSet }): Promise<void> {
+export async function openArtworkPanel(o: { store: Store; rom: RomSet; library?: AssetLibrary }): Promise<void> {
   const { store, rom } = o;
+  const check = pictureCheck(rom, o.library);
   const c0 = store.course; if (!c0) return;
   const c: Course = c0;
   let slot: number = c.meta.preferredSlot ?? 0;
@@ -56,25 +59,19 @@ export async function openArtworkPanel(o: { store: Store; rom: RomSet }): Promis
     const bytes = new Uint8Array(await f.arrayBuffer());
     if (!PNG_SIG.every((v, i) => bytes[i] === v)) { announce('That file is not a PNG image.'); return; }
     if (bytes.length > 4 * 1024 * 1024) { announce('The image is too large (max 4 MiB).'); return; }
-    const hash = await sha256Hex(bytes);
-    const id = 'art-' + key.replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '-' + hash.slice(0, 8);
-    const asset: UserAsset = { id, name: pictureLabel(key), author: c.meta.author, licence: c.meta.licence, kind: 'artwork',
-      behaviour: { kind: 'picture' }, anchor: { x: 0, y: 0 }, dither: (c.artwork.dither ?? 'ordered') === 'none' ? 'none' : 'ordered', frames: [{ png: b64(bytes), durationFrames: 1 }] };
-    const xml = assetToXml(asset);
-    const sha = await sha256Hex(new TextEncoder().encode(xml));
-    const old = c.artwork.overrides[key];
-    const embedded = c.embeddedAssets.filter(e => e.id !== id && !(old && 'user:' + e.id === old && !Object.entries(c.artwork.overrides).some(([k, v]) => k !== key && v === old)));
-    embedded.push({ id, sha256: sha, xml });
-    store.exec(new MetaPatch('Replace picture', c, { artwork: { overrides: { ...c.artwork.overrides, [key]: 'user:' + id } }, embeddedAssets: embedded }));
+    let bad: string | undefined;
+    try { bad = check(decodePng(bytes)); } catch (e) { bad = 'The image could not be read: ' + (e as Error).message; }
+    if (bad) { announce(bad); status.textContent = bad; return; }
+    store.exec(await overrideCommand(c, key, b64(bytes), pictureLabel(key), (c.artwork.dither ?? 'ordered') === 'none' ? 'none' : 'ordered'));
     void regen();
   }
   function resetPicture(key: string): void {
-    const old = c!.artwork.overrides[key]; if (!old) return;
-    const overrides = { ...c!.artwork.overrides }; delete overrides[key];
-    const stillUsed = Object.values(overrides).includes(old);
-    const embedded = stillUsed ? c!.embeddedAssets : c!.embeddedAssets.filter(e => 'user:' + e.id !== old);
-    store.exec(new MetaPatch('Reset picture', c!, { artwork: { overrides }, embeddedAssets: embedded }));
+    const cmd = resetCommand(c, key); if (!cmd) return;
+    store.exec(cmd);
     void regen();
+  }
+  async function chooseThumbnail(): Promise<void> {
+    if (await openThumbnailDialog({ store, rom, slot, ...(o.library ? { library: o.library } : {}) })) void regen();
   }
 
   function render(p: ArtworkPreview): void {
@@ -87,7 +84,7 @@ export async function openArtworkPanel(o: { store: Store; rom: RomSet }): Promis
       return h('figure', { class: 'art-item', dataset: { key: pic.key } }, toCanvas(pic.image, scale),
         h('figcaption', {}, h('span', {}, pictureLabel(pic.key)), h('small', { class: 'muted' }, ' ' + pic.image.width + '×' + pic.image.height + ' · ' + pic.info.tiles + ' tiles' + (over ? ' · your image' : ''))),
         h('div', { class: 'row' },
-          h('button', { type: 'button', class: 'small', onclick: () => void replacePicture(pic.key) }, 'Replace with image…'),
+          h('button', { type: 'button', class: 'small', onclick: () => void (pic.key === THUMBNAIL_KEY ? chooseThumbnail() : replacePicture(pic.key)) }, pic.key === THUMBNAIL_KEY ? 'Choose thumbnail…' : 'Replace with image…'),
           over ? h('button', { type: 'button', class: 'small', onclick: () => resetPicture(pic.key) }, 'Reset') : null));
     }));
   }
@@ -108,7 +105,8 @@ export async function openArtworkPanel(o: { store: Store; rom: RomSet }): Promis
     h('div', { class: 'row wrap art-controls' },
       h('label', {}, 'Preview for slot ', slotSel), h('label', {}, 'Featured hole ', featured),
       h('label', {}, 'Card camera ', camOut, cam), h('label', {}, 'Colours ', dither),
-      h('button', { type: 'button', class: 'small', onclick: () => void regen() }, 'Regenerate')),
+      h('button', { type: 'button', class: 'small', onclick: () => void regen() }, 'Regenerate'),
+      h('button', { type: 'button', class: 'primary', 'data-testid': 'art-thumbnail', onclick: () => void chooseThumbnail() }, 'Course thumbnail…')),
     status, problems, grid,
     h('div', { class: 'dlg-buttons' }, h('button', { type: 'button', class: 'primary', onclick: close }, 'Done')));
   d.addEventListener('cancel', () => d.remove());

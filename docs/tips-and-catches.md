@@ -128,6 +128,10 @@ Contents:
   yards of how the originals were measured). Override it per hole if you prefer your own figure.
 - **Tip:** the Course artwork panel previews every generated picture; replace any of them with your own
   PNG.
+- **Tip: thumbnail.** Simple pictures with strong shapes read best on the select-screen card: it is only
+  72x56 pixels and the course name covers the lower edge.
+- **Catch: only the framed part of a thumbnail is saved.** *What to do:* to frame the original picture
+  again after saving, choose the file again.
 - **Catch: memory-card best scores.** Scores already saved on a memory card are stored by slot, so they
   will show under your new course name.
 

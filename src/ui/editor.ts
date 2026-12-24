@@ -19,6 +19,7 @@ import { fillRect, mirrorClipboard } from './tools-core';
 import { cellIndex, estimateYardage } from './units';
 import { openArtworkPanel } from './artwork-panel';
 import { openThirdParty } from './third-party';
+import { openThumbnailDialog } from './thumbnail-dialog';
 import { openEmulatorPanel } from '../emu/panel';
 import { mountPreview, previewPortsFromRom, type PreviewHandle, type PreviewPorts } from '../preview';
 import type { RomSet } from '../core/rom/romset';
@@ -83,6 +84,7 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
       menuItem('Randomize hole…', '', () => randomizeDialog()),
       menuItem('Course settings…', '', () => settingsDialog()),
       menuItem('Course artwork…', '', () => openArtwork()),
+      menuItem('Course thumbnail…', '', () => openThumbnail()),
       menuItem('Test in emulator…', '', () => openEmu()),
       h('hr'),
       menuItem('Keyboard shortcuts', '?', () => helpDialog()),
@@ -465,6 +467,7 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
       try {
         const r = await importEmbeddedAssets(c, opts.library);
         if (r.added) note = ' ' + r.added + ' custom asset(s) from the file were added to your library' + (Object.keys(r.remapped).length ? ' (some renamed because you already had different assets with the same name)' : '') + '.';
+        if (r.refused.length) note += ' Replacement pictures left out: ' + r.refused.join('; ') + '.';
       } catch (e) { note = ' Its custom assets could not be added to your library: ' + (e as Error).message; }
     }
     store.open(c, fileName); announce('Opened ' + c.meta.name + '.' + note);
@@ -549,7 +552,11 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
 
   function openArtwork(): void {
     if (!opts.rom) { messageDialog('Course artwork', 'Load your turfmast.zip to preview the generated artwork.'); return; }
-    void openArtworkPanel({ store, rom: opts.rom });
+    void openArtworkPanel({ store, rom: opts.rom, ...(opts.library ? { library: opts.library } : {}) });
+  }
+  function openThumbnail(): void {
+    if (!opts.rom) { messageDialog('Course thumbnail', 'Load your turfmast.zip to choose a thumbnail.'); return; }
+    void openThumbnailDialog({ store, rom: opts.rom, ...(opts.library ? { library: opts.library } : {}) });
   }
 
   function openEmu(): void {
@@ -634,7 +641,9 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
       h('fieldset', {}, h('legend', {}, 'Themes from the original courses'),
         h('p', { class: 'small muted' }, 'The scenery (backdrop, sky, horizon) is chosen per hole in the hole inspector. These choices apply to the whole course.'),
         field('Music', music), themeSel('voice', 'Course voice line'), themeSel('clubhouse', 'Clubhouse and ranking scenery'), themeSel('scorecard', 'Scorecard background')),
-      h('button', { type: 'button', onclick: () => openArtwork() }, 'Course artwork…'),
+      h('div', { class: 'row' },
+        h('button', { type: 'button', 'data-testid': 'settings-thumbnail', onclick: () => openThumbnail() }, 'Course thumbnail…'),
+        h('button', { type: 'button', onclick: () => openArtwork() }, 'Course artwork…')),
       text('author', 'Author'), text('licence', 'Licence for sharing'), field('Description', desc),
     ], [['Done', () => { renderTabs(); }, 'primary']]);
   }

@@ -7,8 +7,8 @@
 import type { Course } from '../core/model/course';
 import { RomSet } from '../core/rom/romset';
 import { buildExport as pipelineBuild } from '../core/pipeline';
-import type { IdentityReport, PictureReport } from '../core/identity';
-import { parseFrame, renderFrame, SpriteTiles, bankPaletteRgb, type RgbaImage } from '../core/gfx';
+import { storedPaletteRgb, type IdentityReport, type PictureReport } from '../core/identity';
+import { parseFrame, renderFrame, SpriteTiles, type RgbaImage } from '../core/gfx';
 import { usedAssets, missingAssetIssues } from './export-build';
 import { rememberIdentityReport } from './export-integration';
 
@@ -46,7 +46,7 @@ export async function previewArtwork(rom: RomSet, course: Course, slot: number):
   const p1 = s.p1(); const tiles = new SpriteTiles(s.c1, s.c2);
   const pictures: PicturePreview[] = [];
   for (const pr of r.pictures) {
-    try { pictures.push({ key: pr.key, image: renderFrame(parseFrame(p1, pr.frame), tiles, bankPaletteRgb(p1, pr.palette)).image, info: pr }); }
+    try { pictures.push({ key: pr.key, image: renderFrame(parseFrame(p1, pr.frame), tiles, storedPaletteRgb(p1, pr.palette)).image, info: pr }); }
     catch (e) { problems.push(pr.key + ': could not render (' + (e as Error).message + ')'); }
   }
   s.reset();

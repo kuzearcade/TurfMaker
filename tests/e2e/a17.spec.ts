@@ -144,8 +144,10 @@ test('course artwork panel: previews, controls, replace and reset', async ({ pag
   writeFileSync(SHOTS + '/replacement.png', tinyPng(64, 48, [200, 40, 90]));
   const fig = d.locator('figure.art-item[data-key="card/photo"]');
   const chooser = page.waitForEvent('filechooser');
-  await fig.getByRole('button', { name: 'Replace with image…' }).click();
+  await fig.getByRole('button', { name: 'Choose thumbnail…' }).click();
+  await page.getByTestId('thumb-choose').click();
   await (await chooser).setFiles(SHOTS + '/replacement.png');
+  await page.getByTestId('thumb-save').click();
   await expect(d.locator('figure.art-item[data-key="card/photo"]')).toContainText('your image', { timeout: 120_000 });
   const art = await page.evaluate("(() => { const c = window.__ntm.course; return { o: c.artwork.overrides['card/photo'], n: c.embeddedAssets.length, f: c.artwork.featuredHole, d: c.artwork.dither }; })()") as { o: string; n: number; f: number; d: string };
   expect(art.o).toMatch(/^user:art-card-photo-/); expect(art.n).toBe(1); expect(art.f).toBe(5); expect(art.d).toBe('none');
