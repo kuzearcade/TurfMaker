@@ -8,7 +8,8 @@ Turf Maker (source and issues: https://github.com/kuzearcade/turfmaker). Credits
 - **fast-xml-parser** (course/asset XML parsing) — MIT License, Copyright (c) 2017 Amit Kumar Gupta. https://github.com/NaturalIntelligence/fast-xml-parser
 
 The full licence texts are in node_modules/<package>/LICENSE and must accompany any redistribution of the
-built page (the release script copies them into the release folder).
+built page (the release script copies them into the release folder). The one-file build `index-full.html`
+also embeds them, together with Turf Maker's own LICENSE, and shows them under Help → Legal.
 
 ## Development only (not shipped)
 

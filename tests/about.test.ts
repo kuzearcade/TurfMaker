@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { APP_NAME, APP_VERSION, CREDITS, LEGAL_PARAGRAPHS, SOURCE_URL, ISSUES_URL, MAME_SOURCE_URL, embeddedEmulatorLicence } from '../src/ui/about';
+import { APP_NAME, APP_VERSION, CREDITS, LEGAL_PARAGRAPHS, SOURCE_URL, ISSUES_URL, MAME_SOURCE_URL, embeddedEmulatorLicence, embeddedLibraryLicences } from '../src/ui/about';
 import { GPL_NOTICE } from '../src/emu/panel';
 import pkg from '../package.json';
 
@@ -44,6 +44,9 @@ describe('about / credits / legal content', () => {
     const doc = { getElementById: (id: string) => id === 'ntm-emu-licence' ? { textContent: b64 } : null } as unknown as Document;
     expect(embeddedEmulatorLicence(doc)).toBe(text);
     expect(embeddedEmulatorLicence({ getElementById: () => null } as unknown as Document)).toBeUndefined();
+    const libDoc = { getElementById: (id: string) => id === 'ntm-licences' ? { textContent: b64 } : null } as unknown as Document;
+    expect(embeddedLibraryLicences(libDoc)).toBe(text);
+    expect(embeddedEmulatorLicence(libDoc)).toBeUndefined();
   });
 });
 
@@ -80,6 +83,11 @@ describe('package-emu ships the MAME licence files (synthetic engine and source 
       expect(m).toBeTruthy();
       const text = Buffer.from(m![1]!.replace(/\s+/g, ''), 'base64').toString('utf8');
       expect(text).toMatch(/synthetic GPL text/); expect(text).toMatch(/synthetic COPYING text/); expect(text).toMatch(/Corresponding source/);
+      const lm = full.match(/<script type="application\/octet-stream" id="ntm-licences">([^<]*)<\/script>/);
+      expect(lm).toBeTruthy();
+      const libs = Buffer.from(lm![1]!.replace(/\s+/g, ''), 'base64').toString('utf8');
+      for (const n of ['Turf Maker', 'fflate', 'fast-xml-parser']) expect(libs).toContain('==== ' + n + ' ====');
+      expect(libs.match(/Permission is hereby granted/g)?.length).toBe(3);
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
   it('refuses to package the engine without the licence texts', () => {

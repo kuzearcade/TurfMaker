@@ -37,7 +37,8 @@ licence covers only the project's own work; it grants nothing in Neo Turf Master
 ## Bundled libraries
 
 The page bundles fflate and fast-xml-parser (both MIT). Their licence texts ship in the release folder
-(`licences/`); see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) and [credits.md](credits.md).
+(`licences/`). The one-file build (`index-full.html`) also embeds them, with Turf Maker's own LICENSE, so
+it can be uploaded on its own; the app shows them under Help → Legal. See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) and [credits.md](credits.md).
 
 ## The test emulator (MAME, GPL)
 

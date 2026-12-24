@@ -50,7 +50,17 @@ function link(href: string, text: string): HTMLAnchorElement {
 
 /** The MAME licence text embedded in index-full.html by tools/emu/package-emu.mjs --full, if present. */
 export function embeddedEmulatorLicence(doc: Document = document): string | undefined {
-  const el = doc.getElementById('ntm-emu-licence');
+  return embeddedText('ntm-emu-licence', doc);
+}
+
+/** The MIT licence texts (Turf Maker, fflate, fast-xml-parser) embedded in index-full.html, if present. */
+export function embeddedLibraryLicences(doc: Document = document): string | undefined {
+  return embeddedText('ntm-licences', doc);
+}
+
+/** Decodes a base64 UTF-8 text block (a script element of type application/octet-stream) by id. */
+function embeddedText(id: string, doc: Document): string | undefined {
+  const el = doc.getElementById(id);
   if (!el?.textContent) return undefined;
   try {
     const bin = atob(el.textContent.replace(/\s+/g, ''));
@@ -78,16 +88,23 @@ function creditsPanel(): HTMLElement {
     h('p', { class: 'small' }, 'Full licence texts: LICENSE and THIRD_PARTY_NOTICES.md in the source repository and release folder; MAME\'s are in the emu folder (see Legal).'));
 }
 
+function licenceText(summary: string, text: string): HTMLElement {
+  return h('details', {}, h('summary', {}, summary),
+    h('pre', { class: 'licence-text', style: { whiteSpace: 'pre-wrap', maxHeight: '40vh', overflow: 'auto', fontSize: '12px' } }, text));
+}
+
 function legalPanel(doc: Document): HTMLElement {
+  const libs = embeddedLibraryLicences(doc);
   const embedded = embeddedEmulatorLicence(doc);
   const emu = embedded
-    ? h('details', {}, h('summary', {}, 'MAME licence and source offer (included in this file)'),
-        h('pre', { class: 'licence-text', style: { whiteSpace: 'pre-wrap', maxHeight: '40vh', overflow: 'auto', fontSize: '12px' } }, embedded))
+    ? licenceText('MAME licence and source offer (included in this file)', embedded)
     : h('ul', {},
         h('li', {}, 'MAME source (' + MAME_TAG + '): ', link(MAME_SOURCE_URL, MAME_SOURCE_URL)),
         h('li', {}, 'Build script: tools/emu/build-mame-wasm.sh in ', link(SOURCE_URL, SOURCE_URL)),
         h('li', {}, 'With the emulator files installed: ', link('emu/SOURCE-OFFER.txt', 'source offer'), ', ', link('emu/COPYING.txt', 'MAME COPYING'), ', ', link('emu/legal/GPL-2.0.txt', 'GNU GPL v2'), ', ', link('emu/legal/BSD-3-Clause.txt', 'BSD-3-Clause')));
-  return h('div', {}, LEGAL_PARAGRAPHS.map(p => h('p', {}, p)), h('h3', {}, 'Emulator licence'), emu);
+  return h('div', {}, LEGAL_PARAGRAPHS.map(p => h('p', {}, p)),
+    libs ? [h('h3', {}, 'Editor licences'), licenceText('MIT licence texts of Turf Maker, fflate and fast-xml-parser (included in this file)', libs)] : null,
+    h('h3', {}, 'Emulator licence'), emu);
 }
 
 /** Opens the About dialog on the given tab (About, Credits or Legal). */

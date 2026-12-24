@@ -75,13 +75,23 @@ console.log('dist/emu: licence files (COPYING.txt, SOURCE-OFFER.txt, legal/' + l
 
 if (args.has('--full')) {
   const html = readFileSync(join(dist, 'index.html'), 'utf8');
+  // MIT requires the licence text to travel with the code: Turf Maker's own LICENSE plus each library bundled in
+  // dist/index.html (same list as tools/release.mjs). Refuse to build the one-file page without them.
+  const mitSources = [['Turf Maker', join(repo, 'LICENSE')],
+    ['fflate', join(repo, 'node_modules/fflate/LICENSE')],
+    ['fast-xml-parser', join(repo, 'node_modules/fast-xml-parser/LICENSE')]];
+  const missing = mitSources.filter(([, p]) => !existsSync(p));
+  if (missing.length) { console.error('licence text not found: ' + missing.map(([n, p]) => n + ' (' + p + ')').join(', ') + ' (npm install?)'); process.exit(1); }
+  const MIT_LICENCES = mitSources.map(([n, p]) => '==== ' + n + ' ====\n\n' + readFileSync(p, 'utf8').trim() + '\n').join('\n');
   const b64 = buf => Buffer.from(buf).toString('base64').replace(/.{1,4096}/g, '$&\n');
   const wasmGz = gzipSync(readFileSync(join(src, 'ntmneo.wasm')), { level: 9 });
   const blocks = ['<script type="application/octet-stream" id="ntm-emu-player">' + b64(readFileSync(join(repo, 'src/emu/player.html'))) + '</script>',
     '<script type="application/octet-stream" id="ntm-emu-js">' + b64(readFileSync(join(src, 'ntmneo.js'))) + '</script>',
     '<script type="application/octet-stream" id="ntm-emu-wasm">' + b64(wasmGz) + '</script>',
     // MAME licence texts travel inside the one-file build too (shown by Help > Legal)
-    '<script type="application/octet-stream" id="ntm-emu-licence">' + b64(Buffer.from(SOURCE_OFFER + '\n\n==== COPYING ====\n\n' + readFileSync(join(srcTree, 'COPYING'), 'utf8') + '\n\n==== GPL-2.0 ====\n\n' + readFileSync(join(srcTree, 'docs/legal/GPL-2.0'), 'utf8') + '\n\n==== BSD-3-Clause ====\n\n' + readFileSync(join(srcTree, 'docs/legal/BSD-3-Clause'), 'utf8'))) + '</script>'].join('\n');
+    '<script type="application/octet-stream" id="ntm-emu-licence">' + b64(Buffer.from(SOURCE_OFFER + '\n\n==== COPYING ====\n\n' + readFileSync(join(srcTree, 'COPYING'), 'utf8') + '\n\n==== GPL-2.0 ====\n\n' + readFileSync(join(srcTree, 'docs/legal/GPL-2.0'), 'utf8') + '\n\n==== BSD-3-Clause ====\n\n' + readFileSync(join(srcTree, 'docs/legal/BSD-3-Clause'), 'utf8'))) + '</script>',
+    // MIT licence texts of Turf Maker and the libraries bundled in the editor, so the one file is complete on its own
+    '<script type="application/octet-stream" id="ntm-licences">' + b64(Buffer.from(MIT_LICENCES)) + '</script>'].join('\n');
   // the blob: player inherits this page's CSP, so WebAssembly compilation must be allowed here too
   let full = html.replace(/script-src 'self' 'unsafe-inline' blob:/, "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:");
   if (full === html) { console.error('could not find the CSP script-src in dist/index.html'); process.exit(1); }
