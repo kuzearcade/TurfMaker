@@ -15,8 +15,8 @@ jobs:
       # Make sure no test tries to find a ROM. Local-only tests live in tests/local and are not run here.
       NTM_ROM: /nonexistent/turfmast.zip
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm

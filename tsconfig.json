@@ -26,5 +26,10 @@
     "vite.config.ts",
     "vitest.config.ts",
     "playwright.config.ts"
+  ],
+  // a28.spec.ts needs the real ROM and imports helpers from tests/local/, which is gitignored, so it cannot be
+  // type-checked in CI. Playwright still runs it locally (it skips itself when no ROM is present).
+  "exclude": [
+    "tests/e2e/a28.spec.ts"
   ]
 }
