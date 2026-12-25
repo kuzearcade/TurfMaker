@@ -1,7 +1,7 @@
 /** Christmas ROM in one click, and importing a MIDI file. Needs the user's ROM (NTM_ROM). Screenshots go to local/music. */
 import { test, expect } from '@playwright/test';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { chooseZip, openEditor, haveRom, ROM } from './helpers';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chooseZip, openEditor, haveRom, ROM, BIOS } from './helpers';
 import { writeMidi } from '../../src/core/music/midi';
 
 test.skip(!haveRom, 'no ROM');
@@ -24,6 +24,23 @@ test('one click from the start page to the Christmas ROM', async ({ page }) => {
   await page.getByRole('button', { name: 'Open the editor' }).click();
   await expect(page.locator('.toolbar')).toBeVisible({ timeout: 60_000 });
   expect(errors).toEqual([]);
+});
+
+test('test the Christmas ROM in the browser from the start page', async ({ page, browserName }) => {
+  test.skip(!existsSync(BIOS) || !existsSync('dist/emu/ntmneo.wasm'), 'no BIOS or no dist/emu (npm run build:emu)');
+  test.setTimeout(240_000);
+  await page.goto('/?e2e#christmas');
+  await chooseZip(page, ROM);
+  await page.getByRole('button', { name: 'Test the Christmas ROM in browser' }).click();
+  const d = page.locator('dialog.emu');
+  await expect(d.getByRole('heading', { name: 'Test the Christmas ROM' })).toBeVisible();
+  await expect(d.getByLabel('Course in the Australia slot').locator('option:checked')).toHaveText('North Pole');
+  const ch = page.waitForEvent('filechooser'); await d.getByRole('button', { name: 'Choose neogeo.zip…' }).click(); await (await ch).setFiles(BIOS);
+  await expect(d).toHaveAttribute('data-emu-hole', '0:1', { timeout: 180_000 });
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: OUT + '/6-emulator-' + browserName + '.png' });
+  await d.getByRole('button', { name: 'Close' }).click();
+  await expect(d).toHaveCount(0);
 });
 
 test('import a MIDI file, listen, use it, export', async ({ page }) => {

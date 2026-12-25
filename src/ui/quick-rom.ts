@@ -6,7 +6,9 @@ import { h, replace, announce } from './dom';
 import type { RomSet } from '../core/rom/romset';
 import { courseSetFromXml, type CourseSet } from '../core/xml/set-xml';
 import { runExport } from './export-run';
-import { bundledSets } from './course-sets';
+import { bundledSets, openSetTabs } from './course-sets';
+import { Store } from './store';
+import { openEmulatorPanel } from '../emu/panel';
 import { download } from './files';
 
 /** Name used in links: https://…/#christmas */
@@ -44,5 +46,11 @@ export function romMaker(rom: RomSet, set: CourseSet, primary = true): HTMLEleme
     bar.hidden = true; btn.disabled = false;
   };
   const btn = h('button', { type: 'button', class: primary ? 'primary' : '', onclick: () => void make() }, '⬇ ' + label) as HTMLButtonElement;
-  return h('div', { class: 'rom-maker', 'data-set': set.name }, btn, ' ', bar, text);
+  // a store of its own: the courses are not opened in the editor and nothing is saved
+  const test = h('button', { type: 'button', title: 'Play it right here in an emulator (needs your neogeo.zip)', onclick: () => {
+    const store = new Store(), fresh = readySets().find(s => s.name === set.name) ?? set;
+    openSetTabs(store, fresh);
+    void openEmulatorPanel({ store, rom, title: 'Test the ' + set.name + ' ROM', autoStart: true });
+  } }, '▶ Test the ' + set.name + ' ROM in browser');
+  return h('div', { class: 'rom-maker', 'data-set': set.name }, h('div', { class: 'row wrap' }, btn, test, bar), text);
 }

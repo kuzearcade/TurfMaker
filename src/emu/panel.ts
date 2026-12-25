@@ -57,7 +57,7 @@ async function looksLikeBios(bytes: Uint8Array): Promise<string | undefined> {
   } catch (e) { return 'Not a zip file: ' + (e as Error).message; }
 }
 
-export async function openEmulatorPanel(o: { store: Store; rom: RomSet }): Promise<void> {
+export async function openEmulatorPanel(o: { store: Store; rom: RomSet; title?: string; /** start as soon as there is a BIOS */ autoStart?: boolean }): Promise<void> {
   const { store, rom } = o;
   const e2e = new URLSearchParams(location.search).has('e2e');
   const src: EmuSource = emuSource();
@@ -118,6 +118,7 @@ export async function openEmulatorPanel(o: { store: Store; rom: RomSet }): Promi
     if (bad) { biosStatus.textContent = bad; return; }
     bios = bytes; renderBios();
     if (remember.checked) await rememberBios(bytes).catch(() => announce('Could not store the BIOS on this device.'));
+    if (o.autoStart && !running) void boot(false);
   }
   remember.addEventListener('change', () => { if (!remember.checked) void forgetBios(); else if (bios) void rememberBios(bios).catch(() => {}); });
 
@@ -217,7 +218,7 @@ export async function openEmulatorPanel(o: { store: Store; rom: RomSet }): Promi
   }
 
   append(d, [
-    h('h2', { id: 'emu-title' }, 'Test in emulator'),
+    h('h2', { id: 'emu-title' }, o.title ?? 'Test in emulator'),
     src.devNote ? h('p', { class: 'warning' }, src.devNote) : null,
     h('div', { class: 'emu-layout' },
       h('div', { class: 'emu-main' }, stage, statusLine, fallback),
@@ -243,4 +244,5 @@ export async function openEmulatorPanel(o: { store: Store; rom: RomSet }): Promi
   d.addEventListener('cancel', ev => { ev.preventDefault(); close(); });
   document.body.appendChild(d); d.showModal();
   renderBios(); renderSlots(); renderJump();
+  if (o.autoStart) { if (bios) void boot(false); else status('One more file: choose your neogeo.zip (MAME\'s Neo Geo BIOS set) and the game starts by itself.'); }
 }

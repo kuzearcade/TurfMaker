@@ -23,7 +23,7 @@ needs (tiles, palettes, terrain rules, physics tables, fonts) from it, in your b
 - Music: import a MIDI file and it plays on the game's own sound chip, per course or per hole; see [docs/music.md](docs/music.md).
 - Share courses as `.ntmcourse.xml`, or up to four together as a set in one `.ntmset.xml` (no game data inside).
 - Ready-made course sets: four Christmas courses with their own music, in the editor and in [courses/](courses/). On the start page one
-  button builds them into your own ROM: <https://turfmaker.app/#christmas>.
+  button builds them into your own ROM, another plays them in the browser: <https://turfmaker.app/#christmas>.
 - Export: choose which of the four course slots (USA, Germany, Japan, Australia) each custom course replaces,
   then download a new `turfmast.zip`, the changed files, or IPS/BPS patches.
 - Playtest in the page (physics ported from the game) and, optionally, in a MAME build that runs in the

@@ -14,6 +14,7 @@
 **Only want to play the Christmas courses?** Open <https://turfmaker.app/#christmas>, choose your `turfmast.zip` and press **Make the Christmas ROM**. The new
 `turfmast.zip` lands in your downloads, with all four courses in it. The same button is on the normal start page after you chose your ROM, and in the editor under
 File → **Ready-made course sets…**. Keep your original file: the new one has the same name.
+**Test the Christmas ROM in browser** next to it plays the courses right in the page; it asks for your `neogeo.zip` (the Neo Geo BIOS) once.
 
 ## 2. The screen
 
