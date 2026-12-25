@@ -31,6 +31,7 @@ Options:
 - `--frames N` hard frame limit (default 200000; ~60 frames per second of game time).
 - `--hang N` frames before a stuck CPU counts as a hang (default 600).
 - `--nvram DIR` keep backup RAM (soft DIPs, best scores) between runs. Default: fresh per run.
+- `--wav FILE` also write the sound to a WAV file. MAME stays muted. Recordings of the original music are game data: `local/` only.
 - `--mame PATH` MAME binary (default `/usr/games/mame`, tested with 0.285).
 - `--jump C:H[:G]` no script needed: the fast route to the tee of course C (0-3), hole H (1-18), golfer G (0-5 from the left). It writes `jump.ntmh` to the output directory (`FASTBOOT`, `WAITGAME`, `JUMP`, `WAIT 90`, `STATE`, `SNAP tee`, `EXIT ok`). About 900-1170 frames from power-on, 2-3 s of wall time.
 

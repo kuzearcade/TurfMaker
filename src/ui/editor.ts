@@ -19,6 +19,7 @@ import { fillRect, mirrorClipboard } from './tools-core';
 import { cellIndex, estimateYardage } from './units';
 import { openArtworkPanel } from './artwork-panel';
 import { openThirdParty } from './third-party';
+import { openMusic, songOptions, type MusicDeps } from './music';
 import { openThumbnailDialog } from './thumbnail-dialog';
 import { bindMenus } from './menus';
 import { openEmulatorPanel } from '../emu/panel';
@@ -28,6 +29,7 @@ import type { AssetLibrary } from '../core/library';
 import { openReadyMade, openSaveSet, openSetTabs } from './course-sets';
 import { courseSetFromXml, isCourseSetXml, MAX_SET_XML_BYTES, type CourseSet } from '../core/xml/set-xml';
 import { embedUsedAssets, importEmbeddedAssets, sameEmbeds } from './custom-assets';
+import { romMaker } from './quick-rom';
 import { playtestPorts } from './preview-image';
 import { openRandomizer } from './randomizer';
 import { createTutorialHost, type TutorialHost } from './tutorial-host';
@@ -76,10 +78,11 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
       menuItem('Save course XML', 'Ctrl+S', () => saveCourse()),
       menuItem('Open course set…', '', () => void openFile()),
       menuItem('Save course set…', '', () => saveSet()),
-      menuItem('Ready-made course sets…', '', () => openReadyMade({ dialog, open: s => void openSet(s) })),
+      menuItem('Ready-made course sets…', '', () => openReadyMade({ dialog, open: s => void openSet(s), ...(opts.rom ? { maker: (s: CourseSet) => romMaker(opts.rom!, s, false) } : {}) })),
       embedToggle,
       h('hr'),
       menuItem('Third Party Content…', '', () => thirdPartyDialog()),
+      menuItem('Music…', '', () => musicDialog()),
       opts.library ? menuItem('Asset library…', '', () => void openLibrary()) : null,
       opts.library ? menuItem('New custom object…', '', () => void newAsset('object')) : null,
       opts.library ? menuItem('New terrain texture…', '', () => void newAsset('terrain')) : null,
@@ -358,15 +361,18 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
     const autoYards = Math.round(estimateYardage(hole));
     const yards = h('input', { type: 'number', min: '1', max: '999', value: hole.yardage !== undefined ? String(hole.yardage) : '', placeholder: String(autoYards),
       oninput: () => { const n = Math.round(Number(yards.value)); store.exec(new HolePatch('Yardage', hi, c, { yardage: yards.value === '' || !Number.isFinite(n) ? undefined : Math.min(999, Math.max(1, n)) }, 'yards' + hi)); } }) as HTMLInputElement;
-    const holeMusic = c.themes?.music === 'custom' ? h('select', { onchange: () => store.exec(new HolePatch('Hole music', hi, c, { music: holeMusic!.value === '' ? undefined : Number(holeMusic!.value) as 0 | 1 | 2 | 3 })) },
-      h('option', { value: '', selected: hole.music === undefined }, 'Same as the scenery theme'),
-      ['USA', 'Germany', 'Japan', 'Australia'].map((n, i) => h('option', { value: String(i), selected: hole.music === i }, n))) as HTMLSelectElement : null;
+    const perHole = c.themes?.music === 'custom';
+    const holeMusic = h('select', { 'data-testid': 'hole-music', onchange: () => { const v = holeMusic.value;
+      store.exec(new HolePatch('Hole music', hi, c, v.startsWith('song:') ? { song: v.slice(5) } : { song: undefined, ...(perHole ? { music: v === '' ? undefined : Number(v) as 0 | 1 | 2 | 3 } : {}) })); } },
+      h('option', { value: '', selected: hole.music === undefined && !hole.song }, perHole && !c.themes?.song ? 'Same as the scenery theme' : 'As set for the course'),
+      perHole ? ['USA', 'Germany', 'Japan', 'Australia'].map((n, i) => h('option', { value: String(i), selected: hole.music === i && !hole.song }, n)) : null,
+      songOptions(opts.library, hole.song)) as HTMLSelectElement;
     const notes = h('textarea', { rows: '2', oninput: () => store.exec(new HolePatch('Notes', hi, c, { notes: notes.value }, 'notes' + hi)) }, hole.notes) as HTMLTextAreaElement;
     const w = h('input', { type: 'number', min: '4', max: '1024', value: String(hole.width) }) as HTMLInputElement;
     const ht = h('input', { type: 'number', min: '4', max: '1024', value: String(hole.height) }) as HTMLInputElement;
     replace(holePanel, h('h2', {}, 'Hole ' + (hi + 1)),
       tut(field('Name', name), 'hole-name'), tut(field('Par', par), 'hole-par'), field('Theme (backdrop, sky and colours)', theme, themesBtn),
-      holeMusic ? field('Music', holeMusic) : null,
+      field('Music', holeMusic, h('button', { type: 'button', class: 'small', 'data-testid': 'open-music', title: 'Listen to songs, import your own', onclick: () => musicDialog() }, 'Music…')),
       field('Yardage shown in the game', yards, 'Empty = automatic (' + autoYards + ' y, straight line from the tee to the middle of the pins).'),
       h('label', { class: 'check', 'data-tut': 'hole-wind' }, wind, ' Wind on this hole'),
       h('div', { class: 'row', 'data-tut': 'size' }, field('Width (cells)', w), field('Height (cells)', ht),
@@ -655,12 +661,14 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
     };
     const music = h('select', { onchange: () => {
       const t = { ...(c.themes ?? {}) }; const v = music.value;
-      if (v === '') delete t.music; else t.music = v === 'holes' || v === 'custom' ? v : Number(v) as 0 | 1 | 2 | 3;
+      if (v.startsWith('song:')) t.song = v.slice(5);
+      else { delete t.song; if (v === '') delete t.music; else t.music = v === 'holes' || v === 'custom' ? v : Number(v) as 0 | 1 | 2 | 3; }
       store.exec(new MetaPatch('Theme: music', c, { themes: Object.keys(t).length ? t : undefined }));
-    } }, h('option', { value: '', selected: c.themes?.music === undefined }, 'Keep the export slot\'s own'),
-      COURSES.map((n, i) => h('option', { value: String(i), selected: c.themes?.music === i }, n + ' music on every hole')),
-      h('option', { value: 'holes', selected: c.themes?.music === 'holes' }, 'Match each hole\'s scenery theme'),
-      h('option', { value: 'custom', selected: c.themes?.music === 'custom' }, 'Choose per hole (hole inspector)')) as HTMLSelectElement;
+    } }, h('option', { value: '', selected: c.themes?.music === undefined && !c.themes?.song }, 'Keep the export slot\'s own'),
+      COURSES.map((n, i) => h('option', { value: String(i), selected: c.themes?.music === i && !c.themes?.song }, n + ' music on every hole')),
+      h('option', { value: 'holes', selected: c.themes?.music === 'holes' && !c.themes?.song }, 'Match each hole\'s scenery theme'),
+      h('option', { value: 'custom', selected: c.themes?.music === 'custom' && !c.themes?.song }, 'Choose per hole (hole inspector)'),
+      songOptions(opts.library, c.themes?.song)) as HTMLSelectElement;
     dialog('Course settings', [
       text('name', 'Course name (editor and file)'),
       h('fieldset', {}, h('legend', {}, 'In-game names'),
@@ -702,8 +710,11 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
       }, 'primary']]);
   }
 
+  function musicDeps(): MusicDeps { return { store, dialog, rom: opts.rom, ...(opts.library ? { library: opts.library } : {}), changed: () => renderHolePanel() }; }
+  function musicDialog(): void { openMusic(musicDeps()); }
+
   function thirdPartyDialog(): void {
-    openThirdParty({ store, ports, dialog, ...(opts.library ? { library: opts.library } : {}), ...(opts.rom ? { p1: opts.rom.originalP1() } : {}), ...(templateWords ? { words: templateWords } : {}),
+    openThirdParty({ store, ports, dialog, music: musicDeps(), ...(opts.library ? { library: opts.library } : {}), ...(opts.rom ? { p1: opts.rom.originalP1() } : {}), ...(templateWords ? { words: templateWords } : {}),
       picked: () => { store.filter = 'packs'; renderFilters(); renderPalette(); }, replaced: () => viewport.fit() });
   }
 

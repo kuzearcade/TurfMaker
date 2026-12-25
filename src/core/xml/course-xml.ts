@@ -44,8 +44,8 @@ export function courseElement(c: Course, shared?: SharedAssets): string {
   for (const k of Object.keys(c.artwork.overrides).sort()) L.push('    <override' + a('picture', k) + a('asset', c.artwork.overrides[k]!) + '/>');
   L.push('  </artwork>');
   const t = c.themes;
-  if (t && (t.music !== undefined || t.voice !== undefined || t.clubhouse !== undefined || t.scorecard !== undefined)) {
-    L.push('  <themes' + (t.music !== undefined ? a('music', typeof t.music === 'number' ? COURSE_IDS[t.music] : t.music) : '')
+  if (t && (t.music !== undefined || t.song !== undefined || t.voice !== undefined || t.clubhouse !== undefined || t.scorecard !== undefined)) {
+    L.push('  <themes' + (t.music !== undefined ? a('music', typeof t.music === 'number' ? COURSE_IDS[t.music] : t.music) : '') + (t.song !== undefined ? a('song', t.song) : '')
       + (t.voice !== undefined ? a('voice', COURSE_IDS[t.voice]) : '') + (t.clubhouse !== undefined ? a('clubhouse', COURSE_IDS[t.clubhouse]) : '')
       + (t.scorecard !== undefined ? a('scorecard', COURSE_IDS[t.scorecard]) : '') + '/>');
   }
@@ -53,7 +53,7 @@ export function courseElement(c: Course, shared?: SharedAssets): string {
   for (const h of c.holes) {
     L.push('    <hole' + a('number', h.number) + a('name', h.name) + a('par', h.par) + a('width', h.width)
       + a('height', h.height) + a('theme', h.theme) + a('wind', h.wind.enabled)
-      + (h.music !== undefined ? a('music', COURSE_IDS[h.music]) : '') + (h.yardage !== undefined ? a('yardage', h.yardage) : '') + '>');
+      + (h.music !== undefined ? a('music', COURSE_IDS[h.music]) : '') + (h.song !== undefined ? a('song', h.song) : '') + (h.yardage !== undefined ? a('yardage', h.yardage) : '') + '>');
     L.push('      <notes>' + esc(h.notes) + '</notes>');
     L.push('      ' + pt('tee', h.tee));
     L.push('      <pins>' + h.pins.map(p => pt('pin', p)).join('') + '</pins>');
@@ -118,6 +118,11 @@ export function courseFromXml(xml: string): Course {
   return courseFromNode(parseXmlDoc(xml, MAX_COURSE_XML_BYTES)['course'] as Node | undefined);
 }
 
+function songRef(s: string): string {
+  if (!/^(user|pack):[A-Za-z0-9._/-]{1,140}$/.test(s)) throw new CourseXmlError('bad song reference');
+  return s;
+}
+
 export function courseFromNode(root: Node | undefined, shared?: SharedAssets): Course {
   if (!root || typeof root !== 'object') throw new CourseXmlError('root element must be <course>');
   if (str(root, 'xmlns', COURSE_NS) !== COURSE_NS) throw new CourseXmlError('unknown namespace');
@@ -148,6 +153,7 @@ export function courseFromNode(root: Node | undefined, shared?: SharedAssets): C
       wind: { enabled: str(hn, 'wind', 'true') === 'true' },
     };
     if (hn['@_music'] !== undefined) h.music = courseIdx(str(hn, 'music'), 'hole music');
+    if (hn['@_song'] !== undefined) h.song = songRef(str(hn, 'song'));
     if (hn['@_yardage'] !== undefined) h.yardage = num(hn, 'yardage', undefined, 1, 999);
     if (extraNodes.length) { h.extra = {}; for (const e of extraNodes) h.extra[str(e, 'key')] = str(e, 'value'); }
     holes.push(h);
@@ -160,6 +166,7 @@ export function courseFromNode(root: Node | undefined, shared?: SharedAssets): C
     themes = {};
     const mu = tn2['@_music'];
     if (mu !== undefined) themes.music = mu === 'holes' || mu === 'custom' ? mu : courseIdx(String(mu), 'music');
+    if (tn2['@_song'] !== undefined) themes.song = songRef(str(tn2, 'song'));
     for (const k of ['voice', 'clubhouse', 'scorecard'] as const) if (tn2['@_' + k] !== undefined) themes[k] = courseIdx(str(tn2, k), k);
   }
   const assets = arr(root['assets'])[0] ?? {};

@@ -11,6 +11,7 @@ import type { AssetPack, UserAsset } from '../model/asset';
 import { ASSET_FORMAT_VERSION } from '../model/asset';
 import { packFromXml, packToXml, AssetXmlError } from '../xml/asset-xml';
 import { decodePng, base64ToBytes } from '../artgen/png';
+import { parseMidi } from '../music/midi';
 import { objectBehaviour } from '../customassets/objects';
 import type { RgbaImage } from '../gfx/image';
 import type { KV } from './kv';
@@ -102,6 +103,7 @@ export class AssetLibrary {
 
   /** Throws LibraryError when any frame is unreadable, too big or (unless 'trusted') reproduces game graphics. */
   checkAsset(a: UserAsset, trusted = false): void {
+    if (a.kind === 'music') { try { parseMidi(base64ToBytes(a.midi ?? '')); } catch (e) { throw new LibraryError('"' + (a.name || a.id) + '": ' + (e as Error).message); } return; }
     for (const [i, f] of a.frames.entries()) {
       let img;
       try { img = (this.opts.decode ?? ((b: string) => decodePng(base64ToBytes(b))))(f.png); }
@@ -126,7 +128,7 @@ export class AssetLibrary {
     const a = structuredClone(asset);
     if (!a.id) a.id = this.freeId(slugId(a.name));
     if (!isValidAssetId(a.id)) throw new LibraryError('Asset id "' + a.id + '" may only use letters, digits, . _ - (max 64).');
-    if (!a.frames.length) throw new LibraryError('An asset needs at least one picture.');
+    if (!a.frames.length && a.kind !== 'music') throw new LibraryError('An asset needs at least one picture.');
     this.checkAsset(a);
     const sha256 = await assetHash(a);
     const prev = this.assetMap.get(a.id);

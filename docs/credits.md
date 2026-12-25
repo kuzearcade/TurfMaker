@@ -35,7 +35,7 @@ The desktop MAME harness used during development (`tools/mame/`) runs a stock MA
 | [fast-xml-parser](https://github.com/NaturalIntelligence/fast-xml-parser) | course, asset and theme XML | Amit Kumar Gupta | MIT |
 | [Emscripten](https://emscripten.org/) runtime | inside the emulator files only | Emscripten authors | MIT / University of Illinois NCSA |
 
-## Third Party Content (skies, objects and textures)
+## Third Party Content (skies, objects, textures and music)
 
 Art by other people, released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) and adapted to the game's
 sizes and colours. Every item with its source and changes is listed in
@@ -57,6 +57,7 @@ sizes and colours. Every item with its source and changes is listed in
 | [Santa Claus - Free Sprites](https://opengameart.org/content/santa-claus-free-sprites) | Santa Claus | pzUH |
 | [Cute Reindeer Character](https://opengameart.org/content/cute-reindeer-character) | Reindeer in a jumper | Segel |
 | [Snowman](https://opengameart.org/content/snowman-2) | Snowman with a scarf | Azzarc |
+| [Christmas carols](https://commons.wikimedia.org/wiki/User:Rabanus_Flavus) | Music: Jingle Bells; Silent Night; Go, Tell It on the Mountain; We Wish You a Merry Christmas; Deck the Halls; Good King Wenceslas. MIDI files from Wikimedia Commons, arranged for the game's sound chip by Turf Maker | Peter Gerloff (Rabanus Flavus) |
 | [Rocks](https://opengameart.org/content/rocks) | Pale, brown and dark rocks | Écrivain |
 
 Red desert and Ice world derive from [Mars background](https://opengameart.org/content/mars-background-pixel-art) by Quantiset (CC0).

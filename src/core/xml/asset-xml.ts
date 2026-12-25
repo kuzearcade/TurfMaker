@@ -2,6 +2,9 @@
 import { XMLParser } from 'fast-xml-parser';
 import { ASSET_FORMAT_VERSION, type AssetPack, type UserAsset, type AssetBehaviour, type AssetKind } from '../model/asset';
 import { esc } from './course-xml';
+import { isPatchId } from '../music/voices';
+import type { PartSetting } from '../music/arrange';
+import { MAX_MIDI_BYTES } from '../music/midi';
 
 export const ASSETS_NS = 'https://turfmaker.invalid/ns/assets/1';
 export const MAX_ASSET_XML_BYTES = 32 * 1024 * 1024;
@@ -14,7 +17,12 @@ export function assetToXml(x: UserAsset, indent = ''): string {
     + (x.source ? a('source', x.source) : '') + a('kind', x.kind) + a('dither', x.dither) + (x.transparent ? a('transparent', x.transparent) : '') + '>');
   L.push(indent + '  <behaviour' + a('kind', b.kind)
     + ('gameType' in b ? a('gameType', b.gameType) : '') + ('surface' in b ? a('surface', b.surface) : '')
-    + (b.kind === 'theme' ? a('base', b.base) + (b.music !== undefined ? a('music', b.music) : '') + (b.palettes !== undefined ? a('palettes', b.palettes) : '') + (b.ground !== undefined ? a('ground', b.ground) : '') : '') + '/>');
+    + (b.kind === 'theme' ? a('base', b.base) + (b.music !== undefined ? a('music', b.music) : '') + (b.palettes !== undefined ? a('palettes', b.palettes) : '') + (b.ground !== undefined ? a('ground', b.ground) : '') : '')
+    + (b.kind === 'music' ? (b.loop === false ? a('loop', 'no') : '') + (b.tempo !== undefined ? a('tempo', b.tempo) : '') : '') + '/>');
+  if (b.kind === 'music') {
+    for (const p of b.parts ?? []) L.push(indent + '  <part' + a('index', p.part) + (p.patch ? a('instrument', p.patch) : '') + (p.volume !== undefined ? a('volume', p.volume) : '') + (p.octave ? a('octave', p.octave) : '') + '/>');
+    L.push(indent + '  <midi>' + (x.midi ?? '') + '</midi>');
+  }
   L.push(indent + '  <anchor' + a('x', x.anchor.x) + a('y', x.anchor.y) + '/>');
   if (x.collision) L.push(indent + '  <collision' + a('x', x.collision.x) + a('y', x.collision.y) + a('w', x.collision.w) + a('h', x.collision.h) + '/>');
   for (const f of x.frames) L.push(indent + '  <frame' + a('duration', f.durationFrames) + '>' + f.png + '</frame>');
@@ -49,7 +57,7 @@ function num(n: Node, k: string, def?: number): number {
   if (!Number.isInteger(v) || Math.abs(v) > 1_000_000) throw new AssetXmlError('bad number ' + k);
   return v;
 }
-const KINDS: AssetKind[] = ['object', 'terrain', 'backdrop', 'artwork', 'emblem'];
+const KINDS: AssetKind[] = ['object', 'terrain', 'backdrop', 'artwork', 'emblem', 'music'];
 
 function parseAsset(n: Node): UserAsset {
   const kind = str(n, 'kind') as AssetKind;
@@ -68,7 +76,19 @@ function parseAsset(n: Node): UserAsset {
     if (bn['@_palettes'] !== undefined) { const p = num(bn, 'palettes'); if (p < 1 || p > 4) throw new AssetXmlError('theme palettes must be 1-4'); behaviour.palettes = p; }
     const ground = bn['@_ground']; if (ground === 'snow' || ground === 'desert' || ground === 'dry' || ground === 'moonlit') behaviour.ground = ground; // others: from a newer editor, shown as normal grass
   }
+  else if (bk === 'music') {
+    behaviour = { kind: 'music' };
+    if (bn['@_loop'] === 'no') behaviour.loop = false;
+    if (bn['@_tempo'] !== undefined) { const t = num(bn, 'tempo'); if (t < 25 || t > 400) throw new AssetXmlError('music tempo must be 25-400 percent'); behaviour.tempo = t; }
+    const parts = arr(n['part']).map((p): PartSetting => {
+      const patch = str(p, 'instrument', ''), volume = num(p, 'volume', 100), octave = num(p, 'octave', 0), part = num(p, 'index');
+      if (part < 0 || volume < 0 || volume > 200 || octave < -4 || octave > 4) throw new AssetXmlError('bad music part');
+      return { part, ...(patch === 'off' || isPatchId(patch) ? { patch } : {}), ...(volume !== 100 ? { volume } : {}), ...(octave ? { octave } : {}) }; // unknown instruments (newer editor): automatic
+    });
+    if (parts.length) behaviour.parts = parts;
+  }
   else throw new AssetXmlError('unknown behaviour ' + bk);
+  if ((kind === 'music') !== (bk === 'music')) throw new AssetXmlError('asset kind and behaviour do not match');
   const an = arr(n['anchor'])[0] ?? {};
   const cn = arr(n['collision'])[0];
   const frames = arr(n['frame']).map(f => {
@@ -76,13 +96,16 @@ function parseAsset(n: Node): UserAsset {
     if (!/^[A-Za-z0-9+/=]+$/.test(png) || !png.startsWith('iVBORw0KGgo')) throw new AssetXmlError('frame is not base64 PNG');
     return { png, durationFrames: num(f, 'duration', 1) };
   });
-  if (!frames.length) throw new AssetXmlError('asset ' + str(n, 'id') + ' has no frames');
+  const midi = kind === 'music' ? text(arr(n['midi'])[0] ?? n['midi']).trim() : undefined;
+  if (midi !== undefined && (!/^TVRoZ[A-Za-z0-9+/]+=*$/.test(midi) || midi.length > MAX_MIDI_BYTES * 4 / 3 + 4)) throw new AssetXmlError('music is not a base64 MIDI file, or too large');
+  if (!frames.length && midi === undefined) throw new AssetXmlError('asset ' + str(n, 'id') + ' has no frames');
   const dither = str(n, 'dither', 'none') as UserAsset['dither'];
   if (!['none', 'ordered', 'floyd-steinberg'].includes(dither)) throw new AssetXmlError('bad dither');
   const out: UserAsset = {
     id: str(n, 'id'), name: str(n, 'name', ''), author: str(n, 'author', ''), licence: str(n, 'licence', ''), kind, behaviour,
     anchor: { x: num(an, 'x', 0), y: num(an, 'y', 0) }, dither, frames,
   };
+  if (midi !== undefined) out.midi = midi;
   const src = n['@_source']; if (src !== undefined && /^https:\/\/[^\s"'<>]{1,300}$/.test(String(src))) out.source = String(src);
   const t = n['@_transparent']; if (t !== undefined) { if (!/^#[0-9a-fA-F]{6}$/.test(String(t))) throw new AssetXmlError('bad colour'); out.transparent = String(t); }
   if (cn) out.collision = { x: num(cn, 'x'), y: num(cn, 'y'), w: num(cn, 'w'), h: num(cn, 'h') };

@@ -18,10 +18,12 @@ needs (tiles, palettes, terrain rules, physics tables, fonts) from it, in your b
 - Custom names (8-character in-game name, 12-character label, tournament titles) and generated artwork
   (hole pictures, strip maps, select-screen card, title banners) written into the ROM.
 - Custom objects and terrain textures from your own PNGs; asset packs (`.ntmassets.xml`).
-- Third Party Content: ready-made skies, objects and textures by other artists, with a Christmas set (CC0, all credited in
+- Third Party Content: ready-made skies, objects, textures and music by other artists, with a Christmas set (CC0, all credited in
   [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)), plus our own hole templates on classic golf designs.
+- Music: import a MIDI file and it plays on the game's own sound chip, per course or per hole; see [docs/music.md](docs/music.md).
 - Share courses as `.ntmcourse.xml`, or up to four together as a set in one `.ntmset.xml` (no game data inside).
-- Ready-made course sets: four Christmas courses, in the editor and in [courses/](courses/).
+- Ready-made course sets: four Christmas courses with their own music, in the editor and in [courses/](courses/). On the start page one
+  button builds them into your own ROM: <https://turfmaker.app/#christmas>.
 - Export: choose which of the four course slots (USA, Germany, Japan, Australia) each custom course replaces,
   then download a new `turfmast.zip`, the changed files, or IPS/BPS patches.
 - Playtest in the page (physics ported from the game) and, optionally, in a MAME build that runs in the

@@ -4,6 +4,7 @@ import { emptyCourse } from '../src/core/model/course';
 import { courseToXml, courseFromXml, CourseXmlError } from '../src/core/xml/course-xml';
 import { courseSetToXml, courseSetFromXml, isCourseSetXml, type CourseSet } from '../src/core/xml/set-xml';
 import { assetFromXml } from '../src/core/xml/asset-xml';
+import { encodeMusic, isMusicAsset } from '../src/core/music/model';
 import { assetHash } from '../src/core/library/hash';
 import { Store } from '../src/ui/store';
 import { openSetTabs, suggestSlots } from '../src/ui/course-sets';
@@ -89,5 +90,13 @@ describe('course sets that ship with the editor', () => {
       for (const ref of courseAssetRefs(c)) expect(embeddedAssetMap(c).has(ref), c.meta.name + ' ' + ref).toBe(true);
       for (const e of c.embeddedAssets) { const a = assetFromXml(e.xml); expect(await assetHash(a), e.id).toBe(e.sha256); expect(a.licence, e.id).toBe('CC0-1.0'); }
     }
+  });
+});
+
+describe('the ready-made Christmas set', () => {
+  it('has a song of its own for each course, embedded and playable', () => {
+    const s = courseSetFromXml(readFileSync('courses/christmas/christmas.ntmset.xml', 'utf8'));
+    const songs = s.courses.map(({ course: c }) => { const a = embeddedAssetMap(c).get(c.themes!.song!); return isMusicAsset(a) ? [a.id, encodeMusic(a).song.entries.length > 2] : undefined; });
+    expect(songs).toEqual([['jingle-bells', true], ['silent-night', true], ['go-tell-it', true], ['merry-christmas', true]]);
   });
 });

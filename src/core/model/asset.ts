@@ -3,9 +3,11 @@
  * Images are stored as PNG (base64) exactly as imported plus the hardware-ready
  * conversion settings; tiles are re-encoded at export time.
  */
+import type { MusicSettings } from '../music/arrange';
+
 export const ASSET_FORMAT_VERSION = 1;
 
-export type AssetKind = 'object' | 'terrain' | 'backdrop' | 'artwork' | 'emblem';
+export type AssetKind = 'object' | 'terrain' | 'backdrop' | 'artwork' | 'emblem' | 'music';
 /** Behaviour borrowed from an existing game object/surface (filled in from the format research). */
 export type AssetBehaviour =
   | { kind: 'obstacle'; gameType: number }       // tree-like: collides
@@ -19,7 +21,9 @@ export type AssetBehaviour =
    * palettes = hardware palettes the panorama may use (1-4, default 4); ground = recoloured grass
    * (absent = the game's own).
    */
-  | { kind: 'theme'; base: number; music?: number; palettes?: number; ground?: 'snow' | 'desert' | 'dry' | 'moonlit' };
+  | { kind: 'theme'; base: number; music?: number; palettes?: number; ground?: 'snow' | 'desert' | 'dry' | 'moonlit' }
+  /** Music (kind 'music', see docs/format/music.md): how the MIDI file in UserAsset.midi is played. */
+  | ({ kind: 'music' } & MusicSettings);
 
 export interface AssetFrame {
   png: string;          // base64 PNG
@@ -39,7 +43,10 @@ export interface UserAsset {
   collision?: { x: number; y: number; w: number; h: number };
   transparent?: string;   // "#rrggbb" colour treated as transparent on import
   dither: 'none' | 'ordered' | 'floyd-steinberg';
+  /** pictures; empty for music */
   frames: AssetFrame[];
+  /** kind 'music': the standard MIDI file, base64 */
+  midi?: string;
   /** for terrain sets: named pieces (e.g. "edge-n", "corner-ne") -> frame index */
   pieces?: Record<string, number>;
 }

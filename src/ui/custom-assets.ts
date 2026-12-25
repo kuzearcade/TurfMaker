@@ -28,6 +28,8 @@ export function embeddedIdForRef(ref: string): string { return ref.startsWith('u
 export function courseAssetRefs(c: Course): Set<string> {
   const out = new Set<string>();
   for (const h of c.holes) if (isCustomRef(h.theme)) out.add(h.theme);
+  if (c.themes?.song) out.add(c.themes.song);
+  for (const h of c.holes) if (h.song) out.add(h.song);
   for (const h of c.holes) for (const o of h.objects) if (isCustomRef(o.asset)) out.add(o.asset);
   for (const r of texturesUsed(c.holes)) out.add(r);
   for (const r of Object.values(c.artwork.overrides)) if (isCustomRef(r)) out.add(r);
@@ -124,9 +126,11 @@ function refuseBadArtwork(c: Course, lib: AssetLibrary): string[] {
 }
 
 export function remapCourseRefs(c: Course, map: Record<string, string>): void {
+  if (c.themes?.song && map[c.themes.song]) c.themes = { ...c.themes, song: map[c.themes.song]! };
   for (const h of c.holes) {
     for (const o of h.objects) { const n = map[o.asset]; if (n) o.asset = n; }
     if (map[h.theme]) h.theme = map[h.theme]!;
+    if (h.song && map[h.song]) h.song = map[h.song]!;
     if (h.extra) for (const [k, v] of Object.entries(h.extra)) if (k.startsWith(CUSTOM_TERRAIN_KEY) && map[v]) h.extra[k] = map[v]!;
   }
   c.embeddedAssets = c.embeddedAssets.map(e => { const n = map[embeddedRef(e.id)]; return n ? { ...e, id: embeddedIdForRef(n) } : e; });

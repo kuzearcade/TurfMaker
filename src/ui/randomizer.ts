@@ -76,7 +76,7 @@ export function openRandomizer(d: RandomizerDialogDeps): void {
   ], [['Cancel', () => {}], ['Replace hole ' + (hi + 1), () => {
     if (!result) return false;
     const { hole } = result;
-    store.exec(new ReplaceHole('Randomize hole', hi, course, { ...hole, wind: { ...old.wind }, ...(old.music !== undefined ? { music: old.music } : {}) }));
+    store.exec(new ReplaceHole('Randomize hole', hi, course, { ...hole, wind: { ...old.wind }, ...(old.music !== undefined ? { music: old.music } : {}), ...(old.song ? { song: old.song } : {}) }));
     d.done();
     announce('Hole ' + (hi + 1) + ' is now "' + hole.name + '", par ' + hole.par + '. Undo brings the old hole back.');
     return;

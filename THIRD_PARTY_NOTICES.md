@@ -11,10 +11,10 @@ The full licence texts are in node_modules/<package>/LICENSE and must accompany 
 built page (the release script copies them into the release folder). The one-file build `index-full.html`
 also embeds them, together with Turf Maker's own LICENSE, and shows them under Help → Legal.
 
-## Third Party Content: skies, objects and textures (shipped in dist/index.html)
+## Third Party Content: skies, objects, textures and music (shipped in dist/index.html)
 
 The editor's **Third Party Content** (`packs/third-party-skies.ntmassets.xml`, `packs/third-party-objects.ntmassets.xml`,
-`packs/third-party-christmas.ntmassets.xml`) is artwork by other people (and a few pictures of our own, marked *own work*), released under **CC0 1.0 Universal** (public domain dedication),
+`packs/third-party-christmas.ntmassets.xml`, `packs/third-party-music.ntmassets.xml`) is work by other people (and a few pictures of our own, marked *own work*), released under **CC0 1.0 Universal** (public domain dedication),
 https://creativecommons.org/publicdomain/zero/1.0/ (full text: https://creativecommons.org/publicdomain/zero/1.0/legalcode).
 CC0 does not require credit; we give it gladly. The licence was read on each source page in December 2026. All pictures
 were changed for Turf Maker as listed, and reduced to the game's colour limits. The authors do not endorse Turf Maker.
@@ -142,6 +142,20 @@ small renderer; the mountains, clouds and aurora in the skies are computed by us
 | Snowy firs from above | `snowy-firs-map` | Kenney | https://opengameart.org/content/holiday-kit | rendered, repeated as a texture |
 | Moonlit firs from above | `moonlit-firs-map` | Kenney | https://opengameart.org/content/holiday-kit | rendered, repeated as a texture |
 | Ice floes | `ice-floes` | Turf Maker | own work | CC0 |
+
+### Music
+
+Six Christmas carols. The tunes are in the public domain; the MIDI files are by Peter Gerloff (Wikimedia Commons user Rabanus Flavus), who released
+them under CC0 1.0. The arrangement for the game's sound chip, the added drum parts and the sleigh bell sample are ours, also CC0.
+
+| Item | Id | Author | Source | Changes |
+|---|---|---|---|---|
+| Jingle Bells | `jingle-bells` | Peter Gerloff (Rabanus Flavus) | https://commons.wikimedia.org/wiki/File:Jingle_Bells.mid | arranged for the sound chip (bells first, saxophone in the repeat), tempo, drums and sleigh bells added |
+| Silent Night | `silent-night` | Peter Gerloff (Rabanus Flavus) | https://commons.wikimedia.org/wiki/File:Stille_Nacht,_heilige_Nacht.mid | arranged for music box, harp and strings, tempo, sleigh bells added |
+| Go, Tell It on the Mountain | `go-tell-it` | Peter Gerloff (Rabanus Flavus) | https://commons.wikimedia.org/wiki/File:Komm,_sag_es_allen_weiter.mid | arranged for saxophone, trumpet, bass and guitars, tempo, drums added |
+| We Wish You a Merry Christmas | `merry-christmas` | Peter Gerloff (Rabanus Flavus) | https://commons.wikimedia.org/wiki/File:We_Wish_You_A_Merry_Christmas.mid | arranged for glockenspiel, horns, flutes and tuba, tempo, drums and sleigh bells added |
+| Deck the Halls | `deck-the-halls` | Peter Gerloff (Rabanus Flavus) | https://commons.wikimedia.org/wiki/File:Deck_the_Halls.mid | arranged for harpsichord, clarinet and piano, tempo, drums and sleigh bells added |
+| Good King Wenceslas | `good-king-wenceslas` | Peter Gerloff (Rabanus Flavus) | https://commons.wikimedia.org/wiki/File:Good_King_Wenceslas.mid | arranged for violin, celesta and harp, tempo, drums and sleigh bells added |
 
 ## Development only (not shipped)
 

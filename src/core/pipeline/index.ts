@@ -23,6 +23,10 @@ import type { Course, Hole as ModelHole } from '../model/course';
 import type { UserAsset } from '../model/asset';
 import type { Hole as CoreHole } from '../course/types';
 import { readCourse, readCourseEntry } from '../course/directory';
+import { isMusicAsset, encodeMusic } from '../music/model';
+import { installSongs, MUSIC_SPACE } from '../music/install';
+import type { EncodedSong } from '../music/sequence';
+import { checkSongSite, courseSongRequest, buildSongHook, SONG_HOOK_SIZE } from '../patches/song-hook';
 import { serializeHole } from '../course/hole';
 import { modelHoleToCore, BridgeError, type BridgeOptions } from '../bridge';
 import {
@@ -89,6 +93,8 @@ export interface PipelineReport {
   verified: string[];
   /** per replaced slot: entries it uses in the shared special tables (water bands, cliffs, waterfalls) */
   slots: { slot: number; bands: number; cliffs: number; waterfalls: number; origin?: number }[];
+  /** own music: bytes used in the sound program */
+  music?: { songs: string[]; used: number; total: number };
   /** program ROM bytes still free after names and artwork (when identity ran) */
   artworkFree?: number;
 }
@@ -200,7 +206,8 @@ export function buildExport(rom: RomSet, slots: PipelineSlot[], customAssets: Re
   const verified: string[] = [];
   const slotUse: PipelineReport['slots'] = [];
   let artworkFree: number | undefined;
-  const report = (ok: boolean, exp?: ExportReport): PipelineReport => ({ ok, issues, ...(exp ? { export: exp } : {}), identity, changedFiles: ok ? rom.changedFiles() : [], verified, slots: slotUse, ...(artworkFree !== undefined ? { artworkFree } : {}) });
+  let musicReport: PipelineReport['music'];
+  const report = (ok: boolean, exp?: ExportReport): PipelineReport => ({ ok, issues, ...(exp ? { export: exp } : {}), identity, changedFiles: ok ? rom.changedFiles() : [], verified, slots: slotUse, ...(artworkFree !== undefined ? { artworkFree } : {}), ...(musicReport ? { music: musicReport } : {}) });
   const fail = (exp?: ExportReport): PipelineResult => ({ ok: false, zip: new Uint8Array(0), report: report(false, exp) });
 
   rom.reset();
@@ -312,6 +319,26 @@ export function buildExport(rom: RomSet, slots: PipelineSlot[], customAssets: Re
     return { ok: true, zip: opts.noZip ? new Uint8Array(0) : rom.exportZip({ level: opts.level ?? 6 }), report: report(true) };
   }
 
+  // ---- 2b. own music: which song each hole asks for, encoded; the song hook then replaces the theme music patch
+  const songRefs: string[] = [], holeSongs = new Map<number, (number | undefined)[]>();
+  for (const s of slots) if (s.course.themes?.song || s.course.holes.some(h => h.song)) holeSongs.set(s.slot, s.course.holes.map(h => {
+    const ref = h.song ?? s.course.themes?.song; if (!ref) return undefined;
+    if (!songRefs.includes(ref)) songRefs.push(ref);
+    return songRefs.indexOf(ref);
+  }));
+  const songs: EncodedSong[] = [];
+  for (const ref of songRefs) {
+    const a = assets.get(ref);
+    if (!isMusicAsset(a)) { issues.push({ level: 'error', code: 'music-missing', message: 'the music ' + ref + ' is not in your library or in the course file' }); continue; }
+    try {
+      const e = encodeMusic(a); songs.push(e.song);
+      for (const w of e.arrangement.warnings) issues.push({ level: 'warning', code: 'music', message: 'Music "' + a.name + '": ' + w });
+    } catch (e) { issues.push({ level: 'error', code: 'music', message: 'Music "' + a.name + '": ' + (e as Error).message }); }
+  }
+  const themeMusic = new Map(assignments.map(a => [a.slot, a.theme?.music]));
+  if (songs.length) for (const a of assignments) if (a.theme?.music !== undefined) { const { music: _m, ...rest } = a.theme; a.theme = rest; }
+  if (issues.some(i => i.level === 'error')) return fail();
+
   // ---- 3. plan
   progress('Placing holes in the program ROM', 0.15);
   const planned = planExport(rom, assignments, {
@@ -335,13 +362,30 @@ export function buildExport(rom: RomSet, slots: PipelineSlot[], customAssets: Re
     issues.push(i);
   }
   if (!planned.report.ok) return fail(planned.report);
+  const alloc = new FreeSpaceAllocator(planned.report.pool.freeRanges);
+  let soundProgram: Uint8Array | undefined, samples: Uint8Array | undefined;
+  if (songs.length) try {
+    soundProgram = rom.original('200-m1.m1').slice();
+    const put = installSongs(soundProgram, () => samples ??= rom.original('200-v4.v4').slice(), songs);
+    checkSongSite(base);
+    const words = Array.from({ length: 128 }, (_, i) => {
+      const slot = i >> 5, hole = Math.min(17, Math.max(0, (i & 31) - 1)), m = themeMusic.get(slot), own = holeSongs.get(slot)?.[hole];
+      return own !== undefined ? put.requests[own]! : courseSongRequest(base, Array.isArray(m) ? m[hole]! : m ?? slot);
+    });
+    const at = alloc.tryAlloc(SONG_HOOK_SIZE, 2, 'song patch');
+    if (at === undefined) throw new Error('no free program ROM space for the music patch (' + SONG_HOOK_SIZE + ' bytes)');
+    const hook = buildSongHook(at, words);
+    planned.image.write(at, hook.bytes); planned.image.write(hook.site.addr, hook.site.bytes);
+    musicReport = { songs: songRefs.map(r => assets.get(r)!.name), used: put.used, total: MUSIC_SPACE };
+  } catch (e) { issues.push({ level: 'error', code: 'music-space', message: 'Music: ' + (e as Error).message }); return fail(planned.report); }
   if (opts.planOnly) return { ok: !issues.some(i => i.level === 'error'), zip: new Uint8Array(0), report: { ...report(false, planned.report), ok: !issues.some(i => i.level === 'error') },
     plan: { image: planned.image, ...(planned.files ? { files: planned.files } : {}), assignments } };
   rom.p1().bytes.set(planned.image.bytes);
   if (planned.files) for (const [name, bytes] of planned.files) rom.raw(name).set(bytes);
+  if (soundProgram) rom.raw('200-m1.m1').set(soundProgram);
+  if (samples) rom.raw('200-v4.v4').set(samples);
 
   // ---- 4. names and artwork
-  const alloc = new FreeSpaceAllocator(planned.report.pool.freeRanges);
   const p1 = rom.p1();
   for (const [k, s] of slots.entries()) {
     if (s.identity === false) continue;

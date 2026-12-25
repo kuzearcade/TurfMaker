@@ -13,7 +13,7 @@ import { injectAssetStyles } from './styles';
 export interface LibraryPanelOptions { library: AssetLibrary; p1?: P1Image }
 export interface LibraryPanelHandle { element: HTMLElement; refresh(): void; destroy(): void }
 
-const KIND_LABEL: Record<string, string> = { object: 'Object', terrain: 'Terrain', backdrop: 'Theme (sky)', artwork: 'Artwork', emblem: 'Emblem' };
+const KIND_LABEL: Record<string, string> = { object: 'Object', terrain: 'Terrain', backdrop: 'Theme (sky)', artwork: 'Artwork', emblem: 'Emblem', music: 'Music' };
 
 export function mountAssetLibrary(container: HTMLElement, o: LibraryPanelOptions): LibraryPanelHandle {
   injectAssetStyles();
@@ -74,7 +74,7 @@ export function mountAssetLibrary(container: HTMLElement, o: LibraryPanelOptions
         h('td', {}, cb), h('td', {}, c ? cloneCanvas(c) : ''), h('td', {}, r.asset.name || r.id, h('div', { class: 'small' }, r.id)),
         h('td', {}, KIND_LABEL[r.asset.kind] ?? r.asset.kind), h('td', {}, r.asset.licence),
         h('td', {}, h('div', { class: 'row' },
-          h('button', { type: 'button', onclick: () => r.asset.kind === 'backdrop'
+          r.asset.kind === 'music' ? h('span', { class: 'small' }, 'Edit under File → Music…') : h('button', { type: 'button', onclick: () => r.asset.kind === 'backdrop'
             // custom themes have their own editor (src/themes-ui)
             ? void import('../themes-ui/editor').then(m => m.openThemeEditor({ library: lib, edit: r, ...(o.p1 ? { p1: o.p1 } : {}) })).then(x => x && say('Saved “' + x.asset.name + '”.'))
             : void openAssetEditor({ library: lib, edit: r, ...(o.p1 ? { p1: o.p1 } : {}) }).then(x => x && say('Saved “' + x.asset.name + '”.')) }, 'Edit'),

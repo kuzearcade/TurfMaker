@@ -11,6 +11,10 @@
 3. Optional: tick **Remember on this device** to keep the zip in this browser's storage (IndexedDB).
    Use **File > Forget ROM** to remove it. The ROM never leaves your computer.
 
+**Only want to play the Christmas courses?** Open <https://turfmaker.app/#christmas>, choose your `turfmast.zip` and press **Make the Christmas ROM**. The new
+`turfmast.zip` lands in your downloads, with all four courses in it. The same button is on the normal start page after you chose your ROM, and in the editor under
+File → **Ready-made course sets…**. Keep your original file: the new one has the same name.
+
 ## 2. The screen
 
 - **Top bar:** File menu, undo/redo, course tabs (several courses can be open), Course settings,
@@ -107,6 +111,11 @@ share, **Import theme…** reads one (or an asset pack), **Duplicate…** copies
 their custom themes when "Embed my assets" is on, and the export writes them into the ROM (sprite tiles,
 palettes and a small patch; the export dialog shows the space used). Format notes:
 [custom-themes.md](format/custom-themes.md).
+
+### Music
+
+Under **Music** in the course settings or the hole inspector you choose one of the original tunes or a song. File → **Music…** lists the songs, plays them and imports your own MIDI files.
+Everything about files, limits and licences: [music.md](music.md).
 
 ## 7. Names and artwork
 

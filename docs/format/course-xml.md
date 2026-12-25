@@ -24,6 +24,9 @@ Parsing rules: DOCTYPE/ENTITY declarations are refused, 16 MiB size cap, every n
 terrain length must equal width*height, files from newer format versions are refused with a message.
 The writer is deterministic: save -> load -> save gives identical text.
 
+Songs: the optional attribute `song` on `<themes>` (whole course) and `<hole>` (one hole) names a music asset, for example `user:my-song`. Older versions of the
+editor ignore it and play the original music. See [music.md](music.md).
+
 ## .ntmset.xml (src/core/xml/set-xml.ts)
 
 One to four courses in one file.

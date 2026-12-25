@@ -17,6 +17,11 @@ unless the export needs it.
   0x63F38 (d2), 0x678F8 (d0), 0x679E2 (d0), 0x67A40 (d0), 0x7B5A2 (d5), 0x637B4 (cmp 3), 0x63D2A (cmp 2);
   music: 0x58862 (d0).
 
+## Song patch (src/core/patches/song-hook.ts)
+
+Used when a course has its own songs; it takes the place of the music half of the theme patch. The three instructions at 0x58862 become a call to a routine that reads the sound request from a
+4 x 32 word table (slot * 32 + hole). Details: [music.md](music.md).
+
 ## Custom theme band patch (src/core/themes-custom/patch.ts)
 - Replaces the 24-byte band entry pick at 0x63F38 with `jsr pick` + the two pointer loads from the returned
   entry; a 128-byte (slot, hole) band table and an extended copy of the 0x612B4 entries (originals first, then

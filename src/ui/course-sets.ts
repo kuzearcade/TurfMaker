@@ -109,7 +109,7 @@ function courseThumb(c: Course): HTMLElement {
   return h('span', { class: 'muted small' }, 'no picture');
 }
 
-export function openReadyMade(d: { dialog: Dialog; open: (set: CourseSet) => void }): void {
+export function openReadyMade(d: { dialog: Dialog; open: (set: CourseSet) => void; /** the "make the ROM now" control */ maker?: (set: CourseSet) => HTMLElement }): void {
   const cards = bundledSets().map(xml => {
     const set = courseSetFromXml(xml);
     return h('section', { class: 'set-card', 'data-set': set.name },
@@ -117,10 +117,10 @@ export function openReadyMade(d: { dialog: Dialog; open: (set: CourseSet) => voi
       h('div', { class: 'set-courses' }, set.courses.map(({ slot, course }) => h('div', { class: 'tp-card' }, courseThumb(course), h('strong', {}, course.meta.name),
         h('div', { class: 'small muted' }, SLOT_NAMES[slot] + ' slot · par ' + course.holes.reduce((n, x) => n + x.par, 0)), h('div', { class: 'small' }, course.meta.description)))),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'primary', onclick: () => { dlg.close(); dlg.remove(); d.open(set); } }, 'Open all ' + set.courses.length + ' courses'),
-        h('span', { class: 'small muted' }, 'by ' + set.author + ' · ' + set.licence)));
+        h('span', { class: 'small muted' }, 'by ' + set.author + ' · ' + set.licence)), d.maker?.(set) ?? null);
   });
   const dlg = d.dialog('Ready-made course sets', [
-    h('p', { class: 'small' }, 'Finished courses that come with the editor. They open as normal tabs: change them as you like, or go straight to Export ROM, which fills all their slots.'),
+    h('p', { class: 'small' }, 'Finished courses that come with the editor. They open as normal tabs: change them as you like, or make the finished ROM right here.'),
     h('div', { class: 'tp-body' }, cards)], [['Close', () => {}]]);
   dlg.classList.add('third-party', 'ready-made');
 }

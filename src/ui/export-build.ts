@@ -180,6 +180,7 @@ export function pipelineBudget(rom: RomSet, r: PipelineReport, choices: SlotChoi
   const label = { 'water-band': 'Water-crossing bands', cliff: 'Cliff pictures', waterfall: 'Waterfall sounds' } as const;
   for (const u of sharedTableUsage(rom.originalP1(), use)) rows.push({
     label: label[u.table] + ' (shared by all courses: ' + u.bySlot.map((n, s) => SLOT_NAMES[s] + ' ' + n).join(', ') + ')', used: u.used, total: u.capacity, unit: 'entries' });
+  if (r.music) rows.push({ label: 'Own music (' + r.music.songs.join(', ') + '): sound program space', used: r.music.used, total: r.music.total, unit: 'bytes' });
   for (const id of r.identity) rows.push(...identityBudget(id.slot, id));
   if (r.identity.length && r.artworkFree !== undefined) {
     const used = r.identity.reduce((s, id) => s + id.bytesAllocated, 0);

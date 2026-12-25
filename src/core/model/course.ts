@@ -35,6 +35,8 @@ export type CourseIndex = 0 | 1 | 2 | 3;
 export interface CourseThemes {
   /** music: one course for every hole, 'holes' = follow each hole's scenery theme, 'custom' = Hole.music */
   music?: CourseIndex | 'holes' | 'custom';
+  /** own music on every hole: ref of a 'music' asset (user:/pack:); replaces 'music' */
+  song?: string;
   voice?: CourseIndex;
   clubhouse?: CourseIndex;
   scorecard?: CourseIndex;
@@ -73,6 +75,8 @@ export interface Hole {
   wind: { enabled: boolean };
   /** music course for this hole when CourseThemes.music === 'custom' */
   music?: CourseIndex;
+  /** own music on this hole: ref of a 'music' asset; replaces the course's song and music */
+  song?: string;
   /** yardage shown in the game (3 digits); undefined = automatic estimate */
   yardage?: number;
   extra?: Record<string, string>; // forward-compatible key/values from newer editors

@@ -9,6 +9,7 @@ import type { ValidationReport, FileStatus } from '../core/rom/validate';
 import { rememberRom, loadRememberedRom, forgetRom } from './persist';
 import { schemeToggle } from './color-scheme';
 import { openAbout } from './about';
+import { linkedSet, readySets, romMaker } from './quick-rom';
 
 const STATUS_TEXT: Record<FileStatus, string> = { ok: 'OK', missing: 'Missing', mismatch: 'Different contents', 'wrong-size': 'Wrong size' };
 
@@ -28,11 +29,16 @@ export function mountGate(root: HTMLElement, opts: GateOptions): void {
     onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void choose(); } } },
     h('p', {}, 'Drop your ', h('code', {}, 'turfmast.zip'), ' here'), h('p', { class: 'muted' }, 'or'), chooseBtn);
   dropZone(drop, f => void load(f));
+  // a link such as #christmas: go for the finished ROM instead of the editor
+  const wanted = linkedSet(location.hash);
 
   const page = h('main', { class: 'gate', 'aria-labelledby': 'gate-title' },
     h('div', { class: 'gate-top' }, schemeToggle()),
     h('h1', { id: 'gate-title' }, 'Turf Maker'),
     h('p', { class: 'lead' }, 'Build your own golf courses for Neo Turf Masters, then play them in an emulator or on real hardware.'),
+    h('section', { class: 'gate-card gate-sets' }, readySets().map(s => h('div', {}, h('h2', {}, s.name === 'Christmas' ? '🎄 Play the Christmas courses' : 'Play ' + s.name),
+      h('p', {}, s.description),
+      h('p', { class: 'small' }, h('strong', {}, 'Two steps: '), '1. choose your own turfmast.zip below, 2. press "Make the ' + s.name + ' ROM". You get a new turfmast.zip with all ' + s.courses.length + ' courses, ready to play.')))),
     h('section', { class: 'gate-card' },
       h('h2', {}, 'Bring your own ROM'),
       h('p', {}, 'This editor contains no game graphics, data or code. It needs your own MAME ', h('code', {}, 'turfmast.zip'),
@@ -57,7 +63,10 @@ export function mountGate(root: HTMLElement, opts: GateOptions): void {
     status.textContent = 'Checking the ROM remembered on this device…';
     try {
       const rom = await RomSet.fromZip(saved);
-      if (rom.validation.ok) { opts.onReady(rom, { remembered: true }); return; }
+      if (rom.validation.ok) {
+        if (wanted) { status.textContent = 'Your remembered ROM is ready to use.'; offer(rom, true); } else opts.onReady(rom, { remembered: true });
+        return;
+      }
       status.textContent = 'The remembered ROM no longer validates; please choose your turfmast.zip again.';
       await forgetRom();
     } catch { status.textContent = 'The remembered ROM could not be read; please choose your turfmast.zip again.'; await forgetRom(); }
@@ -86,14 +95,20 @@ export function mountGate(root: HTMLElement, opts: GateOptions): void {
     }
     showReport(rom.validation, file.name);
     if (!rom.validation.ok) return;
+    offer(rom, false, bytes);
+  }
+
+  /** The ROM is good: make a ready-made ROM right away, or open the editor. */
+  function offer(rom: RomSet, remembered: boolean, bytes?: Uint8Array): void {
     const remember = h('input', { type: 'checkbox', id: 'remember-rom' }) as HTMLInputElement;
+    const open = h('button', { class: wanted ? '' : 'primary', type: 'button', onclick: async () => {
+      if (bytes && remember.checked) { try { await rememberRom(bytes); } catch { /* storage refused: continue without */ } }
+      opts.onReady(rom, { remembered: remembered || remember.checked });
+    } }, 'Open the editor');
     replace(actions,
-      h('label', { class: 'check', for: 'remember-rom' }, remember, ' Remember this ROM on this device'),
-      h('button', { class: 'primary', type: 'button', onclick: async () => {
-        if (remember.checked) { try { await rememberRom(bytes); } catch { /* storage refused: continue without */ } }
-        opts.onReady(rom, { remembered: remember.checked });
-      } }, 'Open the editor'));
-    (actions.querySelector('button.primary') as HTMLButtonElement | null)?.focus();
+      bytes ? h('label', { class: 'check', for: 'remember-rom' }, remember, ' Remember this ROM on this device') : null, open,
+      readySets().map(s => romMaker(rom, s, wanted?.name === s.name)));
+    (wanted ? actions.querySelector<HTMLButtonElement>('.rom-maker button') : open)?.focus();
   }
 
   function showReport(v: ValidationReport, name: string): void {

@@ -51,9 +51,11 @@ function holeKey(h: ModelHole, slot: number, index: number, course: Course): str
  * Build (or reuse) the patched image showing course.holes[index] in 'slot'. Undefined when the
  * hole cannot be exported yet (the panel then runs the original image without custom assets).
  */
-export function patchedPreview(rom: RomSet, course: Course, index: number, slot: number): PatchedPreview | undefined {
-  const h = course.holes[index];
-  if (!h || index >= HOLES || slot < 0 || slot > 3) return undefined;
+export function patchedPreview(rom: RomSet, whole: Course, index: number, slot: number): PatchedPreview | undefined {
+  // songs change nothing in a picture: leave them out of the key and the plan
+  const { song: _s, ...themes } = whole.themes ?? {}, course: Course = { ...whole, ...(whole.themes ? { themes } : {}) };
+  const { song: _t, ...h } = course.holes[index] ?? ({} as Partial<ModelHole>) as ModelHole;
+  if (!course.holes[index] || index >= HOLES || slot < 0 || slot > 3) return undefined;
   const key = holeKey(h, slot, index, course);
   if (cache && cache.rom === rom && cache.key === key) return cache.value;
   let value: PatchedPreview | undefined;

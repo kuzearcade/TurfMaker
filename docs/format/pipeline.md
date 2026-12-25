@@ -73,6 +73,8 @@ objects, textures or artwork were written). Issues have levels `error` (nothing 
    the C1/C2 tiles those frames use unchanged.
 9. **Zip**: only changed files get new bytes; all other entries keep their original data and dates.
 
+Songs are encoded before anything is written and installed into 200-m1.m1 (and 200-v4.v4 for the sleigh bells) at the end, see [music.md](music.md). `report.music` lists them with the space used.
+
 ## Pictures and digits
 
 * Scorecard par rows and HUD labels reuse digit shapes harvested from the original frames. Digits the

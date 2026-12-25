@@ -21,13 +21,14 @@ describe('third party packs', () => {
       if (a.author === 'Turf Maker') { // our own work: nothing to link to
         expect(a.source, a.id).toBeUndefined(); expect(line, a.id).toContain('| Turf Maker | own work |'); continue;
       }
-      expect(a.source, a.id).toMatch(/^https:\/\/(polyhaven\.com|opengameart\.org|kenney\.nl)\//);
+      expect(a.source, a.id).toMatch(/^https:\/\/(polyhaven\.com|opengameart\.org|kenney\.nl|commons\.wikimedia\.org)\//);
       expect(line, a.id).toContain('| ' + a.author + ' | ' + a.source + ' |');
+      if (a.kind === 'music') { expect(credits, a.id).toContain(a.author); expect(credits + CREDITS.map(c => c.role).join(), a.id).toContain(a.name); continue; }
       for (const n of a.author.replace(/ \(.*\)$/, '').split(/, (?!after)/)) expect(credits, a.id).toContain(n);
     }
   });
   it('pictures have the sizes and colour counts the game can show', () => {
-    for (const a of all) {
+    for (const a of all.filter(x => x.kind !== 'music')) {
       const i = decodePng(base64ToBytes(a.frames[0]!.png)), colours = new Set<number>();
       for (let k = 0; k < i.width * i.height; k++) if (i.data[k * 4 + 3]) colours.add((i.data[k * 4]! << 16) | (i.data[k * 4 + 1]! << 8) | i.data[k * 4 + 2]!);
       if (a.kind === 'backdrop') { expect([i.width, i.height], a.id).toEqual([512, 96]); expect(colours.size, a.id).toBeLessThanOrEqual(60); }

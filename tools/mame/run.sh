@@ -10,6 +10,7 @@
 #   --hang N          frames before a stuck CPU counts as a hang (default 600)
 #   (MAME always runs headless and muted: -video none -sound none)
 #   --nvram DIR       reuse an nvram dir (soft DIPs, best scores); default fresh per run
+#   --wav FILE        also write the game's sound to a WAV file (still muted; WAVs of the original music are game data: local/ only)
 #   --mame PATH       MAME binary. Default /usr/games/mame
 #   --jump C:H[:G]    no SCRIPT needed: fast route to the tee of course C (0-3), hole H (1-18), golfer G (0-5),
 #                     snapshot snap/tee.png, exit ok (same route as the browser panel's "Jump straight to this hole")
@@ -18,7 +19,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
 zip="$repo/mame_roms/turfmast.zip"; bioszip="$repo/mame_roms/neogeo.zip"
-system=mvs; bios=""; out=""; frames=200000; hang=600; nvram=""; mame=/usr/games/mame; script=""; jump=""
+system=mvs; bios=""; out=""; frames=200000; hang=600; nvram=""; wav=""; mame=/usr/games/mame; script=""; jump=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --zip) zip="$(realpath "$2")"; shift 2;;
@@ -29,9 +30,10 @@ while [[ $# -gt 0 ]]; do
     --frames) frames="$2"; shift 2;;
     --hang) hang="$2"; shift 2;;
     --nvram) nvram="$(realpath -m "$2")"; shift 2;;
+    --wav) wav="$(realpath -m "$2")"; shift 2;;
     --mame) mame="$2"; shift 2;;
     --jump) jump="$2"; shift 2;;
-    -h|--help) sed -n 2,17p "$0"; exit 0;;
+    -h|--help) sed -n 2,18p "$0"; exit 0;;
     -*) echo "unknown option $1" >&2; exit 1;;
     *) script="$(realpath "$1")"; shift;;
   esac
@@ -71,6 +73,7 @@ else
   sysargs=(turfmast -bios "$bios")
 fi
 vargs=(-video none -sound none -nothrottle -seconds_to_run 36000)   # always headless + muted (project rule)
+[[ -z "$wav" ]] || vargs+=(-wavwrite "$wav")
 
 NTMH_OUT="$out" NTMH_SCRIPT="$script" NTMH_LIMIT="$frames" NTMH_HANG_FRAMES="$hang" \
 "$mame" "${sysargs[@]}" -rompath "$rp" -noreadconfig "${vargs[@]}" -skip_gameinfo -nomouse \
