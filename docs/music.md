@@ -107,10 +107,10 @@ Songs that come with the editor must be **CC0** or our own; see [packs/README.md
 | Song | Tune | Used on |
 |---|---|---|
 | Jingle Bells | James Lord Pierpont, 1857 | Snowman Valley |
-| Silent Night | Franz Xaver Gruber, 1818 | Trail of Lights |
+| Deck the Halls | traditional Welsh melody | Trail of Lights |
 | Go, Tell It on the Mountain | traditional spiritual | Summit Ridge |
 | We Wish You a Merry Christmas | traditional English carol | North Pole |
-| Deck the Halls | traditional Welsh melody | free to use |
+| Silent Night | Franz Xaver Gruber, 1818 | free to use |
 | Good King Wenceslas | medieval melody | free to use |
 
 MIDI files by Peter Gerloff (Rabanus Flavus) from Wikimedia Commons, CC0 1.0; arrangement, drums and sleigh bells by Turf Maker.

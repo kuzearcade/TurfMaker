@@ -97,6 +97,6 @@ describe('the ready-made Christmas set', () => {
   it('has a song of its own for each course, embedded and playable', () => {
     const s = courseSetFromXml(readFileSync('courses/christmas/christmas.ntmset.xml', 'utf8'));
     const songs = s.courses.map(({ course: c }) => { const a = embeddedAssetMap(c).get(c.themes!.song!); return isMusicAsset(a) ? [a.id, encodeMusic(a).song.entries.length > 2] : undefined; });
-    expect(songs).toEqual([['jingle-bells', true], ['silent-night', true], ['go-tell-it', true], ['merry-christmas', true]]);
+    expect(songs).toEqual([['jingle-bells', true], ['deck-the-halls', true], ['go-tell-it', true], ['merry-christmas', true]]);
   });
 });
