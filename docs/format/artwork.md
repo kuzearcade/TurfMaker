@@ -31,7 +31,7 @@ set's working P1, C1 and C2 and returns a report:
 - `context.allowSpareTiles` lets the tile pool fall back to long runs of blank tiles that no
   frame references (see below); the report then carries a warning.
 
-Picture keys: `holePicture/1..18`, `strip/1..18`, `hudLabel/1..18`, `parRow/front`,
+Picture keys (the full-screen `scene/...` keys are described under "Scene pictures"): `holePicture/1..18`, `strip/1..18`, `hudLabel/1..18`, `parRow/front`,
 `parRow/back`, `banner/stroke`, `banner/match`, `logo/emblem`, `logo/text`, `panel/map`,
 `panel/label`, `card/photo`, `card/name`.
 
@@ -189,10 +189,72 @@ Checked in MAME (headless, muted): slot 0 with Australia scenery shows the beach
 beach best-score picture with its palm overlay; slot 3 with Germany scenery shows the castle
 best-score picture without the overlay.
 
+## Scene pictures (src/core/scenes)
+
+A course can bring its own picture for three screens. They are overrides like every other replaced picture
+(artwork assets in the course file), but they are written by the planner (export step 3c), not by
+`applyIdentity`, because they share sprite tiles with custom objects and skies.
+
+| Key | Size | Replaces |
+|---|---|---|
+| `scene/intro` | 320x224 | the picture after a course is picked, and the one behind the best scores |
+| `scene/clubhouse` | 320x112 | the window of the FINAL DAY START screen: sky band, house, trees and lawn |
+| `scene/reaction` | 320x224 | the backdrop behind the golfer after every hole (also match play, the final placing and the staff roll) |
+
+- **Picture.** Any size is cropped to the middle at export; the dialog stores it already framed. The game
+  shows 304 columns, so 8 pixels on each side are hidden. `prepareTilePicture`
+  (src/core/customassets/tile-picture.ts) fits up to 16 palettes of 15 colours; each 16x16 tile uses one.
+  Without repeated tiles the pictures need 280, 140 and 280 sprite tiles.
+- **Palette slots 0x10-0x1F.** Nothing else on these screens uses them and every later screen loads its
+  own again (checked by filling them with junk on each of the three screens and playing on).
+- **Cell maps** are {tile, attribute} pairs, column by column, as for the sky bands. The full-screen maps have
+  16 rows of which rows 1-14 are visible; rows 0 and 15 repeat the edge rows mirrored.
+- **Intro.** Only data: the 12-byte course record at 0x6B28E (palette list, scenery record, no second layer)
+  and the best-score tables 0x74570 / 0x74580. The second layer of the fourth course is switched off through
+  the patch at 0x73DA8 (see Scenery).
+- **Clubhouse.** The routine at 0x782E6 (8 bytes) is replaced by a call: a slot with a picture draws 20 x 7
+  cells at the band's place and goes on at 0x78356. The 20 bytes at 0x7839C that start the house and tree
+  sprites become a second call: with a picture it goes on at 0x783BA, which also skips the lawn strip and
+  the roof snow of the ground colours. The golfer and the lettering are separate and stay in front.
+- **Between holes.** The first instruction of 0x7B5A2 (6 bytes) becomes a call. The original backdrop is a ring
+  of 32 columns that starts at a random place and moves left one pixel about every seven frames. A custom one starts
+  at its left edge, and the 12 columns past the picture are its mirror image, so the movement shows no
+  edge for about 24 seconds (then the join of the ring would come into view; the screens seen in the tests ended sooner). **The spectators are sprites of their own**
+  (started at 0x7B53E, palettes allocated at run time), so they stay in front of the picture. Slots
+  without a picture run the bytes the site held before, including the call of the round-theme patch.
+- Equal tiles, maps, palettes and lists are stored once across slots and screens.
+- A missing or unreadable picture gives a warning and the original stays. Too little room is an error
+  (`scene-tiles`, `scene-space`).
+
+### Tiles of original pictures nothing shows any more (reclaim.ts)
+
+The spare blank tiles (854 on the original ROM) are the first part of the pool that custom objects, skies and
+scenes draw from. The planner then adds the tiles of original pictures the export no longer shows:
+
+- a sky band, when no hole of any slot shows it and no ranking screen draws it;
+- a course intro (both layers of the fourth), when no slot shows that course's scenery;
+- a reaction backdrop, when no hole of a slot without its own picture has that visual course;
+- the lawn strip of the ranking screen, when all four slots have a clubhouse picture.
+
+A map is only freed when every pointer to it in the program ROM is one of the known table entries, and a tile only when no
+frame of the frame bank uses it, it is outside the hole-map range, and no other word of the region holding all cell
+maps (0x239298-0x24F884) could mean it. The scorecard backgrounds lie in that region and are never freed; the
+staff roll shows those and the reaction backdrops. The house and tree frames are also drawn by the golfer view,
+so they stay. The maps' own program ROM space is reused.
+
+With all four slots exported, a custom sky on every hole and all three scenes everywhere, 2990 tiles are added:
+3844 instead of 854. One slot alone gains the tiles only its own pictures used (708 and 722 in two
+tests). `ExportReport.tilePool` has the numbers and the export's checks compare every picture that can still
+be shown, cells and tiles, with the original.
+
+Checked in MAME (headless, muted) with many-coloured test pictures: all four slots with four custom skies, with snow
+ground, and one slot alone; the reaction screen on several holes with all six golfers, the winning, disappointed and match-play poses,
+the final placing, best scores, the staff roll (first place forced) and 40,000 frames of attract mode. In the
+same runs on an export that leaves the freed tiles unused, none of them was ever on screen.
+
 ## Not done yet
 
 - The AES memory-card screen was not checked in the emulator (the harness has no memory-card
   option and the summary screen needs a saved game on a card); the string is verified by
   reading it back only.
-- No user-image override for the scenery itself (only the choice among the four originals).
-- The staff-roll course images (identity.md item 10) are not regenerated.
+- The staff-roll course images are the scorecard backgrounds and stay original.

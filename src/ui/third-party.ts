@@ -1,5 +1,5 @@
 /**
- * "Third Party Content" window: the CC0 skies and objects that ship with the editor (packs/), each with
+ * "Third Party Content" window: the CC0 skies, objects and ground textures that ship with the editor (packs/), each with
  * its author, licence and source link, plus our own hole templates (./hole-templates.ts).
  */
 import { h, announce } from './dom';
@@ -44,7 +44,7 @@ export function openThirdParty(d: ThirdPartyDeps): void {
   const c = store.course, hi = store.holeIndex;
   if (!c) return;
   const items = (d.library?.enabledAssets() ?? []).filter(r => r.bundled);
-  const skies = items.filter(r => isThemeAsset(r.asset)), objects = items.filter(r => r.asset.kind === 'object');
+  const skies = items.filter(r => isThemeAsset(r.asset)), objects = items.filter(r => r.asset.kind === 'object'), textures = items.filter(r => r.asset.kind === 'terrain');
   const picture = (r: ResolvedAsset): HTMLElement => {
     try { const cv = rgbaToCanvas(pngBase64ToRgba(r.asset.frames[0]!.png)); cv.setAttribute('aria-hidden', 'true'); return cv; } catch { return h('span', {}, '?'); }
   };
@@ -66,6 +66,13 @@ export function openThirdParty(d: ThirdPartyDeps): void {
       store.objectBrush = item; store.setTool('object'); dlg.close(); dlg.remove(); d.picked(); announce('"' + r.asset.name + '" is ready: click the map to place it.');
     } }, 'Place on the map'));
 
+  const texture = (r: ResolvedAsset) => h('div', { class: 'tp-card tp-texture', 'data-ref': r.ref }, h('div', { class: 'tp-pic' }, picture(r)), h('strong', {}, r.asset.name), creditLine(r.asset),
+    h('div', { class: 'small muted' }, r.asset.behaviour.kind === 'surface' && r.asset.behaviour.surface === 5 ? 'plays as out of bounds' : 'plays as water'),
+    h('button', { type: 'button', class: 'small', onclick: () => {
+      const item = ports.catalogue.byId(r.ref); if (!item) return;
+      store.brush = item; store.setTool('paint'); dlg.close(); dlg.remove(); d.picked(); announce('"' + r.asset.name + '" is ready: paint with it on the map.');
+    } }, 'Paint with it'));
+
   const ready = !!(d.p1 && d.words && ports.surfacePainter?.get());
   const use = (t: HoleTemplate) => {
     const painter = ports.surfacePainter?.get(); if (!painter || !d.p1 || !d.words) return;
@@ -84,11 +91,12 @@ export function openThirdParty(d: ThirdPartyDeps): void {
   };
 
   const dlg = d.dialog('Third Party Content', [
-    h('p', { class: 'small' }, 'Skies and objects made by other artists, who released them under ', link(CC0_URL, 'CC0 1.0'), ' (public domain dedication): you may use and share them freely. Credit is not required, but we name every author. They were cropped, scaled and reduced to the game\'s colours for Turf Maker; the authors do not endorse it.'),
+    h('p', { class: 'small' }, 'Skies, objects and ground textures, nearly all made by other artists, who released them under ', link(CC0_URL, 'CC0 1.0'), ' (public domain dedication): you may use and share them freely. Credit is not required, but we name every author. The few by Turf Maker are our own work under the same terms. The pictures were cropped, scaled and reduced to the game\'s colours for Turf Maker; the authors do not endorse it.'),
     h('div', { class: 'tp-body' },
       h('h3', {}, 'Skies'), h('p', { class: 'small muted' }, 'A sky uses up to 192 of the roughly 850 free picture tiles of an export, so an export holds for example four different skies, or two skies and about five typical objects.'),
       skies.length ? h('div', { class: 'tp-grid wide' }, skies.map(sky)) : none('skies'),
       h('h3', {}, 'Objects'), objects.length ? h('div', {}, h('p', { class: 'small muted' }, 'Each different object needs tiles from the same free space as the skies, because the game also stores it in several sizes for the 3D view. Placing the same object again costs nothing. The export says when the space is full.'), h('div', { class: 'tp-grid' }, objects.map(object))) : none('objects'),
+      textures.length ? [h('h3', {}, 'Ground textures'), h('p', { class: 'small muted' }, 'Seen on the overhead map and during ball flight. The view behind the golfer keeps the standard look of the surface. Each is made for the ground it is named after: snow, or moonlit snow.'), h('div', { class: 'tp-grid' }, textures.map(texture))] : null,
       h('h3', {}, 'Hole templates'), h('p', { class: 'small muted' }, 'Original layouts by the Turf Maker project (MIT licence), built on classic golf design ideas. A template replaces everything on hole ' + (hi + 1) + ' except its theme, wind and music; one Undo brings the old hole back.'),
       h('div', { class: 'tp-grid' }, HOLE_TEMPLATES.map(template))),
   ], [['Close', () => {}]]);

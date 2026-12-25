@@ -8,7 +8,7 @@ import { OVERHEAD_PALETTE_LIST_ADDR, PERSPECTIVE_PALETTE_LIST_ADDR, readPaletteR
 import { COURSE_INDEX, HOLE_NUMBER } from '../src/core/patches/theme-hook';
 import {
   GROUND_KINDS, groundColour, greenColour, perspectiveGreens, overheadGreens, puttPanel, puttRestoreList, greenSprites,
-  greensSites, checkGreensSites, buildGreensCode, writeGreensPatch, writeTreePatch, TREE_ALLOC_SITES, MOUND_SITE,
+  greensSites, checkGreensSites, buildGreensCode, writeGreensPatch, writeTreePatch, TREE_ALLOC_SITES, MOUND_SITE, ROCK_SITE,
 } from '../src/core/themes-custom';
 
 const GRASS = { r: 0, g: 12, b: 2 }, GREEN = { r: 6, g: 18, b: 4 }, WATER = { r: 2, g: 10, b: 24 };
@@ -20,7 +20,7 @@ function rom(): P1Image {
   list(PERSPECTIVE_PALETTE_LIST_ADDR, [[0x10, 2], [0x1b, 2], [0x1d, 2]]);
   list(OVERHEAD_PALETTE_LIST_ADDR, [[0x10, 2], [0x11, 5], [0x18, 2], [0x1a, 2], [0x28, 0], [0x30, 2]]);
   for (const s of greensSites()) p.write(s.addr, s.original);
-  for (const at of [...TREE_ALLOC_SITES, MOUND_SITE]) { p.w16(at, 0x4eb9); p.w32(at + 2, 0xb9a22); }
+  for (const at of [...TREE_ALLOC_SITES, MOUND_SITE, ROCK_SITE]) { p.w16(at, 0x4eb9); p.w32(at + 2, 0xb9a22); }
   return p;
 }
 
@@ -41,7 +41,7 @@ describe('putting greens of a ground', () => {
     expect(over[0]!.palette.slice(1, 4)).toEqual([groundColour('snow', GRASS), greenColour('snow', GREEN), WATER]);
     expect(over[1]!.palette.slice(1, 4)).toEqual([greenColour('snow', GRASS), greenColour('snow', GREEN), WATER]);
     expect(puttPanel(p, 'dry').map(g => g.slot)).toEqual([0x30]);
-    expect(greenSprites(p, 'desert').map(x => x.bank)).toEqual([0x0a, 0x04, 0x02, 0x6d]);
+    expect(greenSprites(p, 'desert').map(x => x.bank)).toEqual([0x0a, 0x04, 0x02, 0x6d, 0x16, 0x249]);
   });
   it('the putting screen gets every overhead ground slot back, never the sky', () => {
     expect(puttRestoreList(rom(), [[0x10, 100], [0x10, 101]], [[0x30, 102]])).toEqual([[0x10, 101], [0x11, 5], [0x18, 2], [0x1a, 2], [0x30, 102]]);

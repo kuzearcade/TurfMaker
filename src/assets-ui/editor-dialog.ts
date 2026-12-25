@@ -8,6 +8,7 @@ import type { P1Image } from '../core/rom/p1';
 import type { RgbaImage } from '../core/gfx/image';
 import { toIndexed, type DitherMode } from '../core/customassets/quantize';
 import { previewTextureColours, textureLayout } from '../core/customassets/terrain';
+import { GROUND_KINDS, GROUND_NAMES, isGroundKind, type GroundKind } from '../core/themes-custom/ground';
 import { previewObject, hardwareColours, type PreparedObject } from '../core/customassets/objects';
 import { indexedToRgba } from '../core/artgen/indexed';
 import { estimateObjectBudget, usedColours, type AssetLibrary, type LibraryAsset, LibraryError, slugId } from '../core/library';
@@ -28,6 +29,8 @@ export interface AssetEditorOptions {
   edit?: LibraryAsset;
   /** start in terrain-texture mode */
   kind?: 'object' | 'terrain';
+  /** ground colour of the open hole: terrain textures are previewed on it first */
+  ground?: GroundKind;
   /** pre-loaded picture (tests, paste) */
   image?: RgbaImage;
 }
@@ -113,6 +116,10 @@ export function openAssetEditor(o: AssetEditorOptions): Promise<LibraryAsset | u
     const behRow = h('label', {}, 'Behaviour', behSel);
     const surfRow = h('label', {}, 'Plays like', surfSel);
     const texModeRow = h('label', { title: 'Single tile: one 16x16 tile everywhere. Repeating pattern: the whole picture (e.g. 32x32 or 64x64) repeats across cells, one game tile per 16x16 cell. Piece sheet: fill plus edge pieces in the 3x5 guide.' }, 'Texture layout', texModeSel);
+    // preview only: the export matches a texture to the ground of the holes that use it
+    let ground = o.ground;
+    const groundRow = h('label', { title: 'Preview only. The export matches the texture to the ground colour of the holes that use it.' }, 'Preview on',
+      sel([['', 'Normal grass'], ...GROUND_KINDS.map(k => [k, GROUND_NAMES[k]] as [string, string])], ground ?? '', v => { ground = isGroundKind(v) ? v : undefined; }, 'Preview on'));
     const colourWarnEl = h('div', { class: 'warnings', 'aria-live': 'polite' });
 
     const importBtn = h('button', { type: 'button', onclick: async () => { const f = await pickFile('image/*,.png'); if (f) await load(f); } }, 'Import picture…');
@@ -136,7 +143,7 @@ export function openAssetEditor(o: AssetEditorOptions): Promise<LibraryAsset | u
             modeBtn('collision', 'Collision box', 'Drag the area the ball hits')),
           prevBox, info),
         h('div', { class: 'col' },
-          h('label', {}, 'Type', kindSel), behRow, surfRow, texModeRow,
+          h('label', {}, 'Type', kindSel), behRow, surfRow, groundRow, texModeRow,
           h('label', {}, 'Colours', h('div', { class: 'row' }, colourInput, colourLabel)),
           h('label', {}, 'Dithering', ditherSel),
           h('label', {}, 'Name', txt(st.name, v => { st.name = v; }, { maxlength: '60', 'aria-label': 'Name' })),
@@ -213,7 +220,7 @@ export function openAssetEditor(o: AssetEditorOptions): Promise<LibraryAsset | u
     const updateGamePreview = () => {
       gamePreview = undefined;
       const fill = st.kind === 'terrain' ? terrainFill() : undefined;
-      if (fill && o.p1) { try { gamePreview = previewTextureColours(o.p1, fill, st.surface, st.dither); } catch { gamePreview = undefined; } }
+      if (fill && o.p1) { try { gamePreview = previewTextureColours(o.p1, fill, st.surface, st.dither, undefined, ground); } catch { gamePreview = undefined; } }
     };
 
     function draft(withFrames: boolean): UserAsset {
@@ -235,6 +242,7 @@ export function openAssetEditor(o: AssetEditorOptions): Promise<LibraryAsset | u
     function refresh(images = true): void {
       behRow.hidden = st.kind !== 'object';
       surfRow.hidden = st.kind !== 'terrain';
+      groundRow.hidden = st.kind !== 'terrain' || !o.p1;
       texModeRow.hidden = st.kind !== 'terrain';
       modeBtns.get('anchor')!.hidden = st.kind !== 'object';
       modeBtns.get('collision')!.hidden = st.kind !== 'object' || !st.behaviour.startsWith('obstacle');
@@ -355,7 +363,7 @@ export function openAssetEditor(o: AssetEditorOptions): Promise<LibraryAsset | u
         ctx.strokeStyle = 'rgba(255,255,255,.35)';
         for (let x = 0; x <= img.width; x += TERRAIN_CELL) { ctx.beginPath(); ctx.moveTo(x * k + .5, 0); ctx.lineTo(x * k + .5, prevCanvas.height); ctx.stroke(); }
         for (let y = 0; y <= img.height; y += TERRAIN_CELL) { ctx.beginPath(); ctx.moveTo(0, y * k + .5); ctx.lineTo(prevCanvas.width, y * k + .5); ctx.stroke(); }
-        const where = gamePreview ? 'in the game’s colours for this surface' : o.p1 ? 'in your colours (could not match game colours)' : 'in your colours (load the ROM to see the game’s colours)';
+        const where = gamePreview ? 'in the game’s colours for this surface' + (ground ? ' on ' + GROUND_NAMES[ground].toLowerCase() : '') : o.p1 ? 'in your colours (could not match game colours)' : 'in your colours (load the ROM to see the game’s colours)';
         info.textContent = st.texMode === 'sheet'
           ? 'Piece sheet, 16x16 pieces: row 1 nw/n/ne corners and edges, row 2 w/fill/e, row 3 sw/s/se, rows 4-5 inner corners. Only the fill piece is required; the game draws its own edges.'
           : st.texMode === 'pattern'

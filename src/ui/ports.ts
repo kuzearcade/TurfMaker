@@ -11,6 +11,8 @@ import type { RomSet } from '../core/rom/romset';
 import type { SurfacePainter } from '../core/autotile/editor-adapter';
 import type { TerrainTileCache } from '../core/catalogue/pixels';
 import type { GroundKind } from '../core/themes-custom/ground';
+import type { UserAsset } from '../core/model/asset';
+import type { RgbaImage } from '../core/gfx/image';
 
 export type CourseSource = 'usa' | 'germany' | 'japan' | 'australia' | 'shared' | 'custom' | 'pack';
 export type CatalogueGroup = 'terrain' | 'object' | 'special' | 'theme';
@@ -58,7 +60,7 @@ export interface TerrainRenderer {
   drawCells(ctx: CanvasRenderingContext2D, hole: Hole, x0: number, y0: number, x1: number, y1: number, dx: number, dy: number): void;
 }
 
-/** Ground colours of the holes' themes on the map (snow, desert, dry grass). */
+/** Ground colours of the holes' themes on the map (snow, desert, dry grass, moonlit snow). */
 export interface GroundColours {
   /** view option; off = the game's green everywhere */
   enabled: boolean;
@@ -66,6 +68,8 @@ export interface GroundColours {
   kindOf(theme: string): GroundKind | undefined;
   /** tiles to draw a hole with this theme (cached per ground) */
   tiles(theme: string): TerrainTileCache;
+  /** a custom texture as the game shows it on a hole with this theme; undefined = draw the picture itself (no ground colour) */
+  texture(theme: string, ref: string, asset: UserAsset, picture: RgbaImage): RgbaImage | undefined;
 }
 
 /** Draws an object centred at screen (sx, sy); scale = screen pixels per map unit. */

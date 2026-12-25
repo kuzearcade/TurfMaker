@@ -15,7 +15,7 @@ import type { IndexedImage } from '../artgen/indexed';
 import { Asm, D, A, abs, idx, imm, inc, dec, disp } from '../patches/asm';
 import { CodeBuf } from '../patches/m68k';
 import { COURSE_INDEX } from '../patches/theme-hook';
-import { groundColour, groundPalette, isGrass, pickGround, type GroundKind, type PatchSite } from './ground';
+import { groundColour, groundPalette, isGrass, isSnowy, nightColour, otherColour, pickGround, type GroundKind, type PatchSite } from './ground';
 import { leafColour } from './ground-trees';
 
 const LIST_LOADER = 0xb9bde, PALETTE_ALLOC = 0xb9a22, SPAWN_CHILD = 0x4c6, SPRITE_FROM_RECORD = 0x73760;
@@ -48,9 +48,13 @@ export function houseLawnIndex(pal: readonly Rgb5Color[]): number {
 /** Leaves and wooded hills on this ground. Desert as on the course; on dry grass halfway, a whole screen of autumn leaves looks like a fire. */
 export function pictureLeaf(kind: GroundKind, c: Rgb5Color): Rgb5Color {
   if (kind === 'snow') return snowLeaf(c);
+  if (kind === 'moonlit') return nightColour(leafColour(kind, c));
   const l = leafColour(kind, c), mid = (a: number, b: number) => (a + b) >> 1;
   return kind === 'dry' ? { r: mid(l.r, c.r), g: mid(l.g, c.g), b: mid(l.b, c.b) } : l;
 }
+
+/** The sky of the reaction screen by night. */
+const nightSky = (c: Rgb5Color): Rgb5Color => ({ r: Math.round(c.r * 0.28), g: Math.round(c.g * 0.32), b: Math.round(c.b * 0.5) });
 
 export interface PaletteSwap { bank: number; palette: Rgb5Color[] }
 
@@ -63,18 +67,18 @@ export function houseGround(base: P1Image, image: P1Image, kind: GroundKind): { 
     const bank = image.u16(HOUSE_PALETTES + 2 * s), pal = readBankPalette(base, bank), k = houseLawnIndex(pal);
     if (k < 0) continue;
     lawnGreen ??= pal[k]!;
-    put(bank, pal.map((c, i) => i === k ? groundColour(kind, c) : { ...c }));
+    put(bank, pal.map((c, i) => i === k ? groundColour(kind, c) : i ? otherColour(kind, c) : { ...c }));
   }
   for (let s = 0; s < 4; s++) {
     const bank = image.u16(HOUSE_TREE_PALETTES + 2 * s);
     put(bank, readBankPalette(base, bank).map((c, i) => {
       if (!i) return { ...c };
       if (lawnGreen && same(c, lawnGreen)) return groundColour(kind, c);
-      return isLeaf(c) ? pictureLeaf(kind, c) : { ...c };
+      return isLeaf(c) ? pictureLeaf(kind, c) : otherColour(kind, c);
     }));
     {
       const scene = base.u16(base.u32(POSE_LISTS + 4 * s) + 2);
-      put(scene, readBankPalette(base, scene).map((c, i) => i && isLeaf(c) ? pictureLeaf(kind, c) : { ...c }));
+      put(scene, readBankPalette(base, scene).map((c, i) => i && isLeaf(c) ? pictureLeaf(kind, c) : i && kind === 'moonlit' ? nightSky(c) : { ...c }));
     }
   }
   const poseLawn = base.u16(POSE_LAWN_LIST + 2);
@@ -115,6 +119,9 @@ function inside(p: Poly, x: number, y: number): boolean {
 /** Snow shades, dark to light (index 0 transparent). */
 export const SNOW_PALETTE: readonly Rgb5Color[] = [[0, 0, 0], [15, 19, 25], [19, 23, 28], [24, 27, 30], [28, 29, 31], [31, 31, 31]]
   .concat(Array.from({ length: 10 }, () => [31, 31, 31])).map(([r, g, b]) => ({ r: r!, g: g!, b: b! }));
+
+/** Roof snow of a snowy ground. */
+export const roofPalette = (kind: GroundKind): Rgb5Color[] => SNOW_PALETTE.map((c, i) => i && kind === 'moonlit' ? nightColour(c) : { ...c });
 
 /** Snow in the shape of the roof: the roof's own light and shade, in five snow shades. Undefined when nothing matches. */
 export function roofSnow(img: IndexedImage, pal: readonly Rgb5Color[], course: number): IndexedImage | undefined {
@@ -240,11 +247,11 @@ export function applyHouseGround(x: HouseContext): HouseReport {
     lawn[10] = bank >> 8; lawn[11] = bank & 0xff;
     lawns.push(put(lawn, 'clubhouse lawn ' + kind));
   }
-  const roofs = new Array<number>(4 * (x.kinds.length + 1)).fill(0), snow = x.kinds.indexOf('snow') + 1;
-  if (snow && x.snowSlots.size) {
-    const bank = x.allocPalettes([[...SNOW_PALETTE]], 'clubhouse roof snow palette')?.[0];
-    if (bank === undefined) return full;
-    const built = new Map<number, number>();
+  const roofs = new Array<number>(4 * (x.kinds.length + 1)).fill(0), snowy = x.kinds.filter(isSnowy);
+  if (snowy.length && x.snowSlots.size) {
+    const roofBanks = x.allocPalettes(snowy.map(roofPalette), 'clubhouse roof snow palettes');
+    if (!roofBanks) return full;
+    const built = new Map<number, number[]>();
     for (const s of x.snowSlots) {
       const frame = x.image.u32(HOUSE_FRAMES + 4 * s);
       const course = [0, 1, 2, 3].find(k => x.base.u32(HOUSE_FRAMES + 4 * k) === frame);
@@ -259,12 +266,12 @@ export function applyHouseGround(x: HouseContext): HouseReport {
         if (x.tiles.remaining < need) { rep.warnings.push('no sprite tiles left for the snow on the clubhouse roof'); break; }
         try {
           const b = buildFrame(cap, ox, oy, x.tiles), at = put(b.bytes, 'clubhouse roof snow ' + course);
-          const rec = at === undefined ? undefined : put(record(at, HOUSE_X, HOUSE_Y, ROOF_KEY, bank), 'clubhouse roof record ' + course);
-          if (rec === undefined) return full;
-          built.set(course, rec); rep.tiles += x.tiles.written.length - before;
+          const recs = at === undefined ? [] : roofBanks.map(bank => put(record(at, HOUSE_X, HOUSE_Y, ROOF_KEY, bank), 'clubhouse roof record ' + course));
+          if (at === undefined || recs.some(r => r === undefined)) return full;
+          built.set(course, recs as number[]); rep.tiles += x.tiles.written.length - before;
         } catch (e) { if (!(e instanceof TileBudgetError)) throw e; rep.warnings.push(e.message); break; }
       }
-      roofs[snow * 4 + s] = built.get(course)!;
+      built.get(course)!.forEach((rec, i) => { roofs[(x.kinds.indexOf(snowy[i]!) + 1) * 4 + s] = rec; });
     }
   }
   const at = [swapLists, lawns].map(l => l.some(v => v === undefined) ? undefined : put(longs(l as number[]), 'clubhouse tables'));

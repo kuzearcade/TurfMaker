@@ -36,7 +36,7 @@ licence covers only the project's own work; it grants nothing in Neo Turf Master
 
 ## Third Party Content
 
-The skies and objects under **Third Party Content** are by other artists, who released them under CC0 1.0
+The skies, objects and textures under **Third Party Content** are, apart from a few of our own, by other artists, who released them under CC0 1.0
 (public domain dedication). They are credited in the app (Help → Credits), and
 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) lists each item with its author, source and changes. The authors do
 not endorse Turf Maker. The hole templates in the same window are the project's own work (MIT).

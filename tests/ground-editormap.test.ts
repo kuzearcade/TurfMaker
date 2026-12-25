@@ -5,7 +5,7 @@ import { SpriteTiles } from '../src/core/gfx/sprite-tile';
 import { TerrainTileCache } from '../src/core/catalogue/pixels';
 import { encodePalette } from '../src/core/customassets/objects';
 import { OVERHEAD_PALETTE_LIST_ADDR, PALETTE_BANK_ADDR, RGB555_TABLE_ADDR, terrainPalettes } from '../src/core/gfx/palette';
-import { greenColour, groundColour, groundMapPalettes, newThemeAsset, MAP_GROUND_SOURCES, GROUND_KINDS, type GroundKind } from '../src/core/themes-custom';
+import { greenColour, groundColour, groundMapPalettes, newThemeAsset, MAP_GROUND_SOURCES, GROUND_KINDS, otherColour, type GroundKind } from '../src/core/themes-custom';
 import { RomGroundColours } from '../src/ui/ground-view';
 
 const GRASS = { r: 0, g: 12, b: 2 }, WATER = { r: 2, g: 10, b: 24 };
@@ -27,7 +27,7 @@ describe('ground colours on the editor map', () => {
     for (const kind of GROUND_KINDS) {
       const w = groundMapPalettes(p, kind).words;
       expect(w[0x11 * 16 + 1]).toBe(word(groundColour(kind, GRASS)));
-      expect(w[0x11 * 16 + 2]).toBe(word(WATER));
+      expect(w[0x11 * 16 + 2]).toBe(word(otherColour(kind, WATER)));
       expect(w[0x1a * 16 + 1]).toBe(word(greenColour(kind, GRASS)));
       expect(w.slice(0x120, 0x130)).toEqual(plain.words.slice(0x120, 0x130));
     }

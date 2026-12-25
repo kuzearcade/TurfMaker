@@ -1,6 +1,6 @@
 /**
- * Course thumbnail dialog: choose or drop a picture, frame it to the select-screen card (crop or
- * fit), pick the dithering, and see the card as the game draws it. Saving stores the framed 72 x 56
+ * Picture dialogs for the course thumbnail and the full-screen scene pictures: choose or drop a picture,
+ * frame it (crop or fit), pick the dithering, and see it as the game draws it. Saving stores the framed
  * picture in the course file (one undo step); nothing is uploaded anywhere.
  */
 import { h, announce } from './dom';
@@ -11,17 +11,20 @@ import { RomTileIndex, checkImageAgainstRom } from '../core/library/guard';
 import type { RgbaImage } from '../core/gfx/image';
 import type { UserAsset } from '../core/model/asset';
 import {
-  frameThumbnail, prepareThumbnail, previewCard, resampleArea, THUMBNAIL_KEY, THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT, MAX_THUMBNAIL_ZOOM,
+  framePicture, prepareThumbnail, previewCard, resampleArea, THUMBNAIL_KEY, THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT, MAX_THUMBNAIL_ZOOM,
   type ThumbnailFraming,
 } from '../core/identity/thumbnail';
 import { blobToRgba, rgbaToPngBase64, pngBase64ToRgba, imageFromTransfer, rgbaToCanvas } from '../assets-ui/image-io';
+import { prepareScene, SCENE_SIZES, MAX_SCENE_PALETTES, type SceneKey } from '../core/scenes/model';
+import { renderTilePicture } from '../core/customassets/tile-picture';
+import { SCENE_LABELS, SCENE_NOTES } from './artwork-preview';
 import { artworkOverrides } from './export-integration';
 import { overrideCommand, resetCommand } from './artwork-override';
 import { pickFile } from './files';
 
 const MAX_FILE_BYTES = 16 * 1024 * 1024;
 const TYPES = /^image\/(png|jpeg|webp|gif|bmp)$/;
-/** Pictures are reduced to this size for framing; the card shows 72 x 56 pixels. */
+/** Pictures are reduced to this size for framing. */
 const WORK_SIZE = 1024;
 
 export interface PictureCheck { (img: RgbaImage): string | undefined }
@@ -37,14 +40,63 @@ export function pictureCheck(rom: RomSet, library?: AssetLibrary): PictureCheck 
   };
 }
 
-/** Resolves true when the course changed. */
-export function openThumbnailDialog(o: { store: Store; rom: RomSet; library?: AssetLibrary; slot?: number }): Promise<boolean> {
+interface DialogOptions { store: Store; rom: RomSet; library?: AssetLibrary; slot?: number }
+
+/** What the framing dialog makes: which picture, how big, and how the game will show it. */
+interface PictureTarget {
+  key: string;
+  width: number; height: number;
+  title: string; intro: string;
+  /** name of the stored asset and of the undo step */
+  name: string;
+  cropLabel: string;
+  previewLabel: string;
+  save: string; remove: string;
+  /** status text without and with a picture */
+  none: string; shown: string;
+  /** largest preview magnification */
+  scale: number;
+  /** ms to wait after the last change before drawing (pictures that take a while to convert) */
+  delay: number;
+  preview(framed: RgbaImage, dither: UserAsset['dither']): RgbaImage;
+}
+
+/** Course thumbnail (select-screen card). Resolves true when the course changed. */
+export function openThumbnailDialog(o: DialogOptions): Promise<boolean> {
+  const c = o.store.course; if (!c) return Promise.resolve(false);
+  const p1 = o.rom.originalP1(), s1 = o.rom.original('200-s1.s1'), slot = o.slot ?? c.meta.preferredSlot ?? 0;
+  return openPictureDialog(o, {
+    key: THUMBNAIL_KEY, width: THUMBNAIL_WIDTH, height: THUMBNAIL_HEIGHT, name: 'Course thumbnail',
+    title: 'Course thumbnail', intro: 'Your own picture for this course on the game\'s course select screen.',
+    cropLabel: 'Crop to fill the card', previewLabel: 'The card as the game will show it',
+    save: 'Use this thumbnail', remove: 'Remove (use the generated picture)',
+    none: 'No thumbnail chosen: the card shows a picture made from the featured hole.',
+    shown: 'Card picture ' + THUMBNAIL_WIDTH + ' × ' + THUMBNAIL_HEIGHT + ' pixels, 15 colours, shown 4 times larger. The game draws the course name over the lower edge.',
+    scale: 4, delay: 0,
+    preview: (framed, dither) => previewCard(p1, s1, prepareThumbnail(framed, dither), c.meta.shortName, slot).image,
+  });
+}
+
+/** Full-screen scene picture (course intro, clubhouse, between holes). Resolves true when the course changed. */
+export function openSceneDialog(o: DialogOptions, key: SceneKey): Promise<boolean> {
+  const p1 = o.rom.originalP1(), { width, height } = SCENE_SIZES[key], label = SCENE_LABELS[key];
+  return openPictureDialog(o, {
+    key, width, height, name: label, title: label, intro: SCENE_NOTES[key],
+    cropLabel: 'Crop to fill the screen', previewLabel: 'The picture as the game will show it',
+    save: 'Use this picture', remove: 'Remove (use the original picture)',
+    none: 'No picture chosen: the game\'s own picture is shown.',
+    shown: width + ' × ' + height + ' pixels, up to ' + MAX_SCENE_PALETTES + ' palettes of 15 colours. The outer 8 pixels on the left and right are outside the game\'s window.',
+    scale: 1.75, delay: 150,
+    preview: (framed, dither) => renderTilePicture(prepareScene(framed, dither), p1),
+  });
+}
+
+function openPictureDialog(o: DialogOptions, t: PictureTarget): Promise<boolean> {
   const { store, rom } = o;
   const c = store.course;
   if (!c) return Promise.resolve(false);
   const check = pictureCheck(rom, o.library);
-  const slot = o.slot ?? c.meta.preferredSlot ?? 0;
-  const p1 = rom.originalP1(), s1 = rom.original('200-s1.s1');
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const f: ThumbnailFraming & { zoom: number; x: number; y: number } = { mode: 'crop', zoom: 1, x: 0.5, y: 0.5, background: [0, 0, 0] };
   let dither: UserAsset['dither'] = 'ordered';
   let source: RgbaImage | undefined;
@@ -52,8 +104,8 @@ export function openThumbnailDialog(o: { store: Store; rom: RomSet; library?: As
 
   return new Promise(resolve => {
     const d = h('dialog', { class: 'dlg thumbnail', 'aria-labelledby': 'thumb-title' }) as HTMLDialogElement;
-    const finish = () => { d.close(); d.remove(); resolve(changed); };
-    const canvas = h('canvas', { class: 'art-canvas thumb-canvas', width: 1, height: 1, 'aria-label': 'The card as the game will show it', 'data-testid': 'thumb-preview' }) as HTMLCanvasElement;
+    const finish = () => { clearTimeout(timer); d.close(); d.remove(); resolve(changed); };
+    const canvas = h('canvas', { class: 'art-canvas thumb-canvas', width: 1, height: 1, 'aria-label': t.previewLabel, 'data-testid': 'thumb-preview' }) as HTMLCanvasElement;
     const status = h('p', { class: 'small', role: 'status', 'aria-live': 'polite', 'data-testid': 'thumb-status' });
     const error = h('p', { class: 'error', role: 'alert', 'data-testid': 'thumb-error' });
 
@@ -65,17 +117,17 @@ export function openThumbnailDialog(o: { store: Store; rom: RomSet; library?: As
     const posX = range('Left / right', 'thumb-x', 0, 1, 0.01, v => { f.x = v; });
     const posY = range('Up / down', 'thumb-y', 0, 1, 0.01, v => { f.y = v; });
     const mode = h('select', { 'data-testid': 'thumb-mode', onchange: () => { f.mode = mode.value as 'crop' | 'fit'; draw(); } },
-      h('option', { value: 'crop' }, 'Crop to fill the card'), h('option', { value: 'fit' }, 'Fit the whole picture')) as HTMLSelectElement;
+      h('option', { value: 'crop' }, t.cropLabel), h('option', { value: 'fit' }, 'Fit the whole picture')) as HTMLSelectElement;
     const bg = h('input', { type: 'color', value: '#000000', 'data-testid': 'thumb-background', oninput: () => {
       const v = parseInt(bg.value.slice(1), 16); f.background = [v >> 16, (v >> 8) & 255, v & 255]; draw();
     } }) as HTMLInputElement;
     const dith = h('select', { 'data-testid': 'thumb-dither', onchange: () => { dither = dith.value as UserAsset['dither']; draw(); } },
       h('option', { value: 'ordered' }, 'Ordered'), h('option', { value: 'floyd-steinberg' }, 'Error diffusion'), h('option', { value: 'none' }, 'None')) as HTMLSelectElement;
-    const save = h('button', { type: 'button', class: 'primary', 'data-testid': 'thumb-save', onclick: () => void doSave() }, 'Use this thumbnail');
+    const save = h('button', { type: 'button', class: 'primary', 'data-testid': 'thumb-save', onclick: () => void doSave() }, t.save);
     const remove = h('button', { type: 'button', 'data-testid': 'thumb-remove', onclick: () => {
-      const cmd = resetCommand(c, THUMBNAIL_KEY, 'Remove thumbnail'); if (!cmd) return;
-      store.exec(cmd); changed = true; announce('Thumbnail removed: the generated picture is used.'); finish();
-    } }, 'Remove (use the generated picture)');
+      const cmd = resetCommand(c, t.key, 'Remove ' + lower(t.name)); if (!cmd) return;
+      store.exec(cmd); changed = true; announce(t.name + ' removed.'); finish();
+    } }, t.remove);
     const drop = h('div', { class: 'thumb-drop', 'data-testid': 'thumb-drop' }, canvas,
       h('p', { class: 'small muted' }, 'Drop a picture here, or '),
       h('button', { type: 'button', 'data-testid': 'thumb-choose', onclick: async () => { const file = await pickFile('image/png,image/jpeg,image/webp,image/gif,image/bmp'); if (file) await load(file); } }, 'Choose picture…'));
@@ -87,13 +139,19 @@ export function openThumbnailDialog(o: { store: Store; rom: RomSet; library?: As
       for (const r of [zoom, posX, posY]) r.i.disabled = !has || !crop;
       bg.disabled = !has;
       save.disabled = !has;
-      remove.disabled = !c!.artwork.overrides[THUMBNAIL_KEY];
+      remove.disabled = !c!.artwork.overrides[t.key];
       canvas.hidden = !has;
-      if (!source) { status.textContent = 'No thumbnail chosen: the card shows a picture made from the featured hole.'; return; }
-      const card = previewCard(p1, s1, prepareThumbnail(frameThumbnail(source, f), dither), c!.meta.shortName, slot);
-      rgbaToCanvas(card.image, canvas);
-      canvas.style.width = card.image.width * 4 + 'px'; canvas.style.height = card.image.height * 4 + 'px';
-      status.textContent = 'Card picture ' + THUMBNAIL_WIDTH + ' × ' + THUMBNAIL_HEIGHT + ' pixels, 15 colours, shown 4 times larger. The game draws the course name over the lower edge.';
+      if (!source) { status.textContent = t.none; return; }
+      status.textContent = t.shown;
+      clearTimeout(timer);
+      if (t.delay && canvas.width > 1) timer = setTimeout(paint, t.delay); else paint();
+    }
+
+    function paint(): void {
+      if (!source) return;
+      const image = t.preview(framePicture(source, t.width, t.height, f), dither);
+      rgbaToCanvas(image, canvas);
+      canvas.style.width = image.width * t.scale + 'px'; canvas.style.height = image.height * t.scale + 'px';
     }
 
     async function load(file: Blob): Promise<void> {
@@ -113,11 +171,11 @@ export function openThumbnailDialog(o: { store: Store; rom: RomSet; library?: As
 
     async function doSave(): Promise<void> {
       if (!source) return;
-      const framed = frameThumbnail(source, f);
+      const framed = framePicture(source, t.width, t.height, f);
       const bad = check(framed); if (bad) { error.textContent = bad; return; }
       save.disabled = true;
-      store.exec(await overrideCommand(c!, THUMBNAIL_KEY, rgbaToPngBase64(framed), 'Course thumbnail', dither, 'Course thumbnail'));
-      changed = true; announce('Course thumbnail saved.'); finish();
+      store.exec(await overrideCommand(c!, t.key, rgbaToPngBase64(framed), t.name, dither, t.name));
+      changed = true; announce(t.name + ' saved.'); finish();
     }
 
     d.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); drop.classList.add('over'); });
@@ -129,21 +187,23 @@ export function openThumbnailDialog(o: { store: Store; rom: RomSet; library?: As
     });
     d.addEventListener('cancel', e => { e.preventDefault(); finish(); });
 
-    // the thumbnail in use can be framed further (it was stored at card size)
-    const now = artworkOverrides(c).overrides[THUMBNAIL_KEY];
+    // the picture in use can be framed further (it was stored at its final size)
+    const now = artworkOverrides(c).overrides[t.key];
     if (now?.frames[0]) {
       try { source = pngBase64ToRgba(now.frames[0].png); dither = now.dither; dith.value = dither; } catch { /* shown as not chosen */ }
     }
 
     d.append(
-      h('h2', { id: 'thumb-title' }, 'Course thumbnail'),
-      h('p', { class: 'small' }, 'Your own picture for this course on the game\'s course select screen. It is saved inside the course file, so only use pictures you may share.'),
+      h('h2', { id: 'thumb-title' }, t.title),
+      h('p', { class: 'small' }, t.intro + ' It is saved inside the course file, so only use pictures you may share.'),
       drop, error, status,
       h('div', { class: 'thumb-controls' }, h('label', {}, 'Framing ', mode), zoom.row, posX.row, posY.row, h('label', {}, 'Background ', bg), h('label', {}, 'Dithering ', dith)),
       h('div', { class: 'dlg-buttons' }, remove, h('button', { type: 'button', onclick: finish }, 'Cancel'), save));
     document.body.appendChild(d); d.showModal(); draw();
   });
 }
+
+const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 
 function shrink(img: RgbaImage, s: number): RgbaImage {
   const w = Math.max(1, Math.round(img.width * s)), hh = Math.max(1, Math.round(img.height * s));

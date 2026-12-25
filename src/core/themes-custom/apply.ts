@@ -9,16 +9,15 @@ import type { UserAsset } from '../model/asset';
 import type { RgbaImage } from '../gfx/image';
 import { decodePng, base64ToBytes } from '../artgen/png';
 import { TilePool, TileBudgetError } from '../artgen/frame-build';
-import { buildTileRefIndex, spareBlankTiles, knownBlankTile } from '../identity/tiles';
-import { spriteTileIsBlank } from '../gfx/sprite-tile';
+import { buildTileRefIndex, spareBlankTiles, knownBlankTile, type TileRefIndex } from '../identity/tiles';
 import { encodePalette } from '../customassets/objects';
 import { PALETTE_BASE, paletteBankFor } from '../customassets/patches-objects';
 import { BACKDROP_TABLE } from '../catalogue/themes';
 import { CodeBuf } from '../patches/m68k';
 import { prepareBand, type PreparedBand } from './band';
 import { fitPanorama } from './panorama';
-import { GROUND_KINDS, perspectiveGround, overheadGround, cycleGround, stripGround, CYCLE_LISTS, CYCLE_LISTS_END, buildGroundCode, checkGroundSites, groundSites, type GroundKind } from './ground';
-import { perspectiveGreens, overheadGreens, roughGreens, puttPanel, greenSprites, puttRestoreList, checkGreensSites, writeGreensPatch, MOUND_SITE, type GreensData } from './ground-greens';
+import { GROUND_KINDS, perspectiveGround, overheadGround, cycleGround, stripGround, CYCLE_LISTS, CYCLE_LISTS_END, buildGroundCode, checkGroundSites, groundSites, isSnowy, type GroundKind } from './ground';
+import { perspectiveGreens, overheadGreens, roughGreens, puttPanel, greenSprites, puttRestoreList, checkGreensSites, writeGreensPatch, MOUND_SITE, ROCK_SITE, type GreensData } from './ground-greens';
 import { treeGround, checkTreeSites, writeTreePatch, TREE_ALLOC_SITES } from './ground-trees';
 import { writeTeeGround } from './ground-tee';
 import { writeCloseupPatch } from './ground-closeup';
@@ -41,6 +40,13 @@ export interface CustomThemesReport {
   patched: boolean;
   /** ground colours used (docs/format/custom-themes.md) */
   grounds: GroundKind[];
+}
+
+/** Pool of the spare blank tiles, for custom objects, themes and scene pictures. */
+export function spareTilePool(c1: Uint8Array, c2: Uint8Array, idx: TileRefIndex): TilePool {
+  // bands and scenes never store an all-transparent tile, so for them the pool's blank tile is only a formality
+  let blank = 0; try { blank = knownBlankTile(c1, c2, idx); } catch { /* synthetic ROMs have no frames */ }
+  return new TilePool(c1, c2, spareBlankTiles(c1, c2, idx), blank);
 }
 
 /** Decode a theme asset's panorama and bring it to the band size (already 512x96 for themes made in the editor). */
@@ -73,7 +79,8 @@ export function encodeCellMap(tileNumbers: number[], tilePalette: number[]): Uin
  */
 export function applyCustomThemes(base: P1Image, image: P1Image, c1: Uint8Array, c2: Uint8Array,
   backdrop: Uint8Array, custom: Map<number, string>, assets: ReadonlyMap<string, UserAsset>, pool: FreeSpaceAllocator,
-  opts: { decode?: (b64: string) => RgbaImage } = {}): CustomThemesReport {
+  opts: { decode?: (b64: string) => RgbaImage; /** the export's shared tile pool (default: one of its own) */ tiles?: TilePool;
+    /** slots whose ranking screen shows a picture of their own (no roof snow needed) */ ownClubhouse?: ReadonlySet<number> } = {}): CustomThemesReport {
   const rep: CustomThemesReport = { issues: [], themes: [], tilesUsed: 0, tilesFree: 0, p1Bytes: 0, patched: false, grounds: [] };
   if (!custom.size) return rep;
   if (backdrop.length !== BACKDROP_TABLE_SIZE) throw new Error('backdrop table must be 128 bytes');
@@ -120,11 +127,8 @@ export function applyCustomThemes(base: P1Image, image: P1Image, c1: Uint8Array,
         greens: { rough: at(rough), putt: puttRestoreList(base, at(over), at(panel)) }, scenery: at(scenery) });
     }
   }
-  const idx = buildTileRefIndex(base);
-  const spare = spareBlankTiles(c1, c2, idx).filter(t => spriteTileIsBlank(c1, c2, t));
-  // the band never stores an all-transparent tile, so the pool's blank tile is only a formality
-  let blank = 0; try { blank = knownBlankTile(c1, c2, idx); } catch { /* synthetic ROMs have no frames */ }
-  const tilePool = new TilePool(c1, c2, spare, blank);
+  const tilePool = opts.tiles ?? spareTilePool(c1, c2, buildTileRefIndex(base));
+  const writtenBefore = tilePool.written.length;
   const entries: { map: number; list: number }[] = [];
   for (let c = 0; c < 4; c++) entries.push({ map: base.u32(BACKDROP_TABLE + 8 * c), list: base.u32(BACKDROP_TABLE + 8 * c + 4) });
   const entryOf = new Map<string, number>();
@@ -161,7 +165,7 @@ export function applyCustomThemes(base: P1Image, image: P1Image, c1: Uint8Array,
     entryOf.set(ref, entry);
     rep.themes.push({ ref, name, entry, tiles: band.distinctTiles, newTiles: tilePool.written.length - before, palettes: np, map, paletteList: list });
   }
-  rep.tilesUsed = tilePool.written.length; rep.tilesFree = tilePool.remaining;
+  rep.tilesUsed = tilePool.written.length - writtenBefore; rep.tilesFree = tilePool.remaining;
   if (rep.issues.some(i => i.level === 'error')) return rep;
   const table = backdrop.slice();
   for (const [i, ref] of custom) table[i] = entryOf.get(ref)!;
@@ -217,7 +221,7 @@ export function applyCustomThemes(base: P1Image, image: P1Image, c1: Uint8Array,
       rep.issues.push({ level: 'error', code: 'theme-custom-space', message: 'no program ROM space for the putting green colours' }); return false;
     }
     // trees, far greens and mounds; after the custom object and canopy patches, whose hooks it passes on to
-    if (!writeTreePatch(image, nAddr, kinds.map(k => grounds.get(k)!.scenery), alloc, [...TREE_ALLOC_SITES, MOUND_SITE])) {
+    if (!writeTreePatch(image, nAddr, kinds.map(k => grounds.get(k)!.scenery), alloc, [...TREE_ALLOC_SITES, MOUND_SITE, ROCK_SITE])) {
       rep.issues.push({ level: 'error', code: 'theme-custom-space', message: 'no program ROM space for the tree colours' }); return false;
     }
     const tee = writeTeeGround({ base, image, kinds, table: nAddr, alloc, allocPalettes });
@@ -231,10 +235,10 @@ export function applyCustomThemes(base: P1Image, image: P1Image, c1: Uint8Array,
       rep.issues.push({ level: 'error', code: 'theme-custom-space', message: 'no program ROM space for the hole picture colours' }); return false;
     }
     const house = applyHouseGround({ base, image, c1, c2, kinds, table: nAddr, tiles: tilePool, alloc, allocPalettes,
-      snowSlots: new Set([0, 1, 2, 3].filter(s => numbers[s * 32 + 1] === kinds.indexOf('snow') + 1 && kinds.includes('snow'))) });
+      snowSlots: new Set([0, 1, 2, 3].filter(s => !opts.ownClubhouse?.has(s) && isSnowy(kinds[numbers[s * 32 + 1]! - 1]))) });
     for (const message of house.warnings) rep.issues.push({ level: 'warning', code: 'theme-house', message });
     if (house.error) { rep.issues.push({ level: 'error', code: 'theme-custom-space', message: house.error }); return false; }
-    rep.tilesUsed = tilePool.written.length; rep.tilesFree = tilePool.remaining;
+    rep.tilesUsed = tilePool.written.length - writtenBefore; rep.tilesFree = tilePool.remaining;
     rep.grounds = kinds;
     return true;
   }

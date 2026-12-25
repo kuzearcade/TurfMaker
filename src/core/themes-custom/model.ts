@@ -45,6 +45,13 @@ export function gameThemeCourse(ref: string): number | undefined {
 }
 export const gameThemeRef = (course: number): string => 'game:theme/' + COURSE_KEYS[course & 3];
 
+/** Ground colour of a hole theme ref; undefined for the game's themes and themes that keep the grass. */
+export function themeGround(ref: string | null | undefined, assets: ReadonlyMap<string, UserAsset> | ((ref: string) => UserAsset | undefined)): GroundKind | undefined {
+  if (!ref || !isCustomThemeRef(ref)) return undefined;
+  const a = typeof assets === 'function' ? assets(ref) : assets.get(ref);
+  return isThemeAsset(a) ? a.behaviour.ground : undefined;
+}
+
 export interface ResolvedTheme {
   /** course whose scenery code, raster behaviour and default music the hole uses */
   base: number;

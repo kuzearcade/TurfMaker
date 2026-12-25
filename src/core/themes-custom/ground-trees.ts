@@ -13,7 +13,7 @@ import type { P1Image } from '../rom/p1';
 import { readBankPalette, type Rgb5Color } from '../gfx/palette';
 import { Asm, D, A, abs, idx, inc, ind, disp } from '../patches/asm';
 import { canopyCodeSize } from '../patches/canopy-hook';
-import { groundColour, pickGround, type GroundKind } from './ground';
+import { groundColour, nightColour, pickGround, type GroundKind } from './ground';
 
 const PALETTE_ALLOC = 0xb9a22, LIST_LOADER = 0xb9bde;
 /** Instructions "moveq #bank,d1" of the flight view, and the leaf entries of the palette: round tree, conifer (also the large one), palm. */
@@ -34,6 +34,7 @@ const LEAVES: Readonly<Record<GroundKind, Ramp>> = {
   snow: [[0, 14, 40, 42], [0.2, 48, 80, 92], [0.45, 148, 176, 202], [0.7, 224, 236, 248], [1, 255, 255, 255]],
   desert: [[0, 32, 34, 16], [0.5, 104, 106, 58], [1, 186, 184, 122]],
   dry: [[0, 54, 18, 8], [0.5, 152, 62, 16], [1, 236, 146, 40]],
+  moonlit: [[0, 8, 16, 40], [0.2, 24, 42, 84], [0.45, 72, 100, 158], [0.7, 124, 156, 208], [1, 184, 208, 240]],
 };
 /** Seen from above two thirds of a crown is its darkest shade, so the flight view starts this far up the leaf colours. */
 const FLIGHT_FLOOR = 0.32;
@@ -59,7 +60,8 @@ export function leafColour(kind: GroundKind, c: Rgb5Color, t = Math.max(0, Math.
 export function treePalette(kind: GroundKind, pal: readonly Rgb5Color[], from: number, to: number, shade: readonly number[] = [], floor = 0): Rgb5Color[] {
   const leaves = pal.map((c, i) => ({ c, i })).filter(x => x.i >= from && x.i <= to && isLeaf(x.c));
   const lo = Math.min(...leaves.map(x => light(x.c))), hi = Math.max(...leaves.map(x => light(x.c)));
-  const out = pal.map(c => ({ ...c }));
+  // by night trunks are darker, and the shadow on the ground is blue instead of green
+  const out = pal.map((c, i) => i && kind === 'moonlit' ? isLeaf(c) ? groundColour(kind, { r: 0, g: 0, b: 0 }) : nightColour(c) : { ...c });
   for (const { c, i } of leaves) {
     const own = hi > lo ? (light(c) - lo) / (hi - lo) : 1;
     out[i] = leafColour(kind, c, floor ? floor + (1 - floor) * own ** 0.6 : own);

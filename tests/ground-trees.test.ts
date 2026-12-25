@@ -8,6 +8,7 @@ import { buildCanopyHook } from '../src/core/patches/canopy-hook';
 import {
   GROUND_KINDS, treePalette, treeMapPalette, leafColour, buildTreeCode, encodeTreeLists, checkTreeSites, canopyLoadSite, writeTreePatch,
   TREE_ALLOC_SITES, CANOPY_LOAD_SITE, CANOPY_BUILD_CALL, CANOPY_BUILD,
+  otherColour,
 } from '../src/core/themes-custom';
 
 const ALLOC = 0xb9a22, LOADER = 0xb9bde;
@@ -36,8 +37,8 @@ describe('tree colours', () => {
     const sum = (c: { r: number; g: number; b: number }) => c.r + c.g + c.b;
     for (const kind of GROUND_KINDS) for (const floor of [0, 0.3]) {
       const out = treePalette(kind, pal, 2, 8, [], floor);
-      expect(out.slice(5)).toEqual(pal.slice(5));
-      expect(out[1]).toEqual(SHADE);
+      expect(out.slice(5)).toEqual(pal.slice(5).map(c => otherColour(kind, c)));
+      if (kind === 'moonlit') expect(out[1]!.b).toBeGreaterThan(out[1]!.g); else expect(out[1]).toEqual(SHADE); // no green shadows by night
       expect(sum(out[2]!)).toBeGreaterThan(sum(out[3]!));
       expect(sum(out[3]!)).toBeGreaterThan(sum(out[4]!));
       for (const c of out) for (const v of [c.r, c.g, c.b]) { expect(Number.isInteger(v)).toBe(true); expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(31); }

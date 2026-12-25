@@ -11,10 +11,10 @@ The full licence texts are in node_modules/<package>/LICENSE and must accompany 
 built page (the release script copies them into the release folder). The one-file build `index-full.html`
 also embeds them, together with Turf Maker's own LICENSE, and shows them under Help → Legal.
 
-## Third Party Content: skies and objects (shipped in dist/index.html)
+## Third Party Content: skies, objects and textures (shipped in dist/index.html)
 
-The editor's **Third Party Content** (`packs/third-party-skies.ntmassets.xml`, `packs/third-party-objects.ntmassets.xml`)
-is artwork by other people, released by them under **CC0 1.0 Universal** (public domain dedication),
+The editor's **Third Party Content** (`packs/third-party-skies.ntmassets.xml`, `packs/third-party-objects.ntmassets.xml`,
+`packs/third-party-christmas.ntmassets.xml`) is artwork by other people (and a few pictures of our own, marked *own work*), released under **CC0 1.0 Universal** (public domain dedication),
 https://creativecommons.org/publicdomain/zero/1.0/ (full text: https://creativecommons.org/publicdomain/zero/1.0/legalcode).
 CC0 does not require credit; we give it gladly. The licence was read on each source page in December 2026. All pictures
 were changed for Turf Maker as listed, and reduced to the game's colour limits. The authors do not endorse Turf Maker.
@@ -93,6 +93,55 @@ Red desert and Ice world derive from *Mars background* by Quantiset, also CC0: h
 | Dark rock | `rock-dark` | Écrivain | https://opengameart.org/content/rocks | scaled |
 
 The hole templates shown in the same window are original work of the Turf Maker project (MIT, see LICENSE).
+
+### Christmas
+
+Four skies, 32 objects and five ground textures. Kenney's models come from the Holiday Kit (3D models), rendered with our own
+small renderer; the mountains, clouds and aurora in the skies are computed by us and contain no other material.
+
+| Item | Id | Author | Source | Changes |
+|---|---|---|---|---|
+| Winter valley | `winter-valley` | Kenney | https://opengameart.org/content/holiday-kit | trees, cottage and snowman rendered onto our own mountains and sky |
+| Peaks above the clouds | `summit-peaks` | Turf Maker | own work | CC0, computed landscape |
+| Christmas village at night | `christmas-village` | Kenney | https://opengameart.org/content/holiday-kit | cottages and trees rendered onto our own mountains and sky |
+| North Pole aurora | `aurora-pole` | Kenney | https://opengameart.org/content/holiday-kit | cottages and trees rendered onto our own mountains and sky |
+| Christmas tree | `christmas-tree` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
+| Snowy fir | `snowy-fir` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
+| Snowman with a hat | `snowman-hat` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
+| Giant candy cane | `candy-cane` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
+| Reindeer | `reindeer` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
+| Nutcracker | `nutcracker` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
+| Pile of presents | `presents` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
+| Christmas cottage | `cottage` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
+| Street lantern | `lantern` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
+| String of lights | `light-string` | Turf Maker | own work | CC0 |
+| North Pole marker | `north-pole` | Kenney | https://opengameart.org/content/holiday-kit | 3D models combined with our own parts |
+| Arch of lights | `light-arch` | Kenney | https://opengameart.org/content/holiday-kit | 3D models combined with our own parts |
+| Christmas tree with lights | `christmas-tree-night` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model, night lighting |
+| Snowy fir at night | `snowy-fir-night` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model, night lighting |
+| Snowman with a hat at night | `snowman-hat-night` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model, night lighting |
+| Giant candy cane at night | `candy-cane-night` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model, night lighting |
+| Reindeer at night | `reindeer-night` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model, night lighting |
+| Nutcracker at night | `nutcracker-night` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model, night lighting |
+| Pile of presents at night | `presents-night` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model, night lighting |
+| Christmas cottage with lights | `cottage-night` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model, night lighting |
+| Street lantern, lit | `lantern-night` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model, night lighting |
+| String of lights at night | `light-string-night` | Turf Maker | own work | CC0 |
+| North Pole marker at night | `north-pole-night` | Kenney | https://opengameart.org/content/holiday-kit | 3D models combined with our own parts, night lighting |
+| Arch of lights at night | `light-arch-night` | Kenney | https://opengameart.org/content/holiday-kit | 3D models combined with our own parts, night lighting |
+| Giant gingerbread man | `gingerbread-man` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
+| Christmas train | `toy-train` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
+| Sleigh full of presents | `sleigh` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
+| Snowy rocks | `snowy-rocks` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
+| Summit flag | `summit-flag` | Kenney | https://opengameart.org/content/holiday-kit | 3D models combined with our own parts |
+| Santa Claus | `santa` | pzUH | https://opengameart.org/content/santa-claus-free-sprites | scaled |
+| Reindeer in a jumper | `reindeer-jumper` | Segel | https://opengameart.org/content/cute-reindeer-character | scaled |
+| Snowman with a scarf | `snowman-scarf` | Azzarc | https://opengameart.org/content/snowman-2 | scaled |
+| Snowy crags | `snowy-crags` | Turf Maker | own work | CC0 |
+| Sea of clouds | `cloud-sea` | Turf Maker | own work | CC0 |
+| Snowy firs from above | `snowy-firs-map` | Kenney | https://opengameart.org/content/holiday-kit | rendered, repeated as a texture |
+| Moonlit firs from above | `moonlit-firs-map` | Kenney | https://opengameart.org/content/holiday-kit | rendered, repeated as a texture |
+| Ice floes | `ice-floes` | Turf Maker | own work | CC0 |
 
 ## Development only (not shipped)
 

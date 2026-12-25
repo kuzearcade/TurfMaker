@@ -14,6 +14,7 @@
 import type { P1Image } from '../rom/p1';
 import { readBankPalette, readPaletteRequestList, OVERHEAD_PALETTE_LIST_ADDR, type Rgb5Color } from '../gfx/palette';
 import { Asm, A, abs, idx } from '../patches/asm';
+import { ROCK_BANK, teePalette } from './ground-tee';
 import { groundPalette, isGrass, pickGround, type GroundKind, type GroundSlot } from './ground';
 
 /** Target colours from a dark to a light green shade: position, r, g, b. */
@@ -21,6 +22,7 @@ const RAMPS: Readonly<Record<GroundKind, readonly (readonly [number, number, num
   snow: [[0, 78, 124, 138], [0.5, 134, 184, 192], [1, 188, 230, 226]],
   desert: [[0, 132, 88, 66], [0.5, 206, 162, 132], [1, 244, 216, 184]],
   dry: [[0, 66, 92, 34], [0.5, 118, 148, 62], [1, 172, 194, 100]],
+  moonlit: [[0, 30, 78, 104], [0.5, 66, 132, 158], [1, 122, 188, 202]],
 };
 
 export function greenColour(kind: GroundKind, c: Rgb5Color): Rgb5Color {
@@ -41,6 +43,8 @@ const ROUGH_GREEN_LIST = 0x5925a;
 const PANEL_SLOT = 0x30;
 /** Banks of the far green sprite: near a scene target, normal, in the rough. */
 const GREEN_SPRITE_BANKS = [0x0a, 0x04, 0x02], MOUND_BANK = 0x6d;
+/** Far bunkers behind the golfer (sand with a grass lip), (the free-standing rock of the flight view shares the tee rock's bank). */
+const BUNKER_SPRITE_BANK = 0x16;
 
 /** Additions to the behind-the-golfer ground (perspectiveGround), to be loaded after it. */
 export function perspectiveGreens(p1: P1Image, kind: GroundKind, listAddr: number): GroundSlot[] {
@@ -72,9 +76,10 @@ export function puttPanel(p1: P1Image, kind: GroundKind): GroundSlot[] {
 
 /** Scenery sprite palettes to replace: original bank and recoloured palette. */
 export function greenSprites(p1: P1Image, kind: GroundKind): { bank: number; palette: Rgb5Color[] }[] {
-  const mound = readBankPalette(p1, MOUND_BANK);
+  const mound = readBankPalette(p1, MOUND_BANK), bunker = readBankPalette(p1, BUNKER_SPRITE_BANK);
   return [...GREEN_SPRITE_BANKS.map(bank => ({ bank, palette: greenPalette(kind, readBankPalette(p1, bank)) })),
-    { bank: MOUND_BANK, palette: groundPalette(kind, mound) ?? mound }];
+    { bank: MOUND_BANK, palette: groundPalette(kind, mound) ?? mound },
+    { bank: BUNKER_SPRITE_BANK, palette: groundPalette(kind, bunker) ?? bunker }, { bank: ROCK_BANK, palette: teePalette(kind, readBankPalette(p1, ROCK_BANK), true) }];
 }
 
 /**
@@ -93,6 +98,8 @@ const LIST_LOADER = 0xb9bde, BAND_ROUTINE = 0x63f38, ROUGH_GREEN_CHECK = 0x5922e
 
 /** jsr palette allocator of the raised ground around greens; handled by the shared scenery routine. */
 export const MOUND_SITE = 0x67dae;
+/** The same call for the rock in the flight view. */
+export const ROCK_SITE = 0x2fb4;
 
 export interface GreensHooks { rough: number; putt: number }
 interface Site { addr: number; original: Uint8Array; replacement: (h: GreensHooks) => Uint8Array }
@@ -107,8 +114,8 @@ export function greensSites(): Site[] {
 }
 
 export function checkGreensSites(p1: P1Image): void {
-  const mound = new Asm(MOUND_SITE); mound.jsr(0xb9a22);
-  for (const s of [...greensSites(), { addr: MOUND_SITE, original: mound.assemble().bytes }]) {
+  const sprites = [MOUND_SITE, ROCK_SITE].map(addr => { const a = new Asm(addr); a.jsr(0xb9a22); return { addr, original: a.assemble().bytes }; });
+  for (const s of [...greensSites(), ...sprites]) {
     const got = p1.slice(s.addr, s.original.length);
     if (s.original.some((v, i) => got[i] !== v)) throw new Error('patch site 0x' + s.addr.toString(16) + ' (putting green colours) does not hold the expected instructions; is this the original 200- ROM?');
   }

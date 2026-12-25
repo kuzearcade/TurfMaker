@@ -39,6 +39,14 @@ export class FreeSpaceAllocator {
     this.total = this.free.reduce((s, r) => s + r.end - r.start, 0);
   }
 
+  /** Independent copy (to try a placement and drop it when it does not fit). */
+  clone(): FreeSpaceAllocator {
+    const c = new FreeSpaceAllocator(this.free);
+    c.total = this.total;
+    c.allocs = new Map(this.allocs);
+    return c;
+  }
+
   /** Add more free space (e.g. the span of a replaced course). Must not overlap allocations. */
   addRange(r: Range): void {
     for (const a of this.allocs.values()) {

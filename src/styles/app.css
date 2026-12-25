@@ -262,4 +262,6 @@ dialog.third-party { width: min(1000px, 94vw); }
 .tp-card button { margin-top: auto; }
 .tp-sky canvas { width: 100%; aspect-ratio: 512 / 96; image-rendering: pixelated; border-radius: 4px; }
 .tp-pic { height: 84px; width: 100%; display: flex; align-items: flex-end; justify-content: center; background: #3f7a3f; border-radius: 4px; }
+.tp-texture .tp-pic { align-items: center; background: none; }
+.tp-texture canvas { image-rendering: pixelated; }
 .tp-template canvas { align-self: center; }

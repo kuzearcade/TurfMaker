@@ -21,9 +21,9 @@ import { sharedTableUsage } from '../core/export/themes';
 import type { ExportOptions } from '../core/export';
 import type { UserAsset } from '../core/model/asset';
 import { objectBehaviour } from '../core/customassets/objects';
-import { planCustomTerrain, terrainResolver, texturesUsed, isCustomTerrainWord } from '../core/customassets/terrain';
+import { planCustomTerrain, terrainResolver, texturesUsed, textureGrounds, isCustomTerrainWord } from '../core/customassets/terrain';
 import { embeddedAssetMap, courseAssetRefs, isCustomRef } from './custom-assets';
-import { isThemeAsset } from '../core/themes-custom/model';
+import { isThemeAsset, themeGround } from '../core/themes-custom/model';
 
 /** Main-thread fallback for user/pack refs that are not embedded in the course (set from the library). */
 let libraryResolve: ((ref: string) => UserAsset | undefined) | undefined;
@@ -83,7 +83,7 @@ export function toAssignments(choices: SlotChoice[], rom: RomSet): { assignments
   if (texRefs.size) {
     const list: UserAsset[] = [];
     for (const r of [...texRefs].sort()) { const a = assets.get(r); if (a) list.push({ ...a, id: r }); }
-    const plan = planCustomTerrain(rom.originalP1(), rom.original('200-c1.c1'), list, { extraUsed });
+    const plan = planCustomTerrain(rom.originalP1(), rom.original('200-c1.c1'), list, { extraUsed, grounds: textureGrounds(choices.flatMap(c => c.course.holes), h => themeGround(h.theme, assets)) });
     options.customTerrain = plan;
     resolveTerrain = terrainResolver(plan);
   }
@@ -129,6 +129,9 @@ export function customBudget(r: ExportReport): BudgetRow[] {
     rows.push({ label: 'Custom themes (' + t.themes.length + '): sprite tiles (C-ROM)', used: t.tilesUsed, total: t.tilesUsed + t.tilesFree, unit: 'tiles' });
     rows.push({ label: 'Custom themes: program ROM bytes (maps, palettes, patch)', used: t.p1Bytes, total: t.p1Bytes + r.pool.free, unit: 'bytes' });
   }
+  if (r.scenes?.pictures.length) rows.push({ label: 'Scene pictures (' + r.scenes.pictures.length + '): sprite tiles (C-ROM)', used: r.scenes.tilesUsed, total: r.scenes.tilesUsed + r.scenes.tilesFree, unit: 'tiles' });
+  if (r.tilePool?.reclaimed) rows.push({ label: 'All custom graphics: sprite tiles (' + r.tilePool.spare + ' spare + ' + r.tilePool.reclaimed + ' of original pictures no longer shown)',
+    used: r.tilePool.used, total: r.tilePool.spare + r.tilePool.reclaimed, unit: 'tiles' });
   return rows;
 }
 

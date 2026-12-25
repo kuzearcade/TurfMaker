@@ -6,17 +6,30 @@
  */
 import type { Course } from '../core/model/course';
 import { RomSet } from '../core/rom/romset';
-import { buildExport as pipelineBuild } from '../core/pipeline';
+import { buildExport as pipelineBuild, collectAssets, courseSlotTheme } from '../core/pipeline';
+import { SCENE_KEYS, isSceneKey, type SceneKey } from '../core/scenes/model';
+import { renderScene } from '../core/scenes/render';
 import { storedPaletteRgb, type IdentityReport, type PictureReport } from '../core/identity';
 import { parseFrame, renderFrame, SpriteTiles, type RgbaImage } from '../core/gfx';
 import { usedAssets, missingAssetIssues } from './export-build';
 import { rememberIdentityReport } from './export-integration';
 
-export interface PicturePreview { key: string; image: RgbaImage; info: PictureReport }
+export interface PicturePreview { key: string; image: RgbaImage; info: Pick<PictureReport, 'tiles'> & Partial<PictureReport>; /** a scene that shows the game's own picture */ original?: boolean }
 export interface ArtworkPreview { slot: number; report?: IdentityReport; pictures: PicturePreview[]; problems: string[]; ms: number }
+
+/** Names of the full-screen pictures a course can bring along. */
+export const SCENE_LABELS: Readonly<Record<SceneKey, string>> = {
+  'scene/intro': 'Course intro picture', 'scene/clubhouse': 'Clubhouse picture (before the round)', 'scene/reaction': 'Picture between holes',
+};
+export const SCENE_NOTES: Readonly<Record<SceneKey, string>> = {
+  'scene/intro': 'Shown full screen after the course is picked, and behind the best scores. The game writes the tournament and course names over the middle.',
+  'scene/clubhouse': 'The window of the screen before the first hole, in place of the sky, the house, its trees and the lawn. The golfer stands in front of the left half.',
+  'scene/reaction': 'Behind the golfer after every hole. The spectators stand in front of the lower half and the golfer in front of the middle and right. The game slowly moves this picture to the left; its mirror image follows.',
+};
 
 /** Picture keys in display order with readable names. */
 export function pictureLabel(key: string): string {
+  if (isSceneKey(key)) return SCENE_LABELS[key];
   const [k, n] = key.split('/');
   const names: Record<string, string> = {
     holePicture: 'Hole picture (pre-hole screen)', strip: 'Hole map strip (in round)', hudLabel: 'Yardage/par label',
@@ -45,6 +58,14 @@ export async function previewArtwork(rom: RomSet, course: Course, slot: number):
   rememberIdentityReport(course, slot, r);
   const p1 = s.p1(); const tiles = new SpriteTiles(s.c1, s.c2);
   const pictures: PicturePreview[] = [];
+  const bases = courseSlotTheme(course, slot, collectAssets([course], assets))?.visual;
+  for (const key of SCENE_KEYS) {
+    const own = res.report.export?.scenes?.pictures.find(x => x.slot === slot && x.key === key);
+    // the original backdrop between holes follows the scenery of the hole: show the first hole's
+    const look = key === 'scene/reaction' ? (Array.isArray(bases) ? bases[0] : bases) ?? slot : slot;
+    try { pictures.push({ key, image: renderScene(p1, tiles, look, key, own), info: { tiles: own?.tiles ?? 0 }, ...(own ? {} : { original: true }) }); }
+    catch (e) { problems.push(SCENE_LABELS[key] + ': could not render (' + (e as Error).message + ')'); }
+  }
   for (const pr of r.pictures) {
     try { pictures.push({ key: pr.key, image: renderFrame(parseFrame(p1, pr.frame), tiles, storedPaletteRgb(p1, pr.palette)).image, info: pr }); }
     catch (e) { problems.push(pr.key + ': could not render (' + (e as Error).message + ')'); }

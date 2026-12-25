@@ -19,7 +19,7 @@ export type AssetBehaviour =
    * palettes = hardware palettes the panorama may use (1-4, default 4); ground = recoloured grass
    * (absent = the game's own).
    */
-  | { kind: 'theme'; base: number; music?: number; palettes?: number; ground?: 'snow' | 'desert' | 'dry' };
+  | { kind: 'theme'; base: number; music?: number; palettes?: number; ground?: 'snow' | 'desert' | 'dry' | 'moonlit' };
 
 export interface AssetFrame {
   png: string;          // base64 PNG

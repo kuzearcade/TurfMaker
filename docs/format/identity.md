@@ -142,7 +142,8 @@ Each entry: what it is, text or art, how the game selects it, and what a custom 
   automatically; the demo table may be patched to show nicer holes.
 - Staff roll (ending, results_sequence_actor 0x74946 → staff_roll_player 0x7F93C): per the decomp,
   intro_map_layers_ab 0x7FE60 shows course image ((step>>1) + course) mod 4 from tables near
-  0x7FF3C / 0x7FF92; not reached in harness runs yet (needs a first-place finish), open item.
+  0x7FF3C / 0x7FF92. The tables point at the scorecard backgrounds, and the scenes between them use the reaction
+  screen (0x7B5A2). Seen in MAME with a forced first place.
 
 ### Region and language notes
 

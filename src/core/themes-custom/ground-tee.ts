@@ -12,7 +12,7 @@ import type { P1Image } from '../rom/p1';
 import type { Rgb5Color } from '../gfx/palette';
 import { readBankPalette, readPaletteRequestList, PERSPECTIVE_PALETTE_LIST_ADDR } from '../gfx/palette';
 import { Asm, A, D, abs, disp, idx, imm } from '../patches/asm';
-import { groundPalette, pickGround, type GroundKind } from './ground';
+import { groundPalette, isGrass, otherColour, pickGround, rockColour, type GroundKind } from './ground';
 
 const LIST_LOADER = 0xb9bde, PALETTE_ALLOC = 0xb9a22;
 /** The pad's palette slot and its list: one {slot, bank} pair and the end mark. */
@@ -21,18 +21,22 @@ export const TEE_SLOT = 0x18, TEE_LIST = 0x618d6;
 export const TEE_PAD_SITE = 0x618c0;
 /** move #bank,d1 stands right before each of these jsr PALETTE_ALLOC; it stays, the editor reads the bank there. */
 export const TEE_SPRITE_SITES = [{ addr: 0x3016, bank: 0x6f, quick: true }, { addr: 0x3046, bank: 0x249, quick: false }] as const;
+/** Bank of the rock under a tee. */
+export const ROCK_BANK = 0x249;
 
 /** Factors on red, green and blue after the ground's own colours. */
 const TINT: Readonly<Record<GroundKind, readonly [number, number, number]>> = {
   snow: [0.78, 0.89, 1],
   desert: [0.82, 0.74, 0.72],
   dry: [0.82, 0.94, 0.78],
+  moonlit: [0.74, 0.84, 0.94],
 };
 
-/** The palette with its grass in the tee's colours; other colours stay. */
-export function teePalette(kind: GroundKind, pal: readonly Rgb5Color[]): Rgb5Color[] {
+/** The palette with its grass in the tee's colours; other colours stay (rock = the rock under a tee: snowy on snow, like the cliffs of the map). */
+export function teePalette(kind: GroundKind, pal: readonly Rgb5Color[], rock = false): Rgb5Color[] {
   const [r, g, b] = TINT[kind];
-  return groundPalette(kind, pal)?.map((c, i) => c.r === pal[i]!.r && c.g === pal[i]!.g && c.b === pal[i]!.b ? c
+  // the tint is for the grass only
+  return groundPalette(kind, pal, isGrass, c => rock ? rockColour(kind, c) : otherColour(kind, c))?.map((c, i) => !i || !isGrass(pal[i]!) ? c
     : { r: Math.round(c.r * r), g: Math.round(c.g * g), b: Math.round(c.b * b) }) ?? pal.map(c => ({ ...c }));
 }
 
@@ -95,7 +99,7 @@ export function writeTeeGround({ base, image, kinds, table, alloc, allocPalettes
   const flaggedBank = readPaletteRequestList(base, PERSPECTIVE_PALETTE_LIST_ADDR).find(x => x.slot === TEE_SLOT)?.bank;
   if (plainBank === undefined || flaggedBank === undefined) return 'the tee pad has no palette';
   const sources = [plainBank, flaggedBank, ...TEE_SPRITE_SITES.map(s => s.bank)];
-  const banks = allocPalettes(kinds.flatMap(k => sources.map(b => teePalette(k, readBankPalette(base, b)))), 'tee palettes');
+  const banks = allocPalettes(kinds.flatMap(k => sources.map(b => teePalette(k, readBankPalette(base, b), b === ROCK_BANK))), 'tee palettes');
   const n = kinds.length, longs = sources.length * (n + 1);
   const tables = alloc(4 * longs, 2, 'tee tables'), pairs = alloc(12 * n, 2, 'tee palette lists');
   const spriteTables = TEE_SPRITE_SITES.map((_, i) => (tables ?? 0) + 4 * (n + 1) * (2 + i));

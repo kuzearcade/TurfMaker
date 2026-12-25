@@ -25,13 +25,15 @@ import type { RgbaImage } from '../gfx/image';
 import type { RGB } from '../gfx/neocolor';
 import { surfaceAt } from '../gfx/surface';
 import { terrainSprite } from '../gfx/terrain';
-import { terrainPalettes, readPaletteRequestList, OVERHEAD_PALETTE_LIST_ADDR } from '../gfx/palette';
+import { readPaletteRequestList, OVERHEAD_PALETTE_LIST_ADDR, type HwPalettes } from '../gfx/palette';
 import { writeSpriteTile, spriteTileCount } from '../gfx/sprite-tile';
 import { readAllCourses } from '../course';
 import { slopeByte } from '../autotile/slope';
 import { buildTileRefIndex } from '../identity/tiles';
 import { decodePng, base64ToBytes } from '../artgen/png';
 import { prepareImage, quantizeTo, type DitherMode } from './quantize';
+import { groundMapPalettes } from '../themes-custom/ground-editormap';
+import { GROUND_NAMES, type GroundKind } from '../themes-custom/ground';
 import { mapDistinct, countMerged, labMatcher, meanLabError } from './colour-map';
 
 /**
@@ -210,6 +212,8 @@ export interface PlannedTexture {
   merged?: number;
   /** clearly different colours in the picture */
   sourceColours?: number;
+  /** ground (snow, ...) whose recoloured palettes the pixels were matched to; undefined = the game's own */
+  ground?: GroundKind;
 }
 
 export interface CustomTerrainPlan {
@@ -223,7 +227,15 @@ export interface PlanTerrainOptions {
   decode?: (b64: string) => RgbaImage;
   /** words used by the exported custom holes (kept out of the candidate list) */
   extraUsed?: Iterable<number>;
+  /** per asset id: the ground of the holes that use the texture (textureGrounds); missing = the game's own colours */
+  grounds?: ReadonlyMap<string, TextureGround>;
 }
+
+/**
+ * Ground of every hole that uses a texture: one kind (the export recolours the map palettes on those holes, so
+ * the texture is matched to the recoloured ones), or 'mixed' when the holes do not agree (no match suits all).
+ */
+export type TextureGround = GroundKind | 'mixed';
 
 const SURFACE_LABEL: Record<number, string> = { 0: 'fairway', 1: 'rough', 2: 'heavy rough', 3: 'green', 5: 'out of bounds', 6: 'water hazard', 7: 'water (out of play)', 8: 'hard surface', 0xb: 'bunker' };
 
@@ -290,12 +302,13 @@ export function fitPalette(img: RgbaImage, g: TextureGeometry, pal: readonly RGB
  * Asset-editor preview: how a texture picture will look in the game for a surface, with the
  * palette the exporter would pick (best fit among the palettes of the free ids of that surface;
  * without c1 the tile-count check is skipped). The real export may pick another palette when
- * other textures already took those ids.
+ * other textures already took those ids. ground = match it to the palettes of
+ * this ground colour; shown = the ground it is seen on, when that differs (a texture used on several grounds).
  */
 const previewCands = new WeakMap<P1Image, TerrainCandidate[]>();
-export function previewTextureColours(p1: P1Image, img: RgbaImage, surface: number, dither: DitherMode, c1?: Uint8Array): { image: RgbaImage; merged: number; sourceColours: number; palette: number } | undefined {
+export function previewTextureColours(p1: P1Image, img: RgbaImage, surface: number, dither: DitherMode, c1?: Uint8Array, ground?: GroundKind, shown: GroundKind | undefined = ground): { image: RgbaImage; merged: number; sourceColours: number; palette: number } | undefined {
   const g = textureGeometry(img);
-  const pals = terrainPalettes(p1);
+  const pals = groundMapPalettes(p1, ground);
   let cands = c1 ? undefined : previewCands.get(p1);
   if (!cands) { cands = terrainCandidates(p1, c1); if (!c1) previewCands.set(p1, cands); }
   const palettes = [...new Set(cands.filter(c => c.surface === surface).map(c => c.palette))];
@@ -306,7 +319,7 @@ export function previewTextureColours(p1: P1Image, img: RgbaImage, surface: numb
     if (!best || f.score < best.score) best = { ...f, palette };
   }
   if (!best) return undefined;
-  const pal = pals.rgb(best.palette);
+  const pal = (shown === ground ? pals : groundMapPalettes(p1, shown)).rgb(best.palette);
   const w = g.cols * 16, h = g.rows * 16, data = new Uint8ClampedArray(w * h * 4);
   best.pixels.forEach((px, v) => {
     const cx = v % g.cols, cy = Math.floor(v / g.cols);
@@ -327,7 +340,7 @@ export function planCustomTerrain(p1: P1Image, c1: Uint8Array, assets: readonly 
   const issues: TerrainTextureIssue[] = [];
   const textures = new Map<string, PlannedTexture>();
   const free = terrainCandidates(p1, c1, opts.extraUsed);
-  const pals = terrainPalettes(p1);
+  const palettesFor = new Map<GroundKind | undefined, HwPalettes>();
   const taken = new Set<number>();
   for (const a of assets) {
     const ref = a.id;
@@ -341,6 +354,11 @@ export function planCustomTerrain(p1: P1Image, c1: Uint8Array, assets: readonly 
     try { img = prepareImage(decode(frame.png), {}); } catch (e) { issues.push({ level: 'error', code: 'terrain-png', message: 'texture "' + a.name + '": ' + (e as Error).message, asset: ref }); continue; }
     if (img.width % 16 || img.height % 16) issues.push({ level: 'warning', code: 'terrain-size', message: 'texture "' + a.name + '" is ' + img.width + 'x' + img.height + '; it is cut to whole 16x16 cells', asset: ref });
     const geometry = textureGeometry(img);
+    const g = opts.grounds?.get(ref), ground = g === 'mixed' ? undefined : g;
+    if (g === 'mixed') issues.push({ level: 'warning', code: 'terrain-ground', asset: ref,
+      message: 'texture "' + a.name + '" is used on holes with different ground colours; it is matched to the normal grass colours and will look wrong on the recoloured ground. Use a copy of the texture for each ground' });
+    let pals = palettesFor.get(ground);
+    if (!pals) palettesFor.set(ground, pals = groundMapPalettes(p1, ground));
     const byPal = new Map<number, TerrainCandidate[]>();
     for (const c of free) if (c.surface === surface && !taken.has(c.id)) { let l = byPal.get(c.palette); if (!l) byPal.set(c.palette, l = []); l.push(c); }
     let best: PaletteFit & { cands: TerrainCandidate[] } | undefined;
@@ -357,9 +375,9 @@ export function planCustomTerrain(p1: P1Image, c1: Uint8Array, assets: readonly 
     }
     const ids = best.cands.slice(0, geometry.variants).map(c => c.id);
     for (const id of ids) taken.add(id);
-    textures.set(ref, { asset: ref, surface, palette: best.palette, geometry, ids, pixels: best.pixels, error: best.error, merged: best.merged, sourceColours: best.sourceColours });
+    textures.set(ref, { asset: ref, surface, palette: best.palette, geometry, ids, pixels: best.pixels, error: best.error, merged: best.merged, sourceColours: best.sourceColours, ...(ground ? { ground } : {}) });
     if (best.merged > 0) issues.push({ level: 'warning', code: 'terrain-colours', asset: ref,
-      message: 'texture "' + a.name + '": ' + best.merged + ' of its ' + best.sourceColours + ' colours share a game colour with another one (the game\'s ' + (SURFACE_LABEL[surface] ?? 'surface') + ' colours are fixed); use colours closer to that surface' });
+      message: 'texture "' + a.name + '": ' + best.merged + ' of its ' + best.sourceColours + ' colours share a game colour with another one (the game\'s ' + (SURFACE_LABEL[surface] ?? 'surface') + ' colours' + (ground ? ' on ' + GROUND_NAMES[ground].toLowerCase() : '') + ' are fixed); use colours closer to that surface' });
   }
   const remaining: Record<number, number> = {};
   for (const c of free) if (!taken.has(c.id)) remaining[c.surface] = (remaining[c.surface] ?? 0) + 1;
@@ -375,7 +393,7 @@ export function applyCustomTerrain(c1: Uint8Array, c2: Uint8Array, plan: CustomT
 
 /** Hardware-accurate preview of a planned texture (cols*16 x rows*16 RGBA). */
 export function previewCustomTerrain(p1: P1Image, t: PlannedTexture): RgbaImage {
-  const pal = terrainPalettes(p1).rgb(t.palette);
+  const pal = groundMapPalettes(p1, t.ground).rgb(t.palette);
   const w = t.geometry.cols * 16, h = t.geometry.rows * 16;
   const data = new Uint8ClampedArray(w * h * 4);
   t.pixels.forEach((px, v) => {
@@ -397,15 +415,30 @@ export function terrainResolver(plan: CustomTerrainPlan): (assetRef: string, var
   };
 }
 
+type TexturedHole = { terrain: Uint16Array; extra?: Record<string, string> };
+function holeTextures(h: TexturedHole): Set<string> {
+  const refs = holeTextureRefs(h.extra), seen = new Set<number>(), out = new Set<string>();
+  for (const w of h.terrain) if (isCustomTerrainWord(w)) seen.add(decodeCustomTerrainWord(w).n);
+  for (const n of seen) { const r = refs.get(n); if (r) out.add(r); }
+  return out;
+}
+
 /** Asset refs of every custom texture used by a set of editor holes (for planCustomTerrain). */
-export function texturesUsed(holes: readonly { terrain: Uint16Array; extra?: Record<string, string> }[]): Set<string> {
+export function texturesUsed(holes: readonly TexturedHole[]): Set<string> {
   const out = new Set<string>();
+  for (const h of holes) for (const r of holeTextures(h)) out.add(r);
+  return out;
+}
+
+/** Grounds of the textures the holes use (PlanTerrainOptions.grounds); textures on normal grass only are left out. */
+export function textureGrounds<H extends TexturedHole>(holes: readonly H[], groundOf: (hole: H) => GroundKind | undefined): Map<string, TextureGround> {
+  const all = new Map<string, Set<GroundKind | undefined>>();
   for (const h of holes) {
-    const refs = holeTextureRefs(h.extra);
-    const seen = new Set<number>();
-    for (const w of h.terrain) if (isCustomTerrainWord(w)) seen.add(decodeCustomTerrainWord(w).n);
-    for (const n of seen) { const r = refs.get(n); if (r) out.add(r); }
+    const refs = holeTextures(h);
+    if (refs.size) { const g = groundOf(h); for (const r of refs) { let s = all.get(r); if (!s) all.set(r, s = new Set()); s.add(g); } }
   }
+  const out = new Map<string, TextureGround>();
+  for (const [r, s] of all) { const g = s.size > 1 ? 'mixed' : [...s][0]; if (g) out.set(r, g); }
   return out;
 }
 

@@ -14,7 +14,6 @@ import type { IndexedImage } from '../artgen/indexed';
 import { indexedToRgba } from '../artgen/indexed';
 import { buildFrame, TilePool } from '../artgen/frame-build';
 import { buildTileRefIndex, spareBlankTiles, knownBlankTile } from '../identity/tiles';
-import { spriteTileIsBlank } from '../gfx/sprite-tile';
 import { toIndexed, type DitherMode } from './quantize';
 import {
   checkObjectSites, overlayInsertTarget, buildFrameHook, buildNoHitHook, siteBytes, encodeOverrideTable, paletteBankFor,
@@ -163,7 +162,7 @@ export interface CustomObjectsReport {
  */
 export function applyCustomObjects(base: P1Image, image: P1Image, c1: Uint8Array, c2: Uint8Array, records: CustomRecord[],
   assets: ReadonlyMap<string, UserAsset>, pool: FreeSpaceAllocator,
-  opts: { decode?: (b64: string) => RgbaImage; teeView?: boolean; teeViewMaxScale?: number } = {}): CustomObjectsReport {
+  opts: { decode?: (b64: string) => RgbaImage; teeView?: boolean; teeViewMaxScale?: number; /** the export's shared tile pool (default: one of its own) */ tiles?: TilePool } = {}): CustomObjectsReport {
   const rep: CustomObjectsReport = { issues: [], assets: [], records: records.length, tilesUsed: 0, tilesFree: 0, p1Bytes: 0, patched: false };
   if (!records.length) return rep;
   try { checkObjectSites(base); } catch (e) { rep.issues.push({ level: 'error', code: 'custom-site', message: (e as Error).message }); return rep; }
@@ -180,10 +179,9 @@ export function applyCustomObjects(base: P1Image, image: P1Image, c1: Uint8Array
     if (a !== undefined) rep.p1Bytes += size;
     return a;
   };
-  // tiles: blank, unreferenced runs outside the terrain range, still blank in the working copy; taken from the top
-  const idx = buildTileRefIndex(base);
-  const spare = spareBlankTiles(c1, c2, idx).filter(t => spriteTileIsBlank(c1, c2, t)).reverse();
-  const tilePool = new TilePool(c1, c2, spare, knownBlankTile(c1, c2, idx));
+  // tiles: the shared pool, or blank unreferenced runs outside the terrain range
+  const tilePool = opts.tiles ?? (() => { const idx = buildTileRefIndex(base); return new TilePool(c1, c2, spareBlankTiles(c1, c2, idx), knownBlankTile(c1, c2, idx)); })();
+  const writtenBefore = tilePool.written.length;
   const teeView = opts.teeView !== false && teeViewSiteOk(base);
   if (opts.teeView !== false && !teeView) rep.issues.push({ level: 'warning', code: 'custom-teeview', message: 'the 3D view hook site is not original; custom objects keep the base type\'s 3D picture' });
   const placed = new Map<string, { frame: number; bank: number; ladder?: number }>();
@@ -235,7 +233,7 @@ export function applyCustomObjects(base: P1Image, image: P1Image, c1: Uint8Array
     rep.assets.push({ id, frame, bank, tiles: built.tiles, newTiles: tilePool.written.length - before, frameBytes: built.bytes.length,
       ...(paletteAddr !== undefined ? { paletteAddr } : {}), ...(ladderAddr !== undefined ? { ladder: ladderAddr, teeFrames, teeBytes } : {}) });
   }
-  rep.tilesUsed = tilePool.written.length; rep.tilesFree = tilePool.remaining;
+  rep.tilesUsed = tilePool.written.length - writtenBefore; rep.tilesFree = tilePool.remaining;
   if (rep.issues.some(i => i.level === 'error')) return rep;
   const entries: OverrideEntry[] = records.map(r => { const p = placed.get(r.asset)!; return { record: r.record, frame: p.frame, bank: p.bank }; });
   const table = encodeOverrideTable(entries);
@@ -258,7 +256,7 @@ export function applyCustomObjects(base: P1Image, image: P1Image, c1: Uint8Array
     image.write(hAddr, buildTeeViewHook(hAddr, t3Addr));
     const s = siteBytes(TEEVIEW_SITE, hAddr); image.write(s.addr, s.bytes);
   }
-  rep.tilesUsed = tilePool.written.length; rep.tilesFree = tilePool.remaining;
+  rep.tilesUsed = tilePool.written.length - writtenBefore; rep.tilesFree = tilePool.remaining;
   rep.patched = true;
   return rep;
 }

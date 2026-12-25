@@ -6,7 +6,7 @@ import { COURSE_INDEX, HOLE_NUMBER } from '../src/core/patches/theme-hook';
 import { encodePalette } from '../src/core/customassets/objects';
 import { groundColour } from '../src/core/themes-custom/ground';
 import {
-  buildHouseCode, houseSites, checkHouseSites, houseGround, houseLawnIndex, roofSnow, snowLeaf, pictureLeaf,
+  buildHouseCode, houseSites, checkHouseSites, houseGround, houseLawnIndex, roofSnow, snowLeaf, pictureLeaf, roofPalette, SNOW_PALETTE,
   HOUSE_PALETTES, HOUSE_TREE_PALETTES, LAWN_RECORD, POSE_LISTS, POSE_LAWN_LIST,
 } from '../src/core/themes-custom/ground-house';
 
@@ -102,6 +102,15 @@ describe('clubhouse colours', () => {
     expect(desert.get(11)!.slice(2, 5)).toEqual([LEAF, DARK].map(c => pictureLeaf('desert', c)).concat(TRUNK));
     expect(snow.get(12)!.slice(1, 3)).toEqual([SKY, snowLeaf(LEAF)]);
     expect(desert.get(12)!.slice(1, 3)).toEqual([SKY, pictureLeaf('desert', LEAF)]);
+  });
+  it('by night the walls and the sky are dark too, and the roof snow is blue', () => {
+    const p = rom(), m = new Map(houseGround(p, p, 'moonlit').swaps.map(s => [s.bank, s.palette]));
+    const sum = (c: { r: number; g: number; b: number }) => c.r + c.g + c.b;
+    expect(m.get(10)![2]).toEqual(groundColour('moonlit', LAWN));
+    expect(sum(m.get(10)![3]!)).toBeLessThan(sum(TRUNK));
+    expect(sum(m.get(12)![1]!)).toBeLessThan(sum(SKY) / 2);
+    expect(roofPalette('snow')).toEqual(SNOW_PALETTE);
+    expect(sum(roofPalette('moonlit')[5]!)).toBeLessThan(sum(SNOW_PALETTE[5]!));
   });
   it('roof snow covers roof shades inside the outline only', () => {
     const orange = { r: 28, g: 18, b: 8 }, dark = { r: 20, g: 12, b: 3 }, p = pal(orange, dark, WALL);

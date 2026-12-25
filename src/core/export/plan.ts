@@ -24,11 +24,15 @@ import {
 import { FIXED_FILL_RANGES } from './fill-ranges';
 import { applyThemes, treeTypeCounts, type SlotTheme } from './themes';
 import { applyHardcoded, type SlotHardcoded } from './hardcoded';
+import { buildTileRefIndex } from '../identity/tiles';
+import { prepareScenes, applyScenes, type PreparedScene, type ScenesReport } from '../scenes/apply';
+import type { SceneKey, SlotScenes } from '../scenes/model';
+import { reclaimPictures, originalMaps, CLUB_MAPS, type PictureUse } from '../scenes/reclaim';
 import { applyCustomObjects, type CustomRecord, type CustomObjectsReport } from '../customassets/objects';
 import { applyCustomTerrain, type CustomTerrainPlan } from '../customassets/terrain';
 import type { UserAsset } from '../model/asset';
 import type { RgbaImage } from '../gfx/image';
-import { applyCustomThemes, type CustomThemesReport } from '../themes-custom/apply';
+import { applyCustomThemes, spareTilePool, type CustomThemesReport } from '../themes-custom/apply';
 
 /** Per-slot settings for the small course/hole-keyed tables. Hole numbers are 1..18. */
 export interface SlotSpecials {
@@ -60,6 +64,13 @@ export interface SlotAssignment {
   theme?: SlotTheme;
   /** Opt-ins for hole behaviour hard-coded in the game (default: follows identical original holes); see ./hardcoded.ts. */
   hardcoded?: SlotHardcoded;
+  /** The course's own full-screen pictures (docs/format/artwork.md, "Scene pictures"). */
+  scenes?: SlotScenes;
+  /**
+   * Original course whose scenery the course intro and best-score screens of this slot will show when it has no
+   * picture of its own (the sceneryCourse later passed to applyIdentity). Default: the slot's own.
+   */
+  introCourse?: number;
 }
 
 export interface ExportIssue { level: 'error' | 'warning'; slot?: number; hole?: number; code: string; message: string }
@@ -78,6 +89,10 @@ export interface ExportReport {
   customTerrain?: { textures: number; tiles: number; remaining: Record<number, number> };
   /** Custom theme panoramas written (only when some hole uses one). */
   customThemes?: CustomThemesReport;
+  /** The courses' own full-screen pictures (only when a slot has one). */
+  scenes?: ScenesReport;
+  /** Sprite tiles for custom objects, skies and scenes: spare blank ones plus those of original pictures nothing shows any more. */
+  tilePool?: { spare: number; reclaimed: number; used: number; free: number; freed: { kind: string; course: number; addr: number }[] };
   /** Code patches written (themes, trees, canopy, hole flags, voices). */
   patches?: string[];
 }
@@ -178,7 +193,7 @@ export function planExport(rom: RomSet, assignments: SlotAssignment[], opts: Exp
   const placements: Placement[] = [];
   const replaced = new Set(assignments.map(a => a.slot));
   const replacedSlots = [...replaced].sort();
-  const pool = new FreeSpaceAllocator(verifiedFillRanges(base, opts.fillRanges ?? FIXED_FILL_RANGES, issues));
+  let pool = new FreeSpaceAllocator(verifiedFillRanges(base, opts.fillRanges ?? FIXED_FILL_RANGES, issues));
   const fail = () => ({ image, report: { ok: false, issues, placements, pool: pool.report(), replacedSlots } });
   if (issues.some(i => i.level === 'error')) return fail();
   if (assignments.length === 0) return { image, report: { ok: true, issues, placements, pool: pool.report(), replacedSlots } };
@@ -249,46 +264,13 @@ export function planExport(rom: RomSet, assignments: SlotAssignment[], opts: Exp
   if (issues.some(i => i.level === 'error')) return fail();
   const patches = [...th.patches, ...hcr.patches];
 
-  // 3c. custom (user-made) objects: tiles into C1/C2 copies, frames/palettes/table/hooks into P1
-  const records: CustomRecord[] = [];
-  for (const pl of placements) {
-    const a = assignments.find(x => x.slot === pl.slot)!;
-    const h = a.holes[pl.hole - 1]!;
-    const objAddr = parseHole(image, pl.addr).layout.objects;
-    h.objects.forEach((o, index) => { if (o.custom) records.push({ slot: pl.slot, hole: pl.hole, index, record: objAddr + 6 * index, asset: o.custom }); });
-  }
-  let files: Map<'200-c1.c1' | '200-c2.c2', Uint8Array> | undefined;
-  let custom: CustomObjectsReport | undefined;
-  if (records.length) {
-    const c1 = rom.current('200-c1.c1').slice(), c2 = rom.current('200-c2.c2').slice();
-    custom = applyCustomObjects(base, image, c1, c2, records, opts.customAssets ?? new Map(), pool, opts.decodeImage ? { decode: opts.decodeImage } : {});
-    for (const i of custom.issues) issues.push(i);
-    if (issues.some(i => i.level === 'error')) return { ...fail(), report: { ...fail().report, custom } };
-    files = new Map([['200-c1.c1', c1], ['200-c2.c2', c2]]);
-  }
-  let customTerrain: ExportReport['customTerrain'];
-  if (opts.customTerrain?.textures.size) {
-    for (const i of opts.customTerrain.issues) issues.push({ level: i.level, code: i.code, message: i.message });
-    if (issues.some(i => i.level === 'error')) return fail();
-    const c1 = files?.get('200-c1.c1') ?? rom.current('200-c1.c1').slice(), c2 = files?.get('200-c2.c2') ?? rom.current('200-c2.c2').slice();
-    const tiles = applyCustomTerrain(c1, c2, opts.customTerrain);
-    files = new Map([['200-c1.c1', c1], ['200-c2.c2', c2]]);
-    customTerrain = { textures: opts.customTerrain.textures.size, tiles, remaining: opts.customTerrain.remaining };
-  }
-  // 3d. custom theme panoramas: tiles after the objects / textures, the band table follows the visual themes
-  let customThemes: CustomThemesReport | undefined;
-  {
-    const custom = new Map<number, string>();
-    for (const a of assignments) (a.theme?.backdrop ?? []).forEach((ref, i) => { if (ref && i < 18) custom.set(a.slot * 32 + i + 1, ref); });
-    if (custom.size) {
-      const c1 = files?.get('200-c1.c1') ?? rom.current('200-c1.c1').slice(), c2 = files?.get('200-c2.c2') ?? rom.current('200-c2.c2').slice();
-      customThemes = applyCustomThemes(base, image, c1, c2, th.visual, custom, opts.customAssets ?? new Map(), pool, opts.decodeImage ? { decode: opts.decodeImage } : {});
-      for (const i of customThemes.issues) issues.push(i);
-      if (issues.some(i => i.level === 'error')) return { ...fail(), report: { ...fail().report, customThemes } };
-      files = new Map([['200-c1.c1', c1], ['200-c2.c2', c2]]);
-      if (customThemes.patched) patches.push('custom theme band routine + tables (' + customThemes.themes.length + ' theme(s), ' + customThemes.tilesUsed + ' tiles); site 0x63f38');
-      if (customThemes.grounds.length) patches.push('ground colours (' + customThemes.grounds.join(', ') + '): flight view sites 0x58498, 0x586d8, 0x7a082, 0x7a0ec; hole intro sites 0x79a9c, 0x79168; hole strip sites 0x5530e, 0x79892; tees 0x618c0, 0x3016, 0x3046; putting greens 0x5924e, 0x6ee54, 0x67dae; trees 0x3100, 0x307c, 0x30b8, 0x678a2, 0x67ca6, 0x6a07a, canopy; lie pictures 0x6d2e0, 0x56a8e; grass tuft 0x6817a; clubhouse picture 0x783b0, 0x78a96, 0x78ab0; reaction screen 0x7b5b8, 0x7b5c4');
-    }
+  // 3c. custom objects, textures, skies and scene pictures share one pool of sprite tiles
+  const placed = placeCustomArt(rom, base, image, pool, assignments, placements, th.visual, opts, issues);
+  if (issues.some(i => i.level === 'error')) return { ...fail(), report: { ...fail().report, ...placed?.parts } };
+  if (placed) {
+    image.bytes.set(placed.image.bytes);
+    pool = placed.pool;
+    patches.push(...placed.patches);
   }
 
   // 4. attract demo rounds that point at a replaced slot
@@ -323,7 +305,112 @@ export function planExport(rom: RomSet, assignments: SlotAssignment[], opts: Exp
       || !sameBytes(base.slice(o.tableAddr, 19 * 24), image.slice(o.tableAddr, 19 * 24)))
       issues.push({ level: 'error', slot: s, code: 'verify-untouched', message: 'internal check failed: slot ' + s + ' changed although it was not replaced' });
   }
-  return { image, report: { ok: !issues.some(i => i.level === 'error'), issues, placements, pool: pool.report(), replacedSlots, ...(custom ? { custom } : {}), ...(customTerrain ? { customTerrain } : {}), ...(customThemes ? { customThemes } : {}), ...(patches.length ? { patches } : {}) }, ...(files ? { files } : {}) };
+  return { image, report: { ok: !issues.some(i => i.level === 'error'), issues, placements, pool: pool.report(), replacedSlots, ...placed?.parts, ...(patches.length ? { patches } : {}) }, ...(placed ? { files: placed.files } : {}) };
+}
+
+/** Largest 3D-view scale of custom objects: the first that lets everything fit is used. */
+export const OBJECT_SCALES = [4, 2 * Math.SQRT2, 2] as const;
+const OUT_OF_ROOM = new Set(['custom-tiles', 'custom-space', 'theme-custom-tiles', 'theme-custom-space', 'scene-tiles', 'scene-space']);
+
+interface PlacedArt {
+  image: P1Image;
+  pool: FreeSpaceAllocator;
+  files: Map<'200-c1.c1' | '200-c2.c2', Uint8Array>;
+  patches: string[];
+  parts: Pick<ExportReport, 'custom' | 'customTerrain' | 'customThemes' | 'scenes' | 'tilePool'>;
+}
+
+/**
+ * Run 'attempt' with each scale until one gives no errors. A smaller scale is only tried while every error is a
+ * lack of room (sprite tiles, program ROM); when none fits the last attempt is returned, with its errors.
+ */
+export function firstThatFits<T>(scales: readonly number[], attempt: (scale: number) => { value: T; issues: ExportIssue[] }): { value: T; issues: ExportIssue[]; scale: number; fits: boolean } {
+  for (let n = 0; ; n++) {
+    const r = attempt(scales[n]!), errors = r.issues.filter(i => i.level === 'error');
+    if (!errors.length || n + 1 >= scales.length || !errors.every(i => OUT_OF_ROOM.has(i.code))) return { ...r, scale: scales[n]!, fits: !errors.length };
+  }
+}
+
+/**
+ * Step 3c: custom objects, terrain textures, skies and scene pictures, on copies of the image and the free space.
+ * Sprite tiles come from the spare blank tiles and then from the original pictures nothing shows any more. When
+ * the custom objects do not fit with everything else, their 3D-view frames are stored smaller. Undefined when the
+ * export has none of these; problems go to 'issues'.
+ */
+function placeCustomArt(rom: RomSet, base: P1Image, image: P1Image, pool: FreeSpaceAllocator, assignments: SlotAssignment[], placements: Placement[],
+  visual: Uint8Array, opts: ExportOptions, issues: ExportIssue[]): PlacedArt | undefined {
+  const records: CustomRecord[] = [];
+  for (const pl of placements) {
+    const a = assignments.find(x => x.slot === pl.slot)!;
+    const h = a.holes[pl.hole - 1]!;
+    const objAddr = parseHole(image, pl.addr).layout.objects;
+    h.objects.forEach((o, index) => { if (o.custom) records.push({ slot: pl.slot, hole: pl.hole, index, record: objAddr + 6 * index, asset: o.custom }); });
+  }
+  const skies = new Map<number, string>();
+  for (const a of assignments) (a.theme?.backdrop ?? []).forEach((ref, i) => { if (ref && i < 18) skies.set(a.slot * 32 + i + 1, ref); });
+  const decode = opts.decodeImage ? { decode: opts.decodeImage } : {};
+  const prepared = prepareScenes(assignments, opts.decodeImage);
+  issues.push(...prepared.issues);
+  const scenes = prepared.scenes, terrain = opts.customTerrain?.textures.size ? opts.customTerrain : undefined;
+  if (!records.length && !skies.size && !scenes.length && !terrain) return undefined;
+  if (terrain) {
+    for (const i of terrain.issues) issues.push({ level: i.level, code: i.code, message: i.message });
+    if (issues.some(i => i.level === 'error')) return undefined;
+  }
+
+  const c1 = rom.current('200-c1.c1'), c2 = rom.current('200-c2.c2');
+  const shared = records.length + skies.size + scenes.length > 0;
+  const idx = shared ? buildTileRefIndex(base) : undefined;
+  const reclaimed = idx ? reclaimPictures(base, idx, picturesInUse(base, image, assignments, visual, skies, scenes)) : { tiles: [], maps: [] };
+  const r = firstThatFits<PlacedArt>(records.length ? OBJECT_SCALES : OBJECT_SCALES.slice(0, 1), scale => {
+    const found: ExportIssue[] = [], failed = () => found.some(i => i.level === 'error');
+    const p: PlacedArt = { image: image.clone(), pool: pool.clone(), files: new Map([['200-c1.c1', c1.slice()], ['200-c2.c2', c2.slice()]]), patches: [], parts: {} };
+    const w1 = p.files.get('200-c1.c1')!, w2 = p.files.get('200-c2.c2')!;
+    for (const m of reclaimed.maps) p.pool.addRange({ start: m.addr, end: m.addr + 4 * m.cells });
+    const tiles = idx ? spareTilePool(w1, w2, idx) : undefined, spare = tiles?.capacity ?? 0;
+    tiles?.addReserve(reclaimed.tiles);
+    if (records.length) {
+      p.parts.custom = applyCustomObjects(base, p.image, w1, w2, records, opts.customAssets ?? new Map(), p.pool, { ...decode, tiles: tiles!, teeViewMaxScale: scale });
+      found.push(...p.parts.custom.issues);
+    }
+    if (terrain && !failed()) p.parts.customTerrain = { textures: terrain.textures.size, tiles: applyCustomTerrain(w1, w2, terrain), remaining: terrain.remaining };
+    if (skies.size && !failed()) {
+      const t = p.parts.customThemes = applyCustomThemes(base, p.image, w1, w2, visual, skies, opts.customAssets ?? new Map(), p.pool,
+        { ...decode, tiles: tiles!, ownClubhouse: new Set(scenes.filter(s => s.key === 'scene/clubhouse').map(s => s.slot)) });
+      found.push(...t.issues);
+      if (t.patched) p.patches.push('custom theme band routine + tables (' + t.themes.length + ' theme(s), ' + t.tilesUsed + ' tiles); site 0x63f38');
+      if (t.grounds.length) p.patches.push('ground colours (' + t.grounds.join(', ') + '): flight view sites 0x58498, 0x586d8, 0x7a082, 0x7a0ec; hole intro sites 0x79a9c, 0x79168; hole strip sites 0x5530e, 0x79892; tees 0x618c0, 0x3016, 0x3046; putting greens 0x5924e, 0x6ee54, 0x67dae; trees 0x3100, 0x307c, 0x30b8, 0x678a2, 0x67ca6, 0x6a07a, canopy; rock 0x2fb4; lie pictures 0x6d2e0, 0x56a8e; grass tuft 0x6817a; clubhouse picture 0x783b0, 0x78a96, 0x78ab0; reaction screen 0x7b5b8, 0x7b5c4');
+    }
+    if (scenes.length && !failed()) {
+      const s = p.parts.scenes = applyScenes(base, p.image, scenes, tiles!, p.pool);
+      found.push(...s.issues);
+      if (s.pictures.length) p.patches.push('scene pictures (' + s.pictures.map(x => 'slot ' + x.slot + ' ' + x.key.slice(6)).join(', ') + ', ' + s.tilesUsed + ' tiles); tables 0x6b28e, 0x74570, 0x74580; sites 0x73da8, 0x782e6, 0x7839c, 0x7b5a2');
+    }
+    if (tiles) p.parts.tilePool = { spare, reclaimed: tiles.capacity - spare, used: tiles.written.length, free: tiles.remaining,
+      freed: reclaimed.maps.map(m => ({ kind: m.kind, course: m.course, addr: m.addr })) };
+    return { value: p, issues: found };
+  });
+  issues.push(...r.issues);
+  if (r.fits && r.scale < OBJECT_SCALES[0]) issues.push({ level: 'warning', code: 'objects-scale', message: 'there is not enough room for the custom objects at full size next to the other custom pictures, so objects close to the golfer in the 3D view are drawn smaller (at most ' + r.scale.toFixed(1) + ' instead of 4 times their size); use fewer or smaller objects, skies or pictures to avoid this' });
+  return r.value;
+}
+
+/** What the exported game can still show of the original skies, course pictures and reaction backdrops. */
+function picturesInUse(base: P1Image, image: P1Image, assignments: SlotAssignment[], visual: Uint8Array, skies: ReadonlyMap<number, string>, scenes: readonly PreparedScene[]): PictureUse {
+  const own = (slot: number, key: SceneKey) => scenes.some(s => s.slot === slot && s.key === key);
+  const bands = new Set<number>(), intros = new Set<number>(), reactions = new Set<number>();
+  let lawn = false;
+  const bandOf = originalMaps(base).filter(m => m.kind === 'band');
+  for (let s = 0; s < 4; s++) {
+    for (let h = 1; h <= 18; h++) {
+      const c = visual[s * 32 + h]!;
+      if (!skies.has(s * 32 + h)) bands.add(c);
+      if (!own(s, 'scene/reaction')) reactions.add(c);
+    }
+    if (!own(s, 'scene/clubhouse')) { lawn = true; for (const m of bandOf) if (m.addr === image.u32(CLUB_MAPS + 4 * s)) bands.add(m.course); }
+    if (!own(s, 'scene/intro')) intros.add(assignments.find(a => a.slot === s)?.introCourse ?? s);
+  }
+  return { bands, intros, reactions, lawn };
 }
 
 function sameBytes(a: Uint8Array, b: Uint8Array): boolean {

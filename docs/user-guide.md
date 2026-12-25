@@ -97,7 +97,7 @@ theme manager. **New theme…** or **New theme from a picture…** opens the the
 panoramas work best; the band is 512 × 96 pixels and wraps once per full turn), choose how it fits, check the
 seam with the "Turn the view" slider, pick the **base course** (golfer scene colours, the picture behind the
 shot result, how the lower band scrolls, default music), optionally other music, and how many palettes
-(up to 4 × 15 colours). **Ground** turns the grass into snow, desert sand or dry grass on the holes that use
+(up to 4 × 15 colours). **Ground** turns the grass into snow, desert sand, dry grass or moonlit snow (snow by night, for dark skies) on the holes that use
 the theme: in play, on the putting screen, on the maps and in the pictures before and after a hole. Tees, putting greens
 and the game's trees change with it; your own objects keep their colours. The clubhouse picture follows the first hole.
 The editor's map and Playtest show it too; untick **Ground colours** next to Grid to edit in the normal green. The preview shows the colours the game will use. Saved themes appear in every hole's
@@ -123,6 +123,14 @@ palettes and a small patch; the export dialog shows the space used). Format note
   card at the game's size and colours (72x56 pixels, 15 colours) with the course name on top. The
   framed picture is saved inside the course file, never uploaded; **Remove** goes back to the picture
   made from the featured hole. Pictures that contain game graphics are refused.
+- **Full-screen pictures** (artwork panel, first three entries): **Course intro picture** (after picking the
+  course and behind the best scores), **Clubhouse picture (before the round)** and **Picture between holes**
+  (behind the golfer and the spectators). Until you choose one, the game's own picture is shown. Choose or
+  drop any picture and frame it as for the thumbnail; the preview shows the colours the game can display
+  (up to 16 palettes of 15 colours, one palette per 16x16 block). Intro and between-holes pictures are
+  320x224 pixels, the clubhouse picture 320x112. Keep important things away from the middle and right of the
+  picture between holes, where the golfer stands, and from the lower half, where the spectators stand; the
+  game also moves it slowly to the left.
 
 ## 8. Custom objects, textures and asset packs
 
@@ -143,29 +151,35 @@ palettes and a small patch; the export dialog shows the space used). Format note
   suitable palette and keeps the one that looks closest to your picture, matching colours as the
   eye sees them and keeping colours that are different in your picture different on screen. If
   two colours still end up looking the same, the editor says so; pick colours closer to the game's
-  greens or turn dithering on.
+  greens or turn dithering on. On holes whose theme changes the ground, the texture is matched to the changed
+  colours (snow has white and blue-grey rock for out of bounds). Use a texture on one kind of ground only;
+  the export warns when it is mixed. **Preview on** in the asset editor shows it on each ground.
 - Painted textures behave exactly like their surface in the checks panel and in Playtest. In
   Playtest, the game view of a hole with custom objects or textures runs on the same patched ROM an
   export would build, so your objects appear there exactly as in the game. The 3D ground keeps the
   surface's standard look, as in the game.
 - Assets live in your browser library; export/import single assets or **.ntmassets.xml** packs.
   Images that match graphics from the game are refused.
-- Custom objects use spare graphics space in the ROM; the export dialog shows how much is left.
+- Custom objects use spare graphics space in the ROM; the export dialog shows how much is left. When there is
+  not enough for everything, objects close to the golfer are drawn smaller and the export says so.
 
 ### Third Party Content
 
 File → **Third Party Content…** shows what ships with the editor, with the author, licence and source link of each item:
 
-- **Skies** (16): put one on this hole or on all holes. They are also in every hole's theme list and in the
-  Theme manager. The two snow skies and the two desert skies also change the ground to match. A sky uses up to 192 of the roughly 850 free picture tiles of an export, so for example four different skies fit,
+- **Skies** (20): put one on this hole or on all holes. They are also in every hole's theme list and in the
+  Theme manager. The snow skies, the two desert skies and the four Christmas skies also change the ground to match (two of the Christmas ones to moonlit snow). A sky uses up to 192 of the roughly 850 free picture tiles of an export, so for example four different skies fit,
   or two skies and about five typical objects.
-- **Objects** (44): trees, cacti, rocks and props. **Place on the map** selects one for the object tool; they are also in
+- **Objects** (76): trees, cacti, rocks and props, and a Christmas set: decorated trees, snowmen, Santa, reindeer, candy canes, presents,
+  lanterns, strings and arches of lights, a cottage and more, most of them in a daylight and a night version. **Place on the map** selects one for the object tool; they are also in
   the palette under *Packs*. Each different object needs tiles from the same free space (its card shows how many);
   placing the same one again costs nothing. Trees, rocks and big props stop the ball; flowers, agaves, stumps, logs and signs do not.
+- **Ground textures** (5): snowy crags, a sea of clouds, firs seen from above (day and night) and ice floes. **Paint with it** selects one
+  as the terrain brush; they show on the overhead map and in flight.
 - **Hole templates** (10): original layouts by the Turf Maker project on classic design ideas (Redan, Cape, island green and
   so on). A template replaces the hole but keeps its theme, wind and music; one Undo brings the old hole back.
 
-The skies and objects are by other artists, who released them under CC0 1.0 (public domain dedication), so courses that
+The skies, objects and textures are, apart from a few of our own, by other artists, who released them under CC0 1.0 (public domain dedication), so courses that
 use them can be shared freely. They are not part of the game, and no game graphics are included. Everyone is named under
 Help → Credits and in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). To hide a pack, turn it off in File → Asset library….
 
@@ -210,7 +224,9 @@ Help → Credits and in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). To 
 - More than 20 trees in view at once halts the game; the 3D view draws only 13 / 9 / 4 trees per band.
 - Shared tables across all slots: 6 water-crossing bands, 6 cliff records, 3 waterfall sounds.
 - In-game name 8 characters; label 12; titles 24.
-- Custom objects: one frame, 256x256 max, about 850 spare graphics tiles in total.
+- Custom objects: one frame, 256x256 max, about 850 spare graphics tiles in total,
+  shared with custom skies (up to 192 each) and full-screen pictures (up to 280, 140 and 280). Original pictures
+  that no course shows any more add to this: up to about 3840 when all four courses bring their own.
 
 ## 13. Hints and catches
 

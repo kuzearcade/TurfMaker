@@ -42,7 +42,7 @@ async function startEditor(rom: RomSet | null): Promise<void> {
       ports.catalogue = withLibrary(base, lib);
       ports.objects = withLibraryObjects(ports.objects, lib);
       const fill = (s: number) => base.items().find(i => i.group === 'terrain' && i.surface === s && i.terrainWord !== undefined)?.terrainWord;
-      ports.terrain = withCustomTerrain(ports.terrain, resolve, fill);
+      ports.terrain = withCustomTerrain(ports.terrain, resolve, fill, ports.ground && ((...a) => ports.ground!.texture(...a)));
       if (ports.ground instanceof RomGroundColours) ports.ground.setThemes(resolve);
       const images = new TextureImages(resolve);
       ports.textures = { geometry: ref => images.get(ref)?.geometry };
@@ -53,6 +53,7 @@ async function startEditor(rom: RomSet | null): Promise<void> {
   }
   if (allowSkip && location.hash === '#dev-demo') opts.initialCourse = (await import('./ui/demo')).demoCourse();
   const store = mountEditor(app, opts);
+  if (ports.ground instanceof RomGroundColours) ports.ground.setCourse(() => store.course ?? undefined);
   // Read-only inspection hook for the end-to-end tests (opt-in with ?e2e in the URL).
   if (new URLSearchParams(location.search).has('e2e')) (window as unknown as { __ntm: unknown }).__ntm = store;
 }

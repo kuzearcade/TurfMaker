@@ -16,9 +16,9 @@ import {
   applyCustomThemes, encodeCellMap, BACKDROP_SITE, BACKDROP_SITE_SIZE, BAND_WIDTH, BAND_HEIGHT, BAND_TILES,
 } from '../src/core/themes-custom';
 import {
-  groundSites, checkGroundSites, buildGroundCode, groundPalette, groundColour, isGrass, perspectiveGround, overheadGround, cycleGround,
+  groundSites, checkGroundSites, buildGroundCode, groundPalette, groundColour, otherColour, nightColour, rockColour, isSnowy, isGrass, perspectiveGround, overheadGround, cycleGround,
   GROUND_KINDS, CYCLE_LISTS, greensSites, teeSites, TEE_LIST, CLOSEUP_SITES, LIE_SCRIPTS, LIE_SCRIPT_SIZE, LIE_SCRIPT_COUNT,
-  GREEN_SCRIPT, TREE_ALLOC_SITES, MOUND_SITE, CANOPY_LOAD_SITE, CANOPY_BUILD_CALL, CANOPY_BUILD, HOLE_PICTURE_SITE, holePictureSiteBytes, houseSites,
+  GREEN_SCRIPT, TREE_ALLOC_SITES, MOUND_SITE, ROCK_SITE, CANOPY_LOAD_SITE, CANOPY_BUILD_CALL, CANOPY_BUILD, HOLE_PICTURE_SITE, holePictureSiteBytes, houseSites,
 } from '../src/core/themes-custom';
 import { encodePalette } from '../src/core/customassets/objects';
 import { readPaletteRequestList, OVERHEAD_PALETTE_LIST_ADDR, PERSPECTIVE_PALETTE_LIST_ADDR } from '../src/core/gfx/palette';
@@ -243,7 +243,7 @@ describe('ground colours', () => {
     for (const { addr, target } of Object.values(CLOSEUP_SITES)) { p.w16(addr, 0x4eb9); p.w32(addr + 2, target); }
     for (let k = 0; k < LIE_SCRIPT_COUNT; k++) p.w16(LIE_SCRIPTS + k * LIE_SCRIPT_SIZE, 0x0100);
     p.w16(GREEN_SCRIPT, 0x0100);
-    for (const [at, to] of [...[...TREE_ALLOC_SITES, MOUND_SITE].map(s => [s, 0xb9a22] as const), [CANOPY_LOAD_SITE, 0xb9bde] as const, [CANOPY_BUILD_CALL, CANOPY_BUILD] as const]) { p.w16(at, 0x4eb9); p.w32(at + 2, to); }
+    for (const [at, to] of [...[...TREE_ALLOC_SITES, MOUND_SITE, ROCK_SITE].map(s => [s, 0xb9a22] as const), [CANOPY_LOAD_SITE, 0xb9bde] as const, [CANOPY_BUILD_CALL, CANOPY_BUILD] as const]) { p.w16(at, 0x4eb9); p.w32(at + 2, to); }
     p.write(HOLE_PICTURE_SITE, holePictureSiteBytes());
     p.write(0xad730 + 2 * 64, encodePalette(pal));
     p.write(0xad730 + 0x26 * 64, encodePalette(pal));
@@ -257,12 +257,38 @@ describe('ground colours', () => {
     expect([G, DARK, WATER, SAND, MARK].map(isGrass)).toEqual([true, true, false, false, false]);
     for (const k of GROUND_KINDS) {
       const out = groundPalette(k, pal)!;
-      expect(out.slice(3)).toEqual(pal.slice(3));
+      expect(out.slice(3)).toEqual(pal.slice(3).map(c => otherColour(k, c)));
       const sum = (c: { r: number; g: number; b: number }) => c.r + c.g + c.b;
       expect(sum(out[1]!)).toBeGreaterThan(sum(out[2]!));
       for (let g = 0; g < 32; g++) for (const v of Object.values(groundColour(k, { r: 0, g, b: 0 }))) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(31); }
     }
     expect(groundPalette('snow', pal.map(() => WATER))).toBeUndefined();
+  });
+  it('moonlit snow is a darker, bluer snow; sand, water and paths are dimmed but keep their order', () => {
+    const sum = (c: { r: number; g: number; b: number }) => c.r + c.g + c.b;
+    for (let g = 4; g < 28; g++) {
+      const moon = groundColour('moonlit', { r: 0, g, b: 0 }), day = groundColour('snow', { r: 0, g, b: 0 });
+      expect(sum(moon)).toBeLessThan(sum(day) - 10); expect(moon.b).toBeGreaterThan(moon.r);
+      expect(3 * 31 - sum(moon)).toBeGreaterThanOrEqual(20);                // a white ball stands out on all of it
+    }
+    expect(sum(nightColour(SAND))).toBeLessThan(sum(SAND)); expect(nightColour(SAND).r).toBeGreaterThan(nightColour(SAND).b);
+    expect(sum(nightColour(SAND))).toBeGreaterThan(sum(nightColour(WATER)));
+    expect(otherColour('moonlit', MARK)).toEqual(MARK);
+    for (const k of ['snow', 'desert', 'dry'] as const) expect(otherColour(k, SAND)).toEqual(SAND);
+    expect(GROUND_KINDS.filter(isSnowy)).toEqual(['snow', 'moonlit']);
+    expect(perspectiveGround(groundRom(), 'moonlit').map(g => g.slot)).toEqual([0x10, 0x17]);
+    expect(assetFromXml(assetToXml({ ...snowy, behaviour: { kind: 'theme', base: 0, ground: 'moonlit' } })).behaviour).toEqual({ kind: 'theme', base: 0, ground: 'moonlit' });
+  });
+  it('rock on the map gets snow on snowy grounds only', () => {
+    const LIGHT = { r: 16, g: 16, b: 11 }, DEEP = { r: 5, g: 5, b: 2 };
+    expect(rockColour('desert', LIGHT)).toEqual(LIGHT);
+    expect(Math.min(...Object.values(rockColour('snow', LIGHT)))).toBeGreaterThanOrEqual(29);
+    const d = rockColour('snow', DEEP); expect(d.b).toBeGreaterThan(d.r);
+    expect(rockColour('snow', WATER)).toEqual(WATER);
+    expect(rockColour('moonlit', LIGHT)).toEqual(nightColour(rockColour('snow', LIGHT)));
+    const p = groundRom(); p.write(0xad730 + 4 * 64, encodePalette([{ r: 0, g: 0, b: 0 }, G, LIGHT]));
+    list(p, OVERHEAD_PALETTE_LIST_ADDR, [[0x12, 4], [0x35, 4]]);
+    expect(overheadGround(p, 'snow').map(g => g.palette[2])).toEqual([LIGHT, rockColour('snow', LIGHT)]);
   });
   it('leaves water and putting-green slots alone', () => {
     const p = groundRom();

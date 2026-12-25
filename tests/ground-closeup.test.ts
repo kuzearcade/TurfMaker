@@ -9,7 +9,7 @@ import { encodePalette } from '../src/core/customassets/objects';
 import { paletteBankFor } from '../src/core/customassets/patches-objects';
 import { readBankPalette, type Rgb5Color } from '../src/core/gfx/palette';
 import {
-  liePalette, isLieGrass, checkCloseup, buildCloseupCode, writeCloseupPatch, CLOSEUP_SITES, LIE_SCRIPTS, LIE_SCRIPT_SIZE, LIE_SCRIPT_COUNT,
+  liePalette, lieSandPalette, nightColour, otherColour, isLieGrass, checkCloseup, buildCloseupCode, writeCloseupPatch, CLOSEUP_SITES, LIE_SCRIPTS, LIE_SCRIPT_SIZE, LIE_SCRIPT_COUNT,
   GREEN_SCRIPT, lieGreenPalette, FIX_BANK_OFFSET, ICON_PALETTE, BALL_LIE, GROUND_KINDS,
 } from '../src/core/themes-custom';
 
@@ -43,6 +43,9 @@ describe('lie picture colours', () => {
     for (const k of GROUND_KINDS) {
       const o = liePalette(k, PAL);
       expect([o[0], o[4], o[6], o[7]]).toEqual([PAL[0], WHITE, SHADE, EARTH]);
+      const s = lieSandPalette(k, PAL);
+      expect([s[4], s[5], s[6]]).toEqual([WHITE, GLOW, SHADE]);
+      expect(s[7]).toEqual(otherColour(k, EARTH));
       expect(o[5]).toEqual({ r: 28, g: 28, b: 28 });
       expect(lum(o[1]!)).toBeGreaterThan(lum(o[2]!)); expect(lum(o[2]!)).toBeGreaterThan(lum(o[3]!));
       expect(lum(WHITE) - lum(o[1]!)).toBeGreaterThanOrEqual(12);

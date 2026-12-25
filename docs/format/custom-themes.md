@@ -43,7 +43,7 @@ this document or the repository; the panorama a theme carries is the user's own 
   the shot-result backdrop, the two raster tests above, and the music when the course's music setting
   follows the scenery ("Match each hole's scenery theme"). **music** overrides that music course.
   **palettes** (1-4, default 4) limits the colours: n palettes of 15 colours (entry 0 is never used: the band
-  is opaque). **ground** (`snow`, `desert` or `dry`; absent = the game's grass) recolours the grass, see below.
+  is opaque). **ground** (`snow`, `desert`, `dry` or `moonlit`; absent = the game's grass) recolours the grass, see below.
   The attribute is left out when absent; readers treat a value they do not know as absent.
 - Holes refer to a theme like any custom asset: `theme="user:<id>"` or `theme="pack:<pack>/<id>"` instead of
   `game:theme/<course>`. Courses embed the themes they use when "Embed my assets" is on; opening such a
@@ -68,8 +68,9 @@ this document or the repository; the panorama a theme carries is the user's own 
 
 ## Export (src/core/themes-custom/apply.ts, patch.ts)
 - Runs after custom objects and textures (export step 3d) when any exported hole uses a custom theme.
-- **Tiles:** blank, unreferenced runs of sprite tiles outside the hole-map range that are still blank in the
-  working C1/C2 copies (the same pool custom objects use; up to 192 per theme, fewer after de-duplication).
+- **Tiles:** the pool custom objects and scene pictures share: blank, unreferenced runs of sprite tiles outside the
+  hole-map range, then the tiles of original skies, course pictures and reaction backdrops nothing shows any more
+  (artwork.md, "Tiles of original pictures"); up to 192 per theme, fewer after de-duplication.
 - **Program ROM:** per theme the 768-byte cell map, n palettes (64 bytes each, aligned to 0xAD730 modulo 64,
   at or above 0xAD730) and the palette list; once per export a 128-byte band table, the extended entry table
   (the four original entries copied first, then one per custom theme) and the pick routine (56 bytes).
@@ -88,7 +89,13 @@ Only palettes change; the ground keeps the game's own pictures. The repository h
 target colours per ground. At export every ground palette is read from the user's ROM, and its grass shades (green
 is the strongest channel, below the near-pure green of the map's markers) are replaced by the target colour of the
 same brightness. Water, sand and paths have no such shades and stay. Each ground is stored once per export.
-- **Behind the golfer:** slots 0x10-0x26 of the shot-setup list (0x57AD2), except the water slot 0x17 and the
+- **Moonlit snow** (`moonlit`) is snow by night, deep to pale icy blue. It does everything snow does (`isSnowy`), and also
+  dims sand, water, paths, trunks and walls a little towards blue (`nightColour`, `otherColour`). Putting greens are
+  turquoise so they stand apart, and the lie pictures stay darker so the white ball shows.
+- **Rock under snow:** on both snow grounds the warm rock shades of the out-of-bounds, shore and cliff slots of the
+  flight view (0x32 and up), and of the rock pillars under tees, become blue-grey with snow on the lightest shades
+  (`rockColour`). This is also what gives out-of-bounds textures a white (custom-assets.md).
+- **Behind the golfer:** slots 0x10-0x27 of the shot-setup list (0x57AD2), except the water slot 0x17 (changed by moonlit only) and the
   cliff slots 0x19 / 0x1A (holes with a cliff record load their own palettes there first). They are
   added to the theme's own palette list, which the band routine loads right after that list; no extra code.
 - **Overhead flight view:** the shot-launch list (0x57A24) is loaded at 0x58498 and 0x586D8, and at 0x79A9C for the
@@ -110,13 +117,13 @@ same brightness. Water, sand and paths have no such shades and stay. Each ground
   Greens in the rough load their own list at 0x5924E. The putting screen (0x6EE54) draws the sky band after its
   palettes, and the band's list holds the behind-the-golfer ground, so the patch loads the overhead ground again after
   it. Far greens and the raised ground around them are sprites whose palette bank is swapped at 0x678A2 and 0x67DAE.
-  The hole strip keeps the bright green marker, so the green is easy to find.
-- **Trees** (`ground-trees.ts`): snow covered, sun-bleached olive or autumn. Each tree asks the palette allocator for a
+  Far bunkers with a grass lip (bank 0x16) are swapped there too. The hole strip keeps the bright green marker, so the green is easy to find.
+- **Trees** (`ground-trees.ts`): snow covered (blue on moonlit snow), sun-bleached olive or autumn. Each tree asks the palette allocator for a
   bank (flight view 0x3100, 0x307C, 0x30B8; golfer view 0x678A2, 0x67CA6; leaves when hit 0x6A07A), and the canopy over
   the ball loads one at 0x809FA. The patch looks the bank up in the hole's list and then goes on to whatever the call
-  led to before, so the custom object hooks still run and custom objects keep their colours. Trunks stay.
+  led to before (the free-standing rock at 0x2FB4 goes the same way), so the custom object hooks still run and custom objects keep their colours. Trunks stay.
 - **Lie pictures** (`ground-closeup.ts`): the framed close-up after a shot runs one short script per lie (table
-  0x6BD34). At 0x6D2E0 the grass scripts (0x6BDE0) are replaced by copies with recoloured palettes, and the putting
+  0x6BD34). At 0x6D2E0 the grass scripts (0x6BDE0) and the bunker scripts after them are replaced by copies with recoloured palettes, and the putting
   green's (0x6BE76) by one that sets the palette and jumps into the original. The round picture in the power gauge gets
   its own fix palette at 0x56A8E. The ball's shades are kept, and snow stays below white so the ball shows.
 - **Tuft under the golfer** (`ground-tuft.ts`, rough and heavy rough): its objects ask for one palette, bank 0xAC, at
@@ -127,8 +134,10 @@ same brightness. Water, sand and paths have no such shades and stay. Each ground
   before the round and the finished hole after it. Palette requests go through a swap list per ground at 0x78A96,
   0x7B5B8 and 0x7B5C4; the lawn record (0x78B38) is picked at 0x78AB0. On snow the clubhouse gets a second sprite with
   snow on its roof, started at 0x783B0 and cut at export from the user's own ROM picture (15 to 30 tiles, only for slots
-  whose first hole is on snow, left out with a warning when tiles run short).
-- **Not recoloured:** bits of grass thrown up by a swing, the grass line on top of cliffs, the hills in the sky behind
+  whose first hole is on snow and that have no clubhouse picture of their own (artwork.md, "Scene pictures"), left out
+  with a warning when tiles run short).
+- **Not recoloured:** on moonlit snow also the sky of the clubhouse picture, cliffs and waterfalls behind the golfer, the
+  spectators and the sand picture in the power gauge. On all grounds: bits of grass thrown up by a swing, the grass line on top of cliffs, the hills in the sky behind
   the clubhouse, the spectators' palm on the putting screen, and lettering.
 - MAME (2026-12-24, headless and muted), one export with all grounds: tee, flight, close-up, second shot, intro board,
   reaction and putting screens on snow, desert, dry grass and normal holes; original holes with cliffs, water and the

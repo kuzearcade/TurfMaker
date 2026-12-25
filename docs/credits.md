@@ -35,7 +35,7 @@ The desktop MAME harness used during development (`tools/mame/`) runs a stock MA
 | [fast-xml-parser](https://github.com/NaturalIntelligence/fast-xml-parser) | course, asset and theme XML | Amit Kumar Gupta | MIT |
 | [Emscripten](https://emscripten.org/) runtime | inside the emulator files only | Emscripten authors | MIT / University of Illinois NCSA |
 
-## Third Party Content (skies and objects)
+## Third Party Content (skies, objects and textures)
 
 Art by other people, released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) and adapted to the game's
 sizes and colours. Every item with its source and changes is listed in
@@ -53,6 +53,10 @@ sizes and colours. Every item with its source and changes is listed in
 | [Pixelsphere tileset](https://opengameart.org/content/pixelsphere-32x32-tileset-grass-trees) | Palm trees | cynicmusic |
 | [Desert - Assets](https://opengameart.org/content/desert-assets) | Painted cacti and rock formations | Cethiel |
 | [Foliage Pack and Nature Kit](https://kenney.nl/) | Autumn and snowy trees, grey rock, stone head and column, sign, log, canoe, flower | Kenney |
+| [Holiday Kit](https://opengameart.org/content/holiday-kit) | Christmas: trees, cottage, snowman, reindeer, nutcracker, presents, lantern, train, sleigh, rocks and more, rendered from the 3D models; also in three Christmas skies | Kenney |
+| [Santa Claus - Free Sprites](https://opengameart.org/content/santa-claus-free-sprites) | Santa Claus | pzUH |
+| [Cute Reindeer Character](https://opengameart.org/content/cute-reindeer-character) | Reindeer in a jumper | Segel |
+| [Snowman](https://opengameart.org/content/snowman-2) | Snowman with a scarf | Azzarc |
 | [Rocks](https://opengameart.org/content/rocks) | Pale, brown and dark rocks | Écrivain |
 
 Red desert and Ice world derive from [Mars background](https://opengameart.org/content/mars-background-pixel-art) by Quantiset (CC0).

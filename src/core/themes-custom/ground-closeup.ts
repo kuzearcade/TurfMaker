@@ -1,9 +1,9 @@
 /**
  * Ground colours of the ball's lie pictures (docs/format/custom-themes.md):
- * - the framed close-up after a shot (fairway, rough, heavy rough). Each lie has a short script that sets
+ * - the framed close-up after a shot (fairway, rough, heavy rough; bunkers when the night dims them). Each lie has a short script that sets
  *   a palette and a frame; the patch runs a copy of the grass scripts that asks for a recoloured palette.
  *   The putting green's longer script is entered through a short one that sets the palette and then jumps
- *   into the original. Water and sand have scripts and palettes of their own and stay;
+ *   into the original. Water has a script and a palette of its own and stays;
  * - the small round picture in the power gauge, drawn on the fix layer: one palette serves all grass
  *   lies, the tee and the putting green. The putting green gets the greens' colours, the others the ground's.
  * The ball has colours of its own in both palettes; they are kept.
@@ -11,11 +11,11 @@
 import type { P1Image } from '../rom/p1';
 import { PALETTE_BANK_ADDR, readBankPalette, type Rgb5Color } from '../gfx/palette';
 import { Asm, D, A, abs, idx } from '../patches/asm';
-import { groundColour, pickGround, type GroundKind } from './ground';
+import { groundColour, nightColour, pickGround, type GroundKind } from './ground';
 import { greenColour } from './ground-greens';
 
-/** Scripts of the grass lies: three of {op 1, palette bank, op 0, frame address}, 10 bytes each. */
-export const LIE_SCRIPTS = 0x6bde0, LIE_SCRIPT_SIZE = 10, LIE_SCRIPT_COUNT = 3;
+/** Scripts of the grass lies (three) and the bunker lies (four): {op 1, palette bank, op 0, frame address}, 10 bytes each. */
+export const LIE_SCRIPTS = 0x6bde0, LIE_SCRIPT_SIZE = 10, GRASS_SCRIPT_COUNT = 3, LIE_SCRIPT_COUNT = 7;
 const LIE_SCRIPTS_SIZE = LIE_SCRIPT_SIZE * LIE_SCRIPT_COUNT, LIE_SCRIPTS_END = LIE_SCRIPTS + LIE_SCRIPTS_SIZE;
 /** Script of the putting green: {op 1, palette bank}, then the animation. */
 export const GREEN_SCRIPT = 0x6be76;
@@ -38,7 +38,7 @@ export const CLOSEUP_SITES = { script: { addr: 0x6d2e0, target: SCRIPT_START }, 
 export function isLieGrass(c: Rgb5Color): boolean { return c.g - Math.max(c.r, c.b) >= 4; }
 
 /** Snow stops short of white here, or the ball would vanish in it. */
-const LIGHTEST: Readonly<Record<GroundKind, number>> = { snow: 0.72, desert: 0.95, dry: 0.95 };
+const LIGHTEST: Readonly<Record<GroundKind, number>> = { snow: 0.72, desert: 0.95, dry: 0.95, moonlit: 0.8 };
 
 /** Grass shades spread evenly over the ground's colours, darkest to lightest; the green glow on a white ball goes. */
 export function liePalette(kind: GroundKind, pal: readonly Rgb5Color[]): Rgb5Color[] {
@@ -46,6 +46,11 @@ export function liePalette(kind: GroundKind, pal: readonly Rgb5Color[]): Rgb5Col
   const lo = Math.min(...g), span = Math.max(1, Math.max(...g) - lo);
   return pal.map((c, i) => i > 0 && isLieGrass(c) ? groundColour(kind, { r: 0, g: 3 + 19 * LIGHTEST[kind] * (c.g - lo) / span, b: 0 })
     : i > 0 && c.g >= 26 && c.g > c.r && c.g > c.b ? { r: c.g, g: c.g, b: c.g } : { ...c });
+}
+
+/** Bunker lies: the sand darker by night, the ball (all its shades are near grey) as it is. */
+export function lieSandPalette(kind: GroundKind, pal: readonly Rgb5Color[]): Rgb5Color[] {
+  return pal.map((c, i) => i > 0 && kind === 'moonlit' && c.r - c.b >= 3 ? nightColour(c) : { ...c });
 }
 
 /** The same for the putting green, with the greens' colours. */
@@ -123,16 +128,17 @@ export function writeCloseupPatch(o: CloseupContext): string | undefined {
   deltas.l(0); greens.l(GREEN_SCRIPT); icons.l(ICON_PALETTE);
   const greenBank = o.base.u16(GREEN_SCRIPT + 2), iconBank = FIX_BANK_OFFSET + ICON_PALETTE;
   const scriptBanks = Array.from({ length: LIE_SCRIPT_COUNT }, (_, k) => o.base.u16(LIE_SCRIPTS + k * LIE_SCRIPT_SIZE + 2));
-  const used = [...new Set(scriptBanks)];
+  const grassBanks = [...new Set(scriptBanks.slice(0, GRASS_SCRIPT_COUNT))], sandBanks = [...new Set(scriptBanks.slice(GRASS_SCRIPT_COUNT))], n = grassBanks.length;
   for (const kind of o.kinds) {
-    const pals = [...[...used, iconBank].map(b => liePalette(kind, readBankPalette(o.base, b))), ...[greenBank, iconBank].map(b => lieGreenPalette(kind, readBankPalette(o.base, b)))];
+    const pals = [...[...grassBanks, iconBank].map(b => liePalette(kind, readBankPalette(o.base, b))), ...[greenBank, iconBank].map(b => lieGreenPalette(kind, readBankPalette(o.base, b))),
+      ...sandBanks.map(b => lieSandPalette(kind, readBankPalette(o.base, b)))];
     const banks = o.allocPalettes(pals, 'ground lie palettes ' + kind), at = o.alloc(LIE_SCRIPTS_SIZE, 2, 'ground lie scripts ' + kind), green = o.alloc(8, 2, 'ground lie green script ' + kind);
     if (!banks || at === undefined || green === undefined) return space;
-    o.image.w16(green, 0x0100); o.image.w16(green + 2, banks[used.length + 1]!); o.image.w32(green + 4, OP_JUMP + GREEN_SCRIPT + 4);
-    greens.l(green); greenIcons.push(banks[used.length + 2]! - FIX_BANK_OFFSET);
+    o.image.w16(green, 0x0100); o.image.w16(green + 2, banks[n + 1]!); o.image.w32(green + 4, OP_JUMP + GREEN_SCRIPT + 4);
+    greens.l(green); greenIcons.push(banks[n + 2]! - FIX_BANK_OFFSET);
     o.image.write(at, o.base.slice(LIE_SCRIPTS, LIE_SCRIPTS_SIZE));
-    scriptBanks.forEach((b, k) => o.image.w16(at + k * LIE_SCRIPT_SIZE + 2, banks[used.indexOf(b)]!));
-    deltas.l((at - LIE_SCRIPTS) >>> 0); icons.l(banks[used.length]! - FIX_BANK_OFFSET);
+    scriptBanks.forEach((b, k) => o.image.w16(at + k * LIE_SCRIPT_SIZE + 2, k < GRASS_SCRIPT_COUNT ? banks[grassBanks.indexOf(b)]! : banks[n + 3 + sandBanks.indexOf(b)]!));
+    deltas.l((at - LIE_SCRIPTS) >>> 0); icons.l(banks[n]! - FIX_BANK_OFFSET);
   }
   greenIcons.forEach(x => icons.l(x));
   const db = deltas.assemble().bytes, gb = greens.assemble().bytes, ib = icons.assemble().bytes;

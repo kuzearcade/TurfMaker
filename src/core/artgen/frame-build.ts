@@ -40,6 +40,12 @@ export class TilePool {
     this.free = [...head, ...tail];
   }
 
+  /** Add overwritable tiles that are used only after all others (art an export no longer shows). */
+  addReserve(tiles: Iterable<number>): void {
+    const have = new Set(this.free);
+    for (const t of tiles) if (!have.has(t)) { have.add(t); this.free.push(t); }
+  }
+
   /** Store a tile (256 colour indices) and return its tile number. */
   place(px: Uint8Array): number {
     let blank = true;

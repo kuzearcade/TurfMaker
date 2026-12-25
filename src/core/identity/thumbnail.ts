@@ -61,9 +61,12 @@ export function resampleArea(src: RgbaImage, x0: number, y0: number, w: number, 
 }
 
 /** The user's picture framed to the card: always THUMBNAIL_WIDTH x THUMBNAIL_HEIGHT and opaque. A picture of exactly that size is kept as it is. */
-export function frameThumbnail(src: RgbaImage, f: ThumbnailFraming = { mode: 'crop' }): RgbaImage {
+export function frameThumbnail(src: RgbaImage, f: ThumbnailFraming = { mode: 'crop' }): RgbaImage { return framePicture(src, THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT, f); }
+
+/** Any picture framed to W x H, opaque (also used for the full-screen scene pictures). */
+export function framePicture(src: RgbaImage, W: number, H: number, f: ThumbnailFraming = { mode: 'crop' }): RgbaImage {
   if (!(src.width > 0 && src.height > 0)) throw new Error('the picture is empty');
-  const W = THUMBNAIL_WIDTH, H = THUMBNAIL_HEIGHT, bg = f.background ?? [0, 0, 0];
+  const bg = f.background ?? [0, 0, 0];
   if (f.mode === 'fit') {
     const s = Math.min(W / src.width, H / src.height), w = W / s, h = H / s;
     return resampleArea(src, (src.width - w) / 2, (src.height - h) / 2, w, h, W, H, bg);

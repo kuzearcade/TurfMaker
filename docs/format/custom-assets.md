@@ -65,8 +65,10 @@ An obstacle collides like every tree of the slot: trees use the course's tree ba
 All 45 records still count toward the hole's object limit.
 
 ## Budget (reported in `ExportReport.custom`)
-- C-ROM tiles: blank, unreferenced runs outside the terrain range, taken from the top of the spare
-  list (A10 takes from the bottom). There are about 850 tiles on the original ROM. Example: a 32x48 cactus
+- C-ROM tiles: blank, unreferenced runs outside the terrain range (about 850 on the original ROM), then the tiles of
+  original pictures the export no longer shows. The pool is shared with skies and scene pictures (artwork.md).
+  When the objects do not fit with everything else, the planner tries again with 3D frames of at most 2.83 and
+  then 2 times the size instead of 4, and says so (`objects-scale` warning). Example: a 32x48 cactus
   uses 6 overhead tiles plus about 108 tiles for 10 3D frames. A 32x16 flower bed uses 2 + 64.
 - P1: frames + ladder (about 0.9 KB per 32x48 asset), 128 bytes per palette, 10 bytes per
   placed record in each table, and 146 bytes of hooks.
@@ -102,6 +104,12 @@ looks for a surface (fairway, rough, green, ...). No code patch is used.
   All of these except the last are checked at runtime against the user's ROM.
   `planCustomTerrain` tries each palette that has enough free ids and keeps the one with the lowest
   colour error.
+- **Recoloured ground.** A theme's ground (custom-themes.md) changes the terrain palettes, so a texture must be matched to
+  the changed ones. `textureGrounds(holes, groundOf)` finds the ground of each texture from the holes that use it, and
+  `planCustomTerrain` takes it as `grounds` (asset id to ground). The pipeline and the editor's export do this. A texture
+  has one set of tiles for the whole export; when its holes have different grounds (`mixed`, normal grass counts as one)
+  it is matched to the game's own colours and the plan warns (`terrain-ground`). The editor map shows the same result
+  (`previewTextureColours`, `RomGroundColours.texture`), and the asset editor has a "Preview on" choice.
 - **Why a safe list.** The terrain tile range is shared. During play on all 72 holes (tee view and
   shots), a MAME tap on the sprite VRAM writes showed 1041 tiles in 0x5000-0x6FFF on screen that
   belong to no used id (the perspective view and other screens draw from this range). Unused ids
@@ -160,7 +168,7 @@ looks for a surface (fairway, rough, green, ...). No code patch is used.
   `hole.extra['custom.terrain.<n>']` holds the asset id. `stampTexture` turns the uniform cells of
   a freshly painted surface into placeholders.
 - **Export.** Steps:
-  1. `planCustomTerrain(p1, c1, assets, {extraUsed})`.
+  1. `planCustomTerrain(p1, c1, assets, {extraUsed, grounds})`.
   2. `modelHoleToCore(hole, {customTerrain: terrainResolver(plan)})` turns placeholders into
      real ids. Without a resolver, holes with texture cells are refused.
   3. `planExport(rom, slots, {customTerrain: plan})` writes the tiles (`ExportReport.customTerrain`

@@ -6,7 +6,8 @@
  *   2. derive per-slot extras: round themes, hard-coded hole options (yardage), the special-table entries of
  *      holes that are identical to an original hole, origin course, preview presentation
  *   3. planExport: hole blocks, course tables, special tables, theme/tree/canopy/hard-coded patches,
- *      custom objects and terrain textures
+ *      custom objects, terrain textures, skies and scene pictures (sharing one pool of sprite tiles, which
+ *      also gets the tiles of original pictures the export no longer shows)
  *   4. applyIdentity per replaced slot (names, yardages, generated artwork), all slots sharing one
  *      allocator built from the export's remaining free space
  *   5. hole-picture x offsets (0x7A86C) for every replaced hole picture
@@ -31,13 +32,15 @@ import {
 import { readHoleBands, readCliffRecords, readWaterfallHoles } from '../course/special';
 import { applyIdentity, identityFrames, type IdentityOptions, type IdentityReport } from '../identity';
 import { readHolePictureDx, writeHolePictureDx } from '../patches/hardcoded';
-import { planCustomTerrain, terrainResolver, texturesUsed, isCustomTerrainWord, type CustomTerrainPlan } from '../customassets/terrain';
+import { planCustomTerrain, terrainResolver, texturesUsed, textureGrounds, isCustomTerrainWord, type CustomTerrainPlan } from '../customassets/terrain';
 import { assetFromXml } from '../xml/asset-xml';
 import { parseFrame } from '../gfx/frame';
 import { romSurfaceFn, SCENE3D_TYPES } from '../scene3d';
 import { objectBehaviour } from '../customassets/objects';
 import type { RgbaImage } from '../gfx/image';
-import { resolveThemeRef, isCustomThemeRef, isThemeAsset } from '../themes-custom/model';
+import { SCENE_KEYS, isSceneKey, type SlotScenes } from '../scenes/model';
+import { originalMaps, cellTile } from '../scenes/reclaim';
+import { resolveThemeRef, isCustomThemeRef, isThemeAsset, themeGround } from '../themes-custom/model';
 
 export const SLOT_NAMES = ['USA', 'Germany', 'Japan', 'Australia'] as const;
 const COURSE_KEYS = ['usa', 'germany', 'japan', 'australia'];
@@ -101,6 +104,9 @@ export interface PipelineResult {
    */
   plan?: { image: P1Image; files?: ReadonlyMap<string, Uint8Array>; assignments: SlotAssignment[] };
 }
+
+/** The asset a picture key refers to (refs in course files may lack the 'user:' part). */
+const overrideAsset = (assets: ReadonlyMap<string, UserAsset>, ref: string): UserAsset | undefined => assets.get(ref) ?? assets.get('user:' + ref.replace(/^user:/, ''));
 
 /** 'game:theme/japan' -> 2 */
 export function themeCourse(ref: string): number | undefined {
@@ -220,7 +226,9 @@ export function buildExport(rom: RomSet, slots: PipelineSlot[], customAssets: Re
     for (const r of texRefs) { const a = assets.get(r); if (a) texAssets.push({ ...a, id: r }); else issues.push({ level: 'error', code: 'texture-missing', message: 'custom terrain texture "' + r + '" is used but not supplied' }); }
     const used = new Set<number>();
     for (const h of allHoles) for (const w of h.terrain) if (!isCustomTerrainWord(w)) used.add(w & 0x1fff);
-    terrainPlan = planCustomTerrain(base, rom.original('200-c1.c1'), texAssets, { extraUsed: used, ...(opts.decodeImage ? { decode: opts.decodeImage } : {}) });
+    // the map palettes are recoloured on holes with a ground colour: textures there are matched to the new colours
+    const holeGround = new Map(slots.flatMap(s => s.course.holes.map((h, i) => [h, themeGround(s.theme ? s.theme.backdrop?.[i] : h.theme, assets)] as const)));
+    terrainPlan = planCustomTerrain(base, rom.original('200-c1.c1'), texAssets, { extraUsed: used, grounds: textureGrounds(allHoles, h => holeGround.get(h)), ...(opts.decodeImage ? { decode: opts.decodeImage } : {}) });
   }
   const bridgeOpts: BridgeOptions = {
     customObject: id => {
@@ -262,6 +270,17 @@ export function buildExport(rom: RomSet, slots: PipelineSlot[], customAssets: Re
         issues.push({ level: 'error', slot: s.slot, hole: i + 1, code: 'theme-custom-missing', message: SLOT_NAMES[s.slot] + ' hole ' + (i + 1) + ': custom theme ' + h.theme + ' is not in your library or in the course file' });
     });
     const theme = s.theme ?? courseSlotTheme(s.course, s.slot, assets); if (theme) a.theme = theme;
+    if (s.identity !== false) {
+      const intro = s.identity?.sceneryCourse ?? sceneryCourseFor(s.course, s.slot, assets); if (intro !== undefined) a.introCourse = intro;
+      const scenes: SlotScenes = {};
+      for (const key of SCENE_KEYS) {
+        const ref = s.course.artwork.overrides[key]; if (!ref) continue;
+        const asset = overrideAsset(assets, ref);
+        if (asset) scenes[key] = asset;
+        else issues.push({ level: 'warning', slot: s.slot, code: 'artwork', message: SLOT_NAMES[s.slot] + ': replacement picture ' + ref + ' for ' + key + ' is missing; the original picture is kept' });
+      }
+      if (Object.keys(scenes).length) a.scenes = scenes;
+    }
     const yardages = s.course.holes.map(h => h.yardage);
     const hc: SlotHardcoded = { ...(yardages.some(y => y !== undefined) ? { yardages } : {}), ...(s.hardcoded ?? {}) };
     if (Object.keys(hc).length) a.hardcoded = hc;
@@ -331,20 +350,23 @@ export function buildExport(rom: RomSet, slots: PipelineSlot[], customAssets: Re
     const c = s.course;
     const overrides: Record<string, UserAsset> = {};
     for (const [key, ref] of Object.entries(c.artwork.overrides)) {
-      const asset = assets.get(ref) ?? assets.get('user:' + ref.replace(/^user:/, ''));
+      if (isSceneKey(key)) continue;   // written by planExport
+      const asset = overrideAsset(assets, ref);
       if (asset) overrides[key] = asset;
       else issues.push({ level: 'warning', slot: s.slot, code: 'artwork', message: SLOT_NAMES[s.slot] + ': replacement picture ' + ref + ' for ' + key + ' is missing; the generated picture is used' });
     }
-    const scenery = sceneryCourseFor(c, s.slot, assets);
+    const ownIntro = planned.report.scenes?.pictures.some(p => p.slot === s.slot && p.key === 'scene/intro');
     const io: IdentityOptions = {
       shortName: c.meta.shortName, label: c.meta.label, holes: a.holes,
       yardages: c.holes.map(h => h.yardage), overrides,
       featuredHole: c.artwork.featuredHole, cameraAngle: c.artwork.cameraAngle, dither: c.artwork.dither ?? 'ordered',
       ...(c.meta.strokeTitle ? { strokeTitle: c.meta.strokeTitle } : {}),
       ...(c.meta.matchTitle ? { matchTitle: c.meta.matchTitle } : {}),
-      ...(scenery !== undefined ? { sceneryCourse: scenery } : {}),
       ...(s.identity ?? {}),
     };
+    // the planner has written the course's own intro picture, or counted on this course's scenery
+    delete io.sceneryCourse;
+    if (!ownIntro && a.introCourse !== undefined) io.sceneryCourse = a.introCourse;
     try {
       const r = applyIdentity(rom, s.slot, io, { alloc, ...(opts.allowSpareTiles ? { allowSpareTiles: true } : {}) });
       identity.push(r);
@@ -377,7 +399,7 @@ export function buildExport(rom: RomSet, slots: PipelineSlot[], customAssets: Re
 
   // ---- 6. verification
   progress('Checking the result', 0.75);
-  verify(rom, base, assignments, issues, verified);
+  verify(rom, base, assignments, issues, verified, planned.report.tilePool?.freed.map(f => f.addr));
   if (issues.some(i => i.level === 'error')) return fail(planned.report);
 
   // ---- 7. zip
@@ -388,7 +410,7 @@ export function buildExport(rom: RomSet, slots: PipelineSlot[], customAssets: Re
 }
 
 /** Re-parse placed holes; untouched slots keep course data, tables, identity frames and their tiles. */
-export function verify(rom: RomSet, base: P1Image, assignments: SlotAssignment[], issues: PipelineIssue[], verified: string[]): void {
+export function verify(rom: RomSet, base: P1Image, assignments: SlotAssignment[], issues: PipelineIssue[], verified: string[], freedMaps: readonly number[] = []): void {
   const p1 = rom.p1();
   const replaced = new Set(assignments.map(a => a.slot));
   for (const a of assignments) {
@@ -403,6 +425,15 @@ export function verify(rom: RomSet, base: P1Image, assignments: SlotAssignment[]
   }
   const oc1 = rom.original('200-c1.c1'), oc2 = rom.original('200-c2.c2');
   const c1 = rom.current('200-c1.c1'), c2 = rom.current('200-c2.c2');
+  const tileSame = (t: number) => { const o = t * 64; if (o + 64 > oc1.length) return true; for (let k = 0; k < 64; k++) if (oc1[o + k] !== c1[o + k] || oc2[o + k] !== c2[o + k]) return false; return true; };
+  // original skies, course pictures and reaction backdrops that can still be shown keep their cells and tiles
+  const freed = new Set(freedMaps);
+  for (const m of originalMaps(base)) {
+    if (freed.has(m.addr)) continue;
+    let ok = sameBytes(base.slice(m.addr, 4 * m.cells), p1.slice(m.addr, 4 * m.cells));
+    for (let i = 0; ok && i < m.cells; i++) ok = tileSame(cellTile(base, m.addr + 4 * i));
+    if (!ok) issues.push({ level: 'error', code: 'verify-pictures', message: 'the original ' + m.kind + ' picture of ' + SLOT_NAMES[m.course] + ' changed although the game can still show it' });
+  }
   // tiles referenced by frames reachable from untouched slots must be unchanged, and so must every
   // tile any original frame outside the replaced slots' identity art uses (sampled through those slots)
   for (let s = 0; s < 4; s++) {
@@ -420,9 +451,7 @@ export function verify(rom: RomSet, base: P1Image, assignments: SlotAssignment[]
       let fr; try { fr = parseFrame(base, f.frame); } catch { continue; }
       for (const part of fr.parts) for (const t of part.tiles) {
         if (!t) continue;
-        const o = t * 64;
-        if (o + 64 > oc1.length) continue;
-        for (let k = 0; k < 64; k++) if (oc1[o + k] !== c1[o + k] || oc2[o + k] !== c2[o + k]) { tilesSame = false; break; }
+        if (!tileSame(t)) tilesSame = false;
       }
       if (!sameBytes(base.slice(f.frame, fr.size), p1.slice(f.frame, fr.size))) framesSame = false;
     }

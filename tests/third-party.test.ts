@@ -17,8 +17,11 @@ describe('third party packs', () => {
     expect(all.length).toBeGreaterThan(50);
     for (const a of all) {
       expect(a.licence, a.id).toBe('CC0-1.0');
-      expect(a.source, a.id).toMatch(/^https:\/\/(polyhaven\.com|opengameart\.org|kenney\.nl)\//);
       const line = notices.split('\n').find(l => l.includes('| `' + a.id + '` |'));
+      if (a.author === 'Turf Maker') { // our own work: nothing to link to
+        expect(a.source, a.id).toBeUndefined(); expect(line, a.id).toContain('| Turf Maker | own work |'); continue;
+      }
+      expect(a.source, a.id).toMatch(/^https:\/\/(polyhaven\.com|opengameart\.org|kenney\.nl)\//);
       expect(line, a.id).toContain('| ' + a.author + ' | ' + a.source + ' |');
       for (const n of a.author.replace(/ \(.*\)$/, '').split(/, (?!after)/)) expect(credits, a.id).toContain(n);
     }
@@ -28,6 +31,7 @@ describe('third party packs', () => {
       const i = decodePng(base64ToBytes(a.frames[0]!.png)), colours = new Set<number>();
       for (let k = 0; k < i.width * i.height; k++) if (i.data[k * 4 + 3]) colours.add((i.data[k * 4]! << 16) | (i.data[k * 4 + 1]! << 8) | i.data[k * 4 + 2]!);
       if (a.kind === 'backdrop') { expect([i.width, i.height], a.id).toEqual([512, 96]); expect(colours.size, a.id).toBeLessThanOrEqual(60); }
+      else if (a.kind === 'terrain') { expect([i.width % 16, i.height % 16], a.id).toEqual([0, 0]); expect(i.width <= 64 && i.height <= 64, a.id).toBe(true); expect(a.behaviour.kind, a.id).toBe('surface'); }
       else { expect(i.width <= 80 && i.height <= 80, a.id).toBe(true); expect(colours.size, a.id).toBeLessThanOrEqual(15); expect(a.anchor.x < i.width && a.anchor.y < i.height, a.id).toBe(true); }
     }
   });
@@ -39,6 +43,12 @@ describe('third party packs', () => {
     await lib.setPackEnabled('third-party-skies', false);
     const again = await new AssetLibrary(kv).load(); await installBundledPacks(again);
     expect(again.pack('third-party-skies')!.enabled).toBe(false);
+  });
+  it('has the Christmas set: snow skies by day and night, objects and ground textures', () => {
+    const p = packs.find(q => q.id === 'third-party-christmas')!, of = (k: string) => p.assets.filter(a => a.kind === k);
+    expect([of('backdrop').length, of('object').length, of('terrain').length]).toEqual([4, 32, 5]);
+    expect(of('backdrop').map(a => a.behaviour.kind === 'theme' && a.behaviour.ground)).toEqual(['snow', 'snow', 'moonlit', 'moonlit']);
+    expect(new Set(all.map(a => a.id)).size).toBe(all.length);
   });
   it('keeps https sources only', () => {
     const p = { ...packs[0]!, assets: [{ ...packs[0]!.assets[0]!, source: 'javascript:alert(1)' }] };

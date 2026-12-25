@@ -35,7 +35,7 @@ One XML root covers both a single asset and a pack:
 - **Writer:** `src/core/xml/asset-xml.ts`. Its output is deterministic, so the same asset always gives the same bytes and the same hash.
 - **Single-asset export:** a pack with id `single-<assetId>`.
 - **Stored pictures:** the PNG is stored *after* cropping, key-colour removal, colour reduction (at most 15 colours plus transparent) and dithering. What you see in the editor preview is what gets exported.
-- **Themes (skies):** `kind="backdrop"`, `<behaviour kind="theme" base="0" music="3" palettes="4" ground="snow"/>`; `music`, `palettes` and `ground` (`snow`, `desert`, `dry`) are optional. See [custom-themes.md](custom-themes.md).
+- **Themes (skies):** `kind="backdrop"`, `<behaviour kind="theme" base="0" music="3" palettes="4" ground="snow"/>`; `music`, `palettes` and `ground` (`snow`, `desert`, `dry`, `moonlit`) are optional. See [custom-themes.md](custom-themes.md).
 - **Terrain textures:** `kind="terrain"`, `<behaviour kind="surface" surface="N"/>`. There is one 16x16 frame per piece, plus a `<piece name="fill" frame="0"/>` map.
   - Piece names: `fill`, `edge-n|s|e|w`, `corner-nw|ne|sw|se` and `inner-nw|ne|sw|se`.
   - Only `fill` is required.
@@ -124,7 +124,7 @@ Status values:
 
 At build time, `packs/*.ntmassets.xml` (and an optional `*.sig.json`) are inlined into the page through `import.meta.glob`. They are installed on first run, marked `bundled`, and enabled.
 
-The folder holds the two Third Party Content packs (CC0 skies and objects). Their assets have an optional `source` attribute on `<asset>`: the https page the picture came from. Rules for adding a pack are in `packs/README.md`: original or CC0 art, author, licence and source on every asset, and the guard must pass.
+The folder holds the three Third Party Content packs (CC0 skies, objects and a Christmas set). Their assets have an optional `source` attribute on `<asset>`: the https page the picture came from. Rules for adding a pack are in `packs/README.md`: original or CC0 art, author, licence and source on every asset, and the guard must pass.
 
 ## Loading packs from a URL
 

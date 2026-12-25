@@ -108,6 +108,9 @@ Contents:
 - **Catch: texture colours come from the game's existing terrain palettes.** The editor picks the closest
   palette and warns when two of your colours end up looking the same.
   *What to do:* use colours near the game's greens, or turn on dithering.
+- **Catch: one ground per texture.** A texture is matched to the ground of its holes (snow, desert, ...). Used on holes
+  with different grounds, it is matched to normal grass and looks wrong on the others; the export warns.
+  *What to do:* duplicate the texture, one copy per ground.
 - **Catch: no custom edge pieces.** A textured area joins its neighbours through the game's own edge
   pieces.
 - **Catch: free texture room depends on the surface.** Fairway and out of bounds have plenty, green some
@@ -132,6 +135,8 @@ Contents:
   72x56 pixels and the course name covers the lower edge.
 - **Catch: only the framed part of a thumbnail is saved.** *What to do:* to frame the original picture
   again after saving, choose the file again.
+- **Tip: full-screen pictures** share graphics space with skies and objects. Using the same picture in several
+  courses costs nothing extra, and replacing all pictures of all four courses frees the most room.
 - **Catch: memory-card best scores.** Scores already saved on a memory card are stored by slot, so they
   will show under your new course name.
 
@@ -145,6 +150,7 @@ Contents:
   your own panorama. Only the sky / horizon band is replaced; the base course you choose supplies the rest.
 - **Tip: snow and desert.** The theme's **Ground** choice recolours the grass, tees, putting greens and trees to match
   your sky. Your own objects keep their colours, so pick ones that suit it (the packs have snowy pines and cacti).
+- **Tip: night skies.** Choose **Moonlit snow** as the ground; day snow looks too bright under a dark sky.
 - **Catch: snow on the clubhouse roof** takes 15 to 30 sprite tiles when a course starts on a snow hole; when tiles run
   short the export leaves it out and says so.
 - **Catch: the band wraps.** 512 pixels are one full turn of the view, so the picture's left and right edges

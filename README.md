@@ -14,11 +14,11 @@ needs (tiles, palettes, terrain rules, physics tables, fonts) from it, in your b
   trees and objects from all four courses, tee / 8 pin positions / height mounds, ruler in yards, undo/redo.
 - Randomizer: a seeded generator that makes a complete, checked hole with a safe and a bold route.
 - Import any original hole as a starting point; per-hole themes (scenery, music) from any course.
-- Theme manager: your own sky and horizon panoramas on any course's scenery, with snow, desert or dry-grass ground, shared as `.ntmtheme.xml`.
+- Theme manager: your own sky and horizon panoramas on any course's scenery, with snow, moonlit snow, desert or dry-grass ground, shared as `.ntmtheme.xml`.
 - Custom names (8-character in-game name, 12-character label, tournament titles) and generated artwork
   (hole pictures, strip maps, select-screen card, title banners) written into the ROM.
 - Custom objects and terrain textures from your own PNGs; asset packs (`.ntmassets.xml`).
-- Third Party Content: ready-made skies and objects by other artists (CC0, all credited in
+- Third Party Content: ready-made skies, objects and textures by other artists, with a Christmas set (CC0, all credited in
   [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)), plus our own hole templates on classic golf designs.
 - Share courses as `.ntmcourse.xml` (no game data inside).
 - Export: choose which of the four course slots (USA, Germany, Japan, Australia) each custom course replaces,

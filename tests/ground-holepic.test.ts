@@ -7,7 +7,7 @@ import { encodePalette } from '../src/core/customassets/objects';
 import { COURSE_INDEX, HOLE_NUMBER } from '../src/core/patches/theme-hook';
 import { HOLE_PICTURE_PALETTE } from '../src/core/identity/tables';
 import {
-  GROUND_KINDS, HOLE_PICTURE_SITE, buildHolePictureCode, checkHolePictureSite, holePictureGround, holePictureSiteBytes, writeHolePictureGround,
+  GROUND_KINDS, otherColour, HOLE_PICTURE_SITE, buildHolePictureCode, checkHolePictureSite, holePictureGround, holePictureSiteBytes, writeHolePictureGround,
 } from '../src/core/themes-custom';
 
 class FlatBus implements Bus68k {
@@ -30,7 +30,7 @@ describe('hole picture ground colours', () => {
   it('recolours the ground; putting green, sand, water and earth stay', () => {
     for (const k of GROUND_KINDS) {
       const out = holePictureGround(rom(), k);
-      out.forEach((v, i) => { if (i === 3 || i === 4) expect(v).not.toEqual(pal[i]); else expect(v).toEqual(pal[i]); });
+      out.forEach((v, i) => { if (i === 3 || i === 4) expect(v).not.toEqual(pal[i]); else expect(v).toEqual(i ? otherColour(k, pal[i]!) : pal[i]); });
     }
   });
   it('the routine asks for the bank of the hole and keeps the other registers', () => {

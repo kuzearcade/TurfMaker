@@ -7,7 +7,7 @@ import { COURSE_INDEX, HOLE_NUMBER } from '../src/core/patches/theme-hook';
 import { encodePalette } from '../src/core/customassets/objects';
 import { paletteBankFor } from '../src/core/customassets/patches-objects';
 import { readPaletteRequestList, PERSPECTIVE_PALETTE_LIST_ADDR } from '../src/core/gfx/palette';
-import { GROUND_KINDS, groundPalette, teePalette, teeSites, writeTeeGround, TEE_LIST, TEE_PAD_SITE, TEE_SPRITE_SITES } from '../src/core/themes-custom';
+import { GROUND_KINDS, groundPalette, otherColour, rockColour, teePalette, teeSites, writeTeeGround, TEE_LIST, TEE_PAD_SITE, TEE_SPRITE_SITES } from '../src/core/themes-custom';
 
 const BASE = 0xad730, TABLE = 0xc0000, GREY = { r: 9, g: 9, b: 9 };
 const pal = (g: number) => Array.from({ length: 16 }, (_, i) => i === 0 || i > 8 ? { ...GREY } : { r: 0, g: g + i, b: 1 });
@@ -67,7 +67,8 @@ describe('tee colours', () => {
   it('follow the ground, apart from the fairway, and keep other colours', () => {
     for (const k of GROUND_KINDS) {
       const p = pal(8), tee = teePalette(k, p), fairway = groundPalette(k, p)!;
-      expect(tee.slice(9)).toEqual(p.slice(9));
+      expect(tee.slice(9)).toEqual(p.slice(9).map(c => otherColour(k, c)));
+      expect(teePalette(k, p, true).slice(9)).toEqual(p.slice(9).map(c => rockColour(k, c)));
       for (let i = 1; i <= 8; i++) { expect(tee[i]).not.toEqual(p[i]); expect(tee[i]).not.toEqual(fairway[i]); }
       for (let i = 2; i <= 8; i++) expect(tee[i]!.g).toBeGreaterThanOrEqual(tee[i - 1]!.g);
     }
@@ -90,7 +91,7 @@ describe('tee colours', () => {
       expect(run(image, s.addr, 0, 1)).toMatchObject({ banks: [bank], d2: 0x55, a0: 0x100000 });
       const snow = run(image, s.addr, 2, 7);
       expect(snow).toMatchObject({ d2: 0x55, a0: 0x100000 });
-      expect(readPal(image, snow.banks[0]!)).toEqual(teePalette('snow', pal(2 + i)));
+      expect(readPal(image, snow.banks[0]!)).toEqual(teePalette('snow', pal(2 + i), i === 1));
     });
   });
   it('refuses a ROM with other instructions at a site', () => {

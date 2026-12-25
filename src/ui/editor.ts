@@ -501,7 +501,8 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
   }
   async function newAsset(kind: 'object' | 'terrain'): Promise<void> {
     const { openAssetEditor } = await import('../assets-ui');
-    const saved = await openAssetEditor({ library: opts.library!, kind, ...(opts.rom ? { p1: opts.rom.originalP1() } : {}) });
+    const ground = ports.ground?.kindOf(store.course?.holes[store.holeIndex]?.theme ?? '');
+    const saved = await openAssetEditor({ library: opts.library!, kind, ...(ground ? { ground } : {}), ...(opts.rom ? { p1: opts.rom.originalP1() } : {}) });
     if (!saved) return;
     const item = ports.catalogue.byId('user:' + saved.id);
     store.filter = 'custom'; renderFilters(); renderPalette();

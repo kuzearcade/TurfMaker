@@ -13,7 +13,8 @@ import type { AssetLibrary } from '../core/library';
 import { THUMBNAIL_KEY } from '../core/identity/thumbnail';
 import type { Course } from '../core/model/course';
 import { overrideCommand, resetCommand } from './artwork-override';
-import { openThumbnailDialog, pictureCheck } from './thumbnail-dialog';
+import { isSceneKey, type SceneKey } from '../core/scenes/model';
+import { openThumbnailDialog, openSceneDialog, pictureCheck } from './thumbnail-dialog';
 import { pickFile } from './files';
 
 const SLOTS = ['USA', 'Germany', 'Japan', 'Australia'];
@@ -74,6 +75,11 @@ export async function openArtworkPanel(o: { store: Store; rom: RomSet; library?:
     if (await openThumbnailDialog({ store, rom, slot, ...(o.library ? { library: o.library } : {}) })) void regen();
   }
 
+  async function chooseScene(key: SceneKey): Promise<void> {
+    if (await openSceneDialog({ store, rom, slot, ...(o.library ? { library: o.library } : {}) }, key)) void regen();
+  }
+  const choose = (key: string): void => void (key === THUMBNAIL_KEY ? chooseThumbnail() : isSceneKey(key) ? chooseScene(key) : replacePicture(key));
+
   function render(p: ArtworkPreview): void {
     status.textContent = p.pictures.length + ' pictures for the ' + SLOTS[p.slot] + ' slot, made in ' + Math.round(p.ms) + ' ms'
       + (p.report ? ' · ' + p.report.tiles.written + ' of ' + p.report.tiles.poolCapacity + ' free sprite tiles used' : '') + '.';
@@ -82,9 +88,9 @@ export async function openArtworkPanel(o: { store: Store; rom: RomSet; library?:
       const over = !!c!.artwork.overrides[pic.key];
       const scale = pic.image.width > 160 ? 1 : 2;
       return h('figure', { class: 'art-item', dataset: { key: pic.key } }, toCanvas(pic.image, scale),
-        h('figcaption', {}, h('span', {}, pictureLabel(pic.key)), h('small', { class: 'muted' }, ' ' + pic.image.width + '×' + pic.image.height + ' · ' + pic.info.tiles + ' tiles' + (over ? ' · your image' : ''))),
+        h('figcaption', {}, h('span', {}, pictureLabel(pic.key)), h('small', { class: 'muted' }, ' ' + pic.image.width + '×' + pic.image.height + (pic.original ? ' · the game\'s own picture' : ' · ' + pic.info.tiles + ' tiles') + (over ? ' · your image' : ''))),
         h('div', { class: 'row' },
-          h('button', { type: 'button', class: 'small', onclick: () => void (pic.key === THUMBNAIL_KEY ? chooseThumbnail() : replacePicture(pic.key)) }, pic.key === THUMBNAIL_KEY ? 'Choose thumbnail…' : 'Replace with image…'),
+          h('button', { type: 'button', class: 'small', onclick: () => choose(pic.key) }, pic.key === THUMBNAIL_KEY ? 'Choose thumbnail…' : isSceneKey(pic.key) ? 'Choose picture…' : 'Replace with image…'),
           over ? h('button', { type: 'button', class: 'small', onclick: () => resetPicture(pic.key) }, 'Reset') : null));
     }));
   }
@@ -101,7 +107,7 @@ export async function openArtworkPanel(o: { store: Store; rom: RomSet; library?:
 
   d.append(
     h('h2', { id: 'art-title' }, 'Course artwork'),
-    h('p', { class: 'small' }, 'These pictures replace the original course\'s artwork when you export. They are made from your holes and names; replace any of them with your own PNG.'),
+    h('p', { class: 'small' }, 'These pictures replace the original course\'s artwork when you export. They are made from your holes and names; replace any of them with your own PNG. The first three are full-screen pictures of the game, which you can replace with a picture of your own.'),
     h('div', { class: 'row wrap art-controls' },
       h('label', {}, 'Preview for slot ', slotSel), h('label', {}, 'Featured hole ', featured),
       h('label', {}, 'Card camera ', camOut, cam), h('label', {}, 'Colours ', dither),

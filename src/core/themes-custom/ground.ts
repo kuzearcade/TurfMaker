@@ -1,7 +1,8 @@
 /**
  * Ground colours of a custom theme (docs/format/custom-themes.md): the grass of the round screen is
- * recoloured to snow, desert or dry grass on the holes that use the theme. Only palettes change, the
- * ground keeps the game's own pictures; water, sand, cart paths and putting greens keep their colours.
+ * recoloured to snow, desert, dry grass or moonlit snow on the holes that use the theme. Only palettes change, the
+ * ground keeps the game's own pictures; water, sand and cart paths keep their colours, except that
+ * moonlit snow dims them a little towards blue (nightColour).
  *
  * These places draw the ground with palettes of their own:
  * - the behind-the-golfer view: slots of the shot-setup list. The theme's own palette list, loaded by
@@ -22,10 +23,12 @@ import { Asm, D, A, abs, idx, imm } from '../patches/asm';
 import { TUFT_SITE, tuftSiteOriginal } from './ground-tuft';
 import { COURSE_INDEX, HOLE_NUMBER } from '../patches/theme-hook';
 
-export const GROUND_KINDS = ['snow', 'desert', 'dry'] as const;
+export const GROUND_KINDS = ['snow', 'desert', 'dry', 'moonlit'] as const;
 export type GroundKind = typeof GROUND_KINDS[number];
-export const GROUND_NAMES: Readonly<Record<GroundKind, string>> = { snow: 'Snow', desert: 'Desert sand', dry: 'Dry grass' };
+export const GROUND_NAMES: Readonly<Record<GroundKind, string>> = { snow: 'Snow', desert: 'Desert sand', dry: 'Dry grass', moonlit: 'Moonlit snow' };
 export const isGroundKind = (v: unknown): v is GroundKind => (GROUND_KINDS as readonly unknown[]).includes(v);
+/** Grounds under snow: snow on the clubhouse roof, snowy leaves in the full-screen pictures. */
+export const isSnowy = (kind: GroundKind | undefined): boolean => kind === 'snow' || kind === 'moonlit';
 
 /** Target colours from the darkest grass shade (0) to the lightest (1): position, r, g, b. */
 type Ramp = readonly (readonly [number, number, number, number])[];
@@ -33,37 +36,74 @@ const RAMPS: Readonly<Record<GroundKind, Ramp>> = {
   snow: [[0, 70, 92, 135], [0.45, 150, 176, 208], [0.75, 212, 226, 240], [1, 250, 252, 255]],
   desert: [[0, 62, 32, 18], [0.45, 166, 104, 58], [0.75, 214, 158, 96], [1, 242, 204, 146]],
   dry: [[0, 50, 42, 10], [0.45, 126, 108, 38], [0.75, 172, 152, 66], [1, 208, 190, 106]],
+  moonlit: [[0, 18, 26, 58], [0.45, 58, 86, 136], [0.75, 104, 140, 188], [1, 162, 196, 230]],
 };
 
 /** Grass shades of the game: green is the strongest channel (water is bluer, sand and paths redder; pure bright green marks the putting green). */
 export function isGrass(c: Rgb5Color): boolean { return c.g > c.r && c.g > c.b && c.g < 28; }
 
 export function groundColour(kind: GroundKind, c: Rgb5Color): Rgb5Color {
-  const ramp = RAMPS[kind], t = Math.max(0, Math.min(1, (c.g - 3) / 19));
+  return onRamp(RAMPS[kind], Math.max(0, Math.min(1, (c.g - 3) / 19)));
+}
+
+function onRamp(ramp: Ramp, t: number): Rgb5Color {
   let k = 1; while (k < ramp.length - 1 && t > ramp[k]![0]) k++;
   const a = ramp[k - 1]!, b = ramp[k]!, f = (t - a[0]) / (b[0] - a[0]);
   const m = (j: 1 | 2 | 3) => Math.round((a[j] + (b[j] - a[j]) * f) / 255 * 31);
   return { r: m(1), g: m(2), b: m(3) };
 }
 
-/** The palette with its grass shades replaced, or undefined when it has none. */
-export function groundPalette(kind: GroundKind, pal: readonly Rgb5Color[], grass: (c: Rgb5Color) => boolean = isGrass): Rgb5Color[] | undefined {
+/** A colour by moonlight: darker and bluer. Whites and greys lose more red than sand and earth, which would turn green. */
+export function nightColour(c: Rgb5Color): Rgb5Color {
+  const warm = Math.max(0, Math.min(1, (c.r - c.b) / 8));
+  return { r: Math.round(c.r * (0.54 + 0.08 * warm)), g: Math.round(c.g * (0.67 - 0.03 * warm)), b: Math.round(c.b * 0.82 + c.r * 0.04) };
+}
+
+/** Colours that are not grass: kept, but dimmed on moonlit snow. Greens stay for whoever recolours them (putting greens, map markers). */
+export function otherColour(kind: GroundKind, c: Rgb5Color): Rgb5Color {
+  return kind === 'moonlit' && !(c.g > c.r && c.g > c.b) ? nightColour(c) : { ...c };
+}
+
+/** Bare rock of cliffs and shores (warm grey to brown). */
+const isRock = (c: Rgb5Color): boolean => c.r - c.b >= 2 && c.r >= c.g - 1;
+const SNOWY_ROCK: Ramp = [[0, 20, 28, 48], [0.3, 60, 72, 98], [0.55, 112, 128, 156], [0.75, 176, 192, 216], [1, 248, 250, 255]];
+
+/**
+ * Colours that are not grass where the map draws rock. Under snow the rock is blue-grey and its lightest shades
+ * are snow, which also gives custom out-of-bounds textures a white to use.
+ */
+export function rockColour(kind: GroundKind, c: Rgb5Color): Rgb5Color {
+  if (!isSnowy(kind) || !isRock(c)) return otherColour(kind, c);
+  const s = onRamp(SNOWY_ROCK, Math.min(1, c.g / 16));
+  return kind === 'moonlit' ? nightColour(s) : s;
+}
+
+const same = (a: Rgb5Color, b: Rgb5Color): boolean => a.r === b.r && a.g === b.g && a.b === b.b;
+
+/** The palette with its grass shades replaced (and the others dimmed on moonlit snow), or undefined when nothing changes. */
+export function groundPalette(kind: GroundKind, pal: readonly Rgb5Color[], grass: (c: Rgb5Color) => boolean = isGrass,
+  other: (c: Rgb5Color) => Rgb5Color = c => otherColour(kind, c)): Rgb5Color[] | undefined {
   let n = 0;
-  const out = pal.map((c, i) => { if (!i || !grass(c)) return { ...c }; n++; return groundColour(kind, c); });
+  const out = pal.map((c, i) => { if (!i) return { ...c }; const to = grass(c) ? groundColour(kind, c) : other(c); if (grass(c) || !same(c, to)) n++; return to; });
   return n ? out : undefined;
 }
 
 export interface GroundSlot { slot: number; palette: Rgb5Color[] }
 
+/** From this slot on the overhead palettes draw cliffs, shores and the sea. */
+const ROCK_SLOTS = 0x32;
+const mapOther = (kind: GroundKind, slot: number) => (c: Rgb5Color): Rgb5Color => slot >= ROCK_SLOTS ? rockColour(kind, c) : otherColour(kind, c);
+
 /**
- * Behind-the-golfer view: ground slots 0x10-0x26. Not 0x17 (water, reloaded later by the game) and not
+ * Behind-the-golfer view: ground slots 0x10-0x27 (0x27 = the bunker with the grass on its lip). The water
+ * slot 0x17 only changes when the night dims it. Not
  * 0x19 / 0x1A: those draw cliff walls and waterfalls, and holes with a cliff record (table 0x614E4) load
  * their own palettes there before the theme's list, which must not replace them.
  */
 export function perspectiveGround(p1: P1Image, kind: GroundKind): GroundSlot[] {
   const out: GroundSlot[] = [];
   for (const { slot, bank } of readPaletteRequestList(p1, PERSPECTIVE_PALETTE_LIST_ADDR)) {
-    if (slot < 0x10 || slot > 0x26 || slot === 0x17 || slot === 0x19 || slot === 0x1a) continue;
+    if (slot < 0x10 || slot > 0x27 || (slot === 0x17 && kind !== 'moonlit') || slot === 0x19 || slot === 0x1a) continue;
     const palette = groundPalette(kind, readBankPalette(p1, bank));
     if (palette) out.push({ slot, palette });
   }
@@ -79,7 +119,7 @@ export function overheadGround(p1: P1Image, kind: GroundKind): GroundSlot[] {
   for (const { slot, bank } of readPaletteRequestList(p1, OVERHEAD_PALETTE_LIST_ADDR)) {
     if (slot < 0x10 || slot > 0x3a || (slot >= 0x1a && slot <= 0x1d) || (slot >= 0x28 && slot <= 0x31)) continue;
     const edge = slot === 0x18 || slot === 0x19;
-    const palette = groundPalette(kind, readBankPalette(p1, bank), edge ? c => isGrass(c) && c.r === 0 : isGrass);
+    const palette = groundPalette(kind, readBankPalette(p1, bank), edge ? c => isGrass(c) && c.r === 0 : isGrass, mapOther(kind, slot));
     if (palette) out.push({ slot, palette });
   }
   return out;
@@ -94,7 +134,7 @@ export function cycleGround(p1: P1Image, kind: GroundKind): { offset: number; pa
   for (let a = CYCLE_LISTS; a + 6 <= CYCLE_LISTS_END;) {
     const slot = p1.u16(a);
     if (slot < 0x10 || slot > 0x3f || p1.u16(a + 4) !== 0xffff) { a += 2; continue; }
-    const palette = groundPalette(kind, readBankPalette(p1, p1.u16(a + 2)));
+    const palette = groundPalette(kind, readBankPalette(p1, p1.u16(a + 2)), isGrass, mapOther(kind, slot));
     if (palette) out.push({ offset: a + 2 - CYCLE_LISTS, palette });
     a += 6;
   }

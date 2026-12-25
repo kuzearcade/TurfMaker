@@ -15,6 +15,7 @@ import {
   textureGeometry, customTerrainWord, variantAt, CUSTOM_TERRAIN_KEY, MAX_TEXTURES, type TextureGeometry, type TexturePaintTarget,
 } from '../core/customassets/terrain';
 import type { TerrainRenderer } from './ports';
+import type { RgbaImage } from '../core/gfx/image';
 import { pngBase64ToRgba, rgbaToCanvas } from '../assets-ui/image-io';
 
 export const isCustomRef = (r: string): boolean => r.startsWith('user:') || r.startsWith('pack:');
@@ -180,18 +181,30 @@ export function sameTerrainRegion(h: Hole, sx: number, sy: number, limit = 1 << 
   return out;
 }
 
+/** GroundColours.texture: a texture's picture in the colours of a hole theme's ground. */
+export type TextureLook = (theme: string, ref: string, asset: UserAsset, picture: RgbaImage) => RgbaImage | undefined;
+
 /** Cached full-size canvas + geometry of a texture asset's fill picture. */
 export class TextureImages {
-  private m = new Map<string, { canvas: HTMLCanvasElement; geometry: TextureGeometry } | null>();
+  private m = new Map<string, { canvas: HTMLCanvasElement; geometry: TextureGeometry; image: RgbaImage } | null>();
+  private looks = new WeakMap<RgbaImage, HTMLCanvasElement>();
   constructor(private resolve: AssetResolve) {}
-  get(ref: string): { canvas: HTMLCanvasElement; geometry: TextureGeometry } | undefined {
+  /** picture for a hole with this theme: recoloured by 'look' (ground colours) or as it is */
+  onHole(ref: string, theme: string, look: TextureLook | undefined): { canvas: HTMLCanvasElement; geometry: TextureGeometry } | undefined {
+    const t = this.get(ref), a = t && look && this.resolve(ref), img = a && look(theme, ref, a, t.image);
+    if (!t || !img) return t;
+    let canvas = this.looks.get(img);
+    if (!canvas) this.looks.set(img, canvas = rgbaToCanvas(img));
+    return { canvas, geometry: t.geometry };
+  }
+  get(ref: string): { canvas: HTMLCanvasElement; geometry: TextureGeometry; image: RgbaImage } | undefined {
     const a = this.resolve(ref);
     const f = a && (a.frames[a.pieces?.['fill'] ?? 0] ?? a.frames[0]);
     if (!f) return undefined;
     const key = ref + '#' + f.png.length + ':' + f.png.slice(-24);
     let v = this.m.get(key);
     if (v === undefined) {
-      try { const img = pngBase64ToRgba(f.png); v = { canvas: rgbaToCanvas(img), geometry: textureGeometry(img) }; } catch { v = null; }
+      try { const img = pngBase64ToRgba(f.png); v = { canvas: rgbaToCanvas(img), geometry: textureGeometry(img), image: img }; } catch { v = null; }
       this.m.set(key, v);
     }
     return v ?? undefined;
@@ -204,7 +217,7 @@ const SURFACE_COLOURS: Record<number, string> = { 0: '#3f9b3f', 1: '#2c6a2c', 2:
  * Terrain renderer that draws custom texture placeholder cells from the texture picture and
  * hands everything else to the base renderer (which sees the surface's plain fill word there).
  */
-export function withCustomTerrain(base: TerrainRenderer, resolve: AssetResolve, fillWord: (surface: number) => number | undefined): TerrainRenderer {
+export function withCustomTerrain(base: TerrainRenderer, resolve: AssetResolve, fillWord: (surface: number) => number | undefined, look?: TextureLook): TerrainRenderer {
   const images = new TextureImages(resolve);
   return {
     get cellSize() { return base.cellSize; },
@@ -219,14 +232,14 @@ export function withCustomTerrain(base: TerrainRenderer, resolve: AssetResolve, 
       }
       base.drawCells(ctx, { ...hole, terrain }, x0, y0, x1, y1, dx, dy);
       const refs = holeTextureRefs(hole.extra);
+      const drawn = new Map([...refs].map(([n, ref]) => [n, images.onHole(ref, hole.theme, look)] as const));
       const s = base.cellSize;
       const prev = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
       for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
         const w = hole.terrain[y * hole.width + x] ?? 0;
         if (!isCustomTerrainWord(w)) continue;
         const d = decodeCustomTerrainWord(w);
-        const ref = refs.get(d.n);
-        const t = ref ? images.get(ref) : undefined;
+        const t = drawn.get(d.n);
         const px = dx + (x - x0) * s, py = dy + (y - y0) * s;
         if (!t) {
           ctx.fillStyle = SURFACE_COLOURS[d.surface] ?? '#888'; ctx.fillRect(px, py, s, s);

@@ -18,12 +18,14 @@ test('third party content: credits, sky, object, template', async ({ page, brows
   const dlg = page.locator('dialog.third-party');
 
   await open();
-  await expect(dlg.locator('.tp-sky')).toHaveCount(16);
-  await expect(dlg.locator('.tp-object')).toHaveCount(44);
+  await expect(dlg.locator('.tp-sky')).toHaveCount(20);
+  await expect(dlg.locator('.tp-object')).toHaveCount(76);
+  await expect(dlg.locator('.tp-texture')).toHaveCount(5);
   await expect(dlg.locator('.tp-template')).toHaveCount(10);
-  for (const card of await dlg.locator('.tp-sky, .tp-object').all()) {
+  for (const card of await dlg.locator('.tp-sky, .tp-object, .tp-texture').all()) {
     await expect(card).toContainText('by ');
     await expect(card.getByRole('link', { name: 'CC0' })).toHaveAttribute('href', /creativecommons\.org\/publicdomain\/zero/);
+    if (/by Turf Maker/.test(await card.innerText())) continue; // our own work has no source page
     await expect(card.getByRole('link', { name: 'source' })).toHaveAttribute('href', /^https:\/\//);
   }
   await page.screenshot({ path: dir + '/1-skies.png' });
@@ -50,6 +52,10 @@ test('third party content: credits, sky, object, template', async ({ page, brows
   await expect(page.locator('.right')).not.toContainText('non-decreasing');
   await page.screenshot({ path: dir + '/4-editor.png' });
   await page.keyboard.press('Control+z'); await page.keyboard.press('Control+z');
+  await open();
+  await dlg.locator('[data-ref="pack:third-party-christmas/cloud-sea"]').getByRole('button').click();
+  await expect(dlg).toBeHidden();
+  await expect(page.locator('.swatch.on[title="Sea of clouds"]')).toBeVisible();
   expect(await page.evaluate('window.__ntm.course.holes[0].name')).not.toBe('Cape');
   expect(errors).toEqual([]);
 });

@@ -66,7 +66,7 @@ function parseAsset(n: Node): UserAsset {
     behaviour = { kind: 'theme', base };
     if (bn['@_music'] !== undefined) { const m = num(bn, 'music'); if (m < 0 || m > 3) throw new AssetXmlError('theme music must be a course 0-3'); behaviour.music = m; }
     if (bn['@_palettes'] !== undefined) { const p = num(bn, 'palettes'); if (p < 1 || p > 4) throw new AssetXmlError('theme palettes must be 1-4'); behaviour.palettes = p; }
-    const ground = bn['@_ground']; if (ground === 'snow' || ground === 'desert' || ground === 'dry') behaviour.ground = ground; // others: from a newer editor, shown as normal grass
+    const ground = bn['@_ground']; if (ground === 'snow' || ground === 'desert' || ground === 'dry' || ground === 'moonlit') behaviour.ground = ground; // others: from a newer editor, shown as normal grass
   }
   else throw new AssetXmlError('unknown behaviour ' + bk);
   const an = arr(n['anchor'])[0] ?? {};

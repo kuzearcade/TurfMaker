@@ -4,7 +4,7 @@ import { Cpu68k, type Bus68k } from '../src/core/preview/cpu68k';
 import { P1Image } from '../src/core/rom/p1';
 import { encodePalette } from '../src/core/customassets/objects';
 import { COURSE_INDEX, HOLE_NUMBER } from '../src/core/patches/theme-hook';
-import { buildTuftCode, tuftGround, tuftSiteOriginal, TUFT_PALETTE, TUFT_SITE, groundSites, GROUND_KINDS, PALETTE_ALLOC } from '../src/core/themes-custom';
+import { buildTuftCode, tuftGround, tuftSiteOriginal, TUFT_PALETTE, TUFT_SITE, groundSites, GROUND_KINDS, PALETTE_ALLOC, otherColour } from '../src/core/themes-custom';
 
 class FlatBus implements Bus68k {
   m = new Map<number, number>();
@@ -22,7 +22,7 @@ describe('grass tuft ground colours', () => {
     p.write(0xad730 + TUFT_PALETTE * 64, encodePalette(pal));
     for (const k of GROUND_KINDS) {
       const out = tuftGround(p, k);
-      expect(out.slice(3)).toEqual(pal.slice(3));
+      expect(out.slice(3)).toEqual(pal.slice(3).map(c => otherColour(k, c)));
       for (const i of [1, 2]) expect(out[i]!.g > out[i]!.r && out[i]!.g > out[i]!.b).toBe(false);
     }
   });
