@@ -1,6 +1,6 @@
-# Shareable files: .ntmcourse.xml and .ntmassets.xml
+# Shareable files: .ntmcourse.xml, .ntmset.xml and .ntmassets.xml
 
-Neither file type ever holds game data. A course file can be shared on its own;
+None of these file types ever holds game data. A course file can be shared on its own;
 anyone opening it needs their own turfmast.zip to see game graphics.
 
 ## .ntmcourse.xml (src/core/xml/course-xml.ts)
@@ -23,6 +23,18 @@ Asset references: "game:<course>/<kind>/<n>" (resolved against the user's ROM ca
 Parsing rules: DOCTYPE/ENTITY declarations are refused, 16 MiB size cap, every number range-checked,
 terrain length must equal width*height, files from newer format versions are refused with a message.
 The writer is deterministic: save -> load -> save gives identical text.
+
+## .ntmset.xml (src/core/xml/set-xml.ts)
+
+One to four courses in one file.
+
+- Root <courseSet xmlns="https://turfmaker.invalid/ns/courseset/1" formatVersion="1" name author licence>, <description>.
+- <sharedAssets>: <embedded id sha256>…</embedded> for every asset that two or more courses embed with the same id and hash.
+- <entry slot="0-3"> (USA, Germany, Japan, Australia; each at most once) holding one <course> element as above. There an
+  <embedded id sha256 shared="true"/> stands for the entry in <sharedAssets>; a missing one is an error.
+
+Same parsing rules, with a 64 MiB cap. A set is read completely or not at all, and the writer is deterministic too.
+On opening, each course's preferredSlot is set to its entry's slot. Sets in courses/*/ are built into the page.
 
 ## .ntmassets.xml (src/core/xml/asset-xml.ts)
 

@@ -21,9 +21,16 @@ export function esc(s: string): string {
 const a = (k: string, v: string | number | boolean) => ' ' + k + '="' + esc(String(v)) + '"';
 const pt = (tag: string, p: Point) => '<' + tag + a('x', p.x) + a('y', p.y) + '/>';
 
-export function courseToXml(c: Course): string {
+export function courseToXml(c: Course): string { return XML_HEAD + courseElement(c); }
+export const XML_HEAD = '<?xml version="1.0" encoding="UTF-8"?>\n';
+
+/** Assets written once for several courses (course sets): id + hash -> the asset's XML. */
+export type SharedAssets = ReadonlyMap<string, string>;
+export const sharedKey = (e: { id: string; sha256: string }): string => e.id + '\n' + e.sha256;
+
+/** The <course> element without the XML declaration. Embedded assets found in 'shared' are written as references to it. */
+export function courseElement(c: Course, shared?: SharedAssets): string {
   const L: string[] = [];
-  L.push('<?xml version="1.0" encoding="UTF-8"?>');
   L.push('<course' + a('xmlns', COURSE_NS) + a('formatVersion', COURSE_FORMAT_VERSION) + '>');
   const m = c.meta;
   L.push('  <meta' + a('name', m.name) + a('shortName', m.shortName) + a('label', m.label) + a('author', m.author)
@@ -62,7 +69,7 @@ export function courseToXml(c: Course): string {
   L.push('  </holes>');
   L.push('  <assets>');
   for (const id of Object.keys(c.assetHashes).sort()) L.push('    <ref' + a('id', id) + a('sha256', c.assetHashes[id]!) + '/>');
-  for (const e of c.embeddedAssets) L.push('    <embedded' + a('id', e.id) + a('sha256', e.sha256) + '>' + esc(e.xml) + '</embedded>');
+  for (const e of c.embeddedAssets) L.push('    <embedded' + a('id', e.id) + a('sha256', e.sha256) + (shared?.has(sharedKey(e)) ? a('shared', true) + '/>' : '>' + esc(e.xml) + '</embedded>'));
   L.push('  </assets>');
   L.push('</course>');
   return L.join('\n') + '\n';
@@ -78,34 +85,40 @@ function courseIdx(s: string, what: string): CourseIndex {
   return i as CourseIndex;
 }
 
-type Node = Record<string, unknown>;
-const arr = (v: unknown): Node[] => (v === undefined || v === '' ? [] : Array.isArray(v) ? v as Node[] : [v as Node]);
-function str(n: Node, k: string, def?: string): string {
+export type Node = Record<string, unknown>;
+export const arr = (v: unknown): Node[] => (v === undefined || v === '' ? [] : Array.isArray(v) ? v as Node[] : [v as Node]);
+export function str(n: Node, k: string, def?: string): string {
   const v = n['@_' + k];
   if (v === undefined) { if (def !== undefined) return def; throw new CourseXmlError('missing attribute ' + k); }
   return String(v);
 }
-function num(n: Node, k: string, def?: number, min = -2147483648, max = 2147483647): number {
+export function num(n: Node, k: string, def?: number, min = -2147483648, max = 2147483647): number {
   const raw = n['@_' + k];
   if (raw === undefined) { if (def !== undefined) return def; throw new CourseXmlError('missing attribute ' + k); }
   const v = Number(raw);
   if (!Number.isFinite(v) || !Number.isInteger(v) || v < min || v > max) throw new CourseXmlError('bad number ' + k + '=' + String(raw).slice(0, 20));
   return v;
 }
-const text = (v: unknown): string => (v === undefined ? '' : typeof v === 'object' ? String((v as Node)['#text'] ?? '') : String(v));
+export const text = (v: unknown): string => (v === undefined ? '' : typeof v === 'object' ? String((v as Node)['#text'] ?? '') : String(v));
 const point = (n: Node): Point => ({ x: num(n, 'x'), y: num(n, 'y') });
 
-/** Parse and validate. Throws CourseXmlError with a readable message. */
-export function courseFromXml(xml: string): Course {
-  if (xml.length > MAX_COURSE_XML_BYTES) throw new CourseXmlError('file too large');
+/** Read a file into plain nodes (size cap, no DOCTYPE/ENTITY). */
+export function parseXmlDoc(xml: string, maxBytes: number): Node {
+  if (xml.length > maxBytes) throw new CourseXmlError('file too large');
   if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw new CourseXmlError('DOCTYPE/ENTITY declarations are not allowed');
   const parser = new XMLParser({
     ignoreAttributes: false, attributeNamePrefix: '@_', parseAttributeValue: false, parseTagValue: false,
     trimValues: false, processEntities: true, htmlEntities: false, allowBooleanAttributes: false,
   });
-  let doc: Node;
-  try { doc = parser.parse(xml, true) as Node; } catch (e) { throw new CourseXmlError('not well-formed XML: ' + (e as Error).message); }
-  const root = doc['course'] as Node | undefined;
+  try { return parser.parse(xml, true) as Node; } catch (e) { throw new CourseXmlError('not well-formed XML: ' + (e as Error).message); }
+}
+
+/** Parse and validate. Throws CourseXmlError with a readable message. */
+export function courseFromXml(xml: string): Course {
+  return courseFromNode(parseXmlDoc(xml, MAX_COURSE_XML_BYTES)['course'] as Node | undefined);
+}
+
+export function courseFromNode(root: Node | undefined, shared?: SharedAssets): Course {
   if (!root || typeof root !== 'object') throw new CourseXmlError('root element must be <course>');
   if (str(root, 'xmlns', COURSE_NS) !== COURSE_NS) throw new CourseXmlError('unknown namespace');
   const ver = num(root, 'formatVersion', undefined, 1, 1000);
@@ -152,7 +165,13 @@ export function courseFromXml(xml: string): Course {
   const assets = arr(root['assets'])[0] ?? {};
   const assetHashes: Record<string, string> = {};
   for (const r of arr(assets['ref'])) assetHashes[str(r, 'id')] = checkHash(str(r, 'sha256'));
-  const embeddedAssets: EmbeddedAsset[] = arr(assets['embedded']).map(e => ({ id: str(e, 'id'), sha256: checkHash(str(e, 'sha256')), xml: text(e) }));
+  const embeddedAssets: EmbeddedAsset[] = arr(assets['embedded']).map(e => {
+    const r = { id: str(e, 'id'), sha256: checkHash(str(e, 'sha256')) };
+    if (str(e, 'shared', 'false') !== 'true') return { ...r, xml: text(e) };
+    const xml = shared?.get(sharedKey(r));
+    if (xml === undefined) throw new CourseXmlError('the shared asset "' + r.id.slice(0, 60) + '" is not in this file');
+    return { ...r, xml };
+  });
   return {
     formatVersion: COURSE_FORMAT_VERSION,
     meta: { name: str(mn, 'name'), shortName: str(mn, 'shortName'), label: str(mn, 'label'), author: str(mn, 'author', ''),
@@ -170,7 +189,7 @@ function dither(an: Node): { dither?: 'ordered' | 'none' } {
   if (d !== 'ordered' && d !== 'none') throw new CourseXmlError('bad dither');
   return { dither: d };
 }
-function checkHash(h: string): string {
+export function checkHash(h: string): string {
   if (!/^[0-9a-f]{64}$/.test(h)) throw new CourseXmlError('bad sha256');
   return h;
 }

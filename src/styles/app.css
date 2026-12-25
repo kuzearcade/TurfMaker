@@ -265,3 +265,5 @@ dialog.third-party { width: min(1000px, 94vw); }
 .tp-texture .tp-pic { align-items: center; background: none; }
 .tp-texture canvas { image-rendering: pixelated; }
 .tp-template canvas { align-self: center; }
+.set-courses { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-bottom: 10px; }
+.set-courses canvas { width: 144px; height: 112px; image-rendering: pixelated; border-radius: 4px; }

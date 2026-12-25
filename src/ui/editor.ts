@@ -25,6 +25,8 @@ import { openEmulatorPanel } from '../emu/panel';
 import { mountPreview, previewPortsFromRom, type PreviewHandle, type PreviewPorts } from '../preview';
 import type { RomSet } from '../core/rom/romset';
 import type { AssetLibrary } from '../core/library';
+import { openReadyMade, openSaveSet, openSetTabs } from './course-sets';
+import { courseSetFromXml, isCourseSetXml, MAX_SET_XML_BYTES, type CourseSet } from '../core/xml/set-xml';
 import { embedUsedAssets, importEmbeddedAssets, sameEmbeds } from './custom-assets';
 import { playtestPorts } from './preview-image';
 import { openRandomizer } from './randomizer';
@@ -72,6 +74,9 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
       menuItem('Open course XML…', 'Ctrl+O', () => void openFile()),
       menuItem('Paste course XML…', '', () => pasteDialog()),
       menuItem('Save course XML', 'Ctrl+S', () => saveCourse()),
+      menuItem('Open course set…', '', () => void openFile()),
+      menuItem('Save course set…', '', () => saveSet()),
+      menuItem('Ready-made course sets…', '', () => openReadyMade({ dialog, open: s => void openSet(s) })),
       embedToggle,
       h('hr'),
       menuItem('Third Party Content…', '', () => thirdPartyDialog()),
@@ -462,11 +467,31 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
     announce('Saved ' + name + note + '.');
   }
 
+  function saveSet(): void {
+    void openSaveSet({ store, dialog, embed: async c => embedAssetsOption() ? embedUsedAssets(c, opts.library ? ref => opts.library!.resolve(ref) : undefined) : { course: c, missing: [] } });
+  }
+  async function openSet(set: CourseSet): Promise<void> {
+    let note = '';
+    for (const { course } of set.courses) note += await importAssetsOf(course);
+    openSetTabs(store, set);
+    announce('Opened "' + set.name + '": ' + set.courses.length + ' course' + (set.courses.length === 1 ? '' : 's') + '.' + note);
+  }
+
   function openXmlText(text: string, fileName?: string): void { void openXmlTextAsync(text, fileName); }
   async function openXmlTextAsync(text: string, fileName?: string): Promise<void> {
     let c: Course;
+    if (isCourseSetXml(text)) {
+      let set: CourseSet;
+      try { set = courseSetFromXml(text); } catch (e) { messageDialog('Could not open this course set', (e as Error).message); return; }
+      await openSet(set); return;
+    }
     try { c = courseFromXml(text); }
     catch (e) { messageDialog('Could not open this course', (e as Error).message); return; }
+    const note = await importAssetsOf(c);
+    store.open(c, fileName); announce('Opened ' + c.meta.name + '.' + note);
+  }
+  /** Put a course's embedded assets into the library; returns what to tell the user. */
+  async function importAssetsOf(c: Course): Promise<string> {
     let note = '';
     if (opts.library && c.embeddedAssets.length) {
       try {
@@ -475,7 +500,7 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
         if (r.refused.length) note += ' Replacement pictures left out: ' + r.refused.join('; ') + '.';
       } catch (e) { note = ' Its custom assets could not be added to your library: ' + (e as Error).message; }
     }
-    store.open(c, fileName); announce('Opened ' + c.meta.name + '.' + note);
+    return note;
   }
 
   async function openThemes(): Promise<void> {
@@ -510,7 +535,7 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
     else if (item?.group === 'object') { store.objectBrush = item; store.setTool('object'); announce('Object "' + item.name + '" is ready: click the map to place it.'); }
   }
   async function openCourseFile(f: File): Promise<void> {
-    if (f.size > 16 * 1024 * 1024) { messageDialog('Could not open this course', 'The file is too large.'); return; }
+    if (f.size > MAX_SET_XML_BYTES) { messageDialog('Could not open this course', 'The file is too large.'); return; }
     openXmlText(await f.text(), f.name);
   }
   async function openFile(): Promise<void> { const f = await pickFile('.xml,.ntmcourse.xml,application/xml,text/xml'); if (f) await openCourseFile(f); }
@@ -572,7 +597,7 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
 
   function pasteDialog(): void {
     const ta = h('textarea', { rows: '12', class: 'mono', 'aria-label': 'Course XML', placeholder: '<?xml version="1.0"?>\n<course …>' }) as HTMLTextAreaElement;
-    dialog('Paste course XML', [h('p', { class: 'small' }, 'Paste the contents of a .ntmcourse.xml file shared by someone.'), ta],
+    dialog('Paste course XML', [h('p', { class: 'small' }, 'Paste the contents of a .ntmcourse.xml or .ntmset.xml file shared by someone.'), ta],
       [['Cancel', () => {}], ['Open', () => { openXmlText(ta.value); }, 'primary']]);
     ta.focus();
   }

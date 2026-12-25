@@ -45,7 +45,8 @@ export async function openExportDialog(o: ExportDialogOptions): Promise<void> {
   const choice: (string | null)[] = [null, null, null, null];
   // default: the active course goes into its preferred slot (or USA)
   const cur = store.current;
-  if (cur) choice[cur.course.meta.preferredSlot ?? 0] = 'open:' + cur.id;
+  if (cur?.set) for (const oc of store.courses) { if (oc.set?.id === cur.set.id) choice[oc.set.slot] = 'open:' + oc.id; } // a course set: all its courses
+  else if (cur) choice[cur.course.meta.preferredSlot ?? 0] = 'open:' + cur.id;
 
   const d = h('dialog', { class: 'dlg export', 'aria-labelledby': 'exp-title' }) as HTMLDialogElement;
   const close = () => { d.close(); d.remove(); };

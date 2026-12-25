@@ -189,6 +189,12 @@ Help → Credits and in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). To 
 - A course file contains no game data: terrain values, positions and names only, with game assets referred
   to by name (for example `game:usa/obj/a`). Your custom assets can be embedded or supplied separately.
   Anyone with their own ROM can open it. Generated artwork is rebuilt at export, not stored.
+- **Course sets:** **File → Save course set…** puts up to four courses, each with its slot, into one **.ntmset.xml** file.
+  **File → Open course set…** (or Open course XML…, or dropping the file on the page) opens all of them as tabs. While they are
+  open, Export ROM fills in all their slots by itself. Autosaved courses can go into a set too. After a restart, restored
+  courses are no longer tied together: choose the slots by hand, or save and open the set again.
+- **Ready-made sets:** **File → Ready-made course sets…** has a Christmas set of four courses: Snowman Valley, Trail of Lights,
+  Summit Ridge and North Pole. The files are also in the repository's [courses](../courses/) folder.
 
 ## 10. Export
 

@@ -34,6 +34,8 @@ export interface OpenCourse {
   fileName?: string;
   /** made by newCourse(), not opened from a file or the autosave */
   blank?: boolean;
+  /** opened as part of a course set: courses with the same id belong together (the export offers them all) */
+  set?: { id: string; name: string; slot: number };
   lastEditAt: number;
 }
 
@@ -202,8 +204,8 @@ export class Store {
     return cmd.label;
   }
 
-  markSaved(fileName?: string): void {
-    const oc = this.current; if (!oc) return;
+  markSaved(fileName?: string, oc: OpenCourse | undefined = this.current): void {
+    if (!oc) return;
     oc.dirty = false; if (fileName) oc.fileName = fileName;
     this.emit({ kind: 'tabs' });
   }

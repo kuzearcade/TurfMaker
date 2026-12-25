@@ -20,7 +20,8 @@ needs (tiles, palettes, terrain rules, physics tables, fonts) from it, in your b
 - Custom objects and terrain textures from your own PNGs; asset packs (`.ntmassets.xml`).
 - Third Party Content: ready-made skies, objects and textures by other artists, with a Christmas set (CC0, all credited in
   [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)), plus our own hole templates on classic golf designs.
-- Share courses as `.ntmcourse.xml` (no game data inside).
+- Share courses as `.ntmcourse.xml`, or up to four together as a set in one `.ntmset.xml` (no game data inside).
+- Ready-made course sets: four Christmas courses, in the editor and in [courses/](courses/).
 - Export: choose which of the four course slots (USA, Germany, Japan, Australia) each custom course replaces,
   then download a new `turfmast.zip`, the changed files, or IPS/BPS patches.
 - Playtest in the page (physics ported from the game) and, optionally, in a MAME build that runs in the

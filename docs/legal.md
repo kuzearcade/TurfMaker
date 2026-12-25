@@ -25,7 +25,7 @@ is not endorsed by the MAME team. All other trademarks belong to their owners.
   test emulator). Everything is read from those files at runtime, in the user's browser.
 - The page makes no network requests (its Content-Security-Policy has `connect-src 'none'`); ROM files are
   never uploaded. Links in the About dialog only open pages in a new tab.
-- Course (`.ntmcourse.xml`), asset pack (`.ntmassets.xml`) and theme (`.ntmtheme.xml`) files contain only
+- Course (`.ntmcourse.xml`), course set (`.ntmset.xml`), asset pack (`.ntmassets.xml`) and theme (`.ntmtheme.xml`) files contain only
   the user's own work and any Third Party Content used. The library refuses imported pictures that match game tiles.
 - Exported ROM sets are built from the user's own ROM on their own computer and are meant for personal use.
 

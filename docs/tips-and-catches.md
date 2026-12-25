@@ -163,6 +163,7 @@ Contents:
 - **Catch: shared tables.** Water-crossing bands (6), cliff records (6) and waterfall sounds (3) are
   shared by all four slots. Copying an original course with cliffs into a second slot can run out;
   extra entries are dropped with a warning. The export dialog shows usage live.
+- **Tip:** courses that belong together can be saved as one set file (File → Save course set…); opening it brings back all of them with their slots.
 - **Tip:** a course file (.ntmcourse.xml) is not tied to a slot; you choose the slot in the export
   dialog, and one course can only fill one slot per export.
 
