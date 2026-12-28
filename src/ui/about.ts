@@ -54,6 +54,7 @@ export const CREDITS: Credit[] = [
 /** People who reported problems that were fixed. */
 export const BUG_REPORTERS: { who: string; what: string }[] = [
   { who: 'matijaerceg (Reddit)', what: 'File and Help menus that stayed open and overlapped' },
+  { who: 'lithy (Neo-Geo.com forums)', what: 'Reset after Start when all four courses use many custom objects' },
 ];
 
 export const LEGAL_PARAGRAPHS: string[] = [

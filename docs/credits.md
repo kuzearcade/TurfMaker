@@ -75,6 +75,7 @@ Red desert and Ice world derive from [Mars background](https://opengameart.org/c
 Thanks for the heads up:
 
 - **matijaerceg** (Reddit): File and Help menus that stayed open and overlapped.
+- **lithy** (Neo-Geo.com forums): reset after START when all four courses use many custom objects.
 
 ## Tools (not shipped)
 
