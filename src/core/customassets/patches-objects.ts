@@ -6,7 +6,7 @@
  *    default frame into ($2C,a6) and its palette bank number into d1): the original
  *    "jsr 0xB9A22" (palette allocation) becomes "jsr frameHook". The hook looks up the actor's
  *    object record (pointer at $40(a6)) in an override table {u32 record, u32 frame, u16 bank},
- *    ended by a zero record. On a hit it stores the custom frame and replaces d1, then jumps on to
+ *    sorted by record. On a hit it stores the custom frame and replaces d1, then jumps on to
  *    0xB9A22, whose rts returns to 0x3106 exactly as before.
  *    The palette allocator turns d1 into the address 0xAD730 + d1*64, so a custom palette placed
  *    64-byte aligned anywhere at or above 0xAD730 is reached with d1 = (addr - 0xAD730) / 64.
@@ -74,20 +74,50 @@ export function overlayInsertTarget(image: P1Image): number {
   return image.u32(OVERLAY_SITE + 2);
 }
 
-/** 30 bytes: skip the overlay list for records in the override table ('table'), else go on to 'insert'. */
-export function buildOverlaySkipHook(base: number, table: number, insert = OVERLAY_LIST_INSERT): Uint8Array {
+/** A table of our own in the ROM: where it is and how many entries it has (sorted by record address). */
+export interface OverrideTable { addr: number; count: number }
+
+/**
+ * Look the actor's record ($40(a6)) up in a table. The largest set has over 2000 entries and some screens look up
+ * a dozen objects in a row, so walking the list took long enough for the hardware watchdog to reset the machine:
+ * this is a binary search (a dozen steps at most). Uses a0, a1 and d0 only. Afterwards Z is set on a hit, with a1
+ * behind the entry's record address.
+ *
+ * With S = the largest power of two <= count, the search starts in the first or the last S entries, so it never
+ * reads outside the table. d0 is the step in bytes: 10 * S/2, halved each time; 5 means there is no step left.
+ */
+function lookup(c: CodeBuf, t: OverrideTable): void {
+  if (!(t.count > 0)) throw new Error('empty override table');
+  let s = 1;
+  while (s * 2 <= t.count) s *= 2;
+  if (s * 5 > 0x7fff) throw new Error('override table too long');
+  const last = t.addr + (t.count - s) * ENTRY_BYTES;
+  c.w(0x206e, 0x0040);                 // movea.l $40(a6),a0
+  c.w(0x43f9).l(t.addr);               // lea table,a1
+  if (last !== t.addr) {
+    c.w(0xb1f9).l(last);               // cmpa.l last,a0
+    c.w(0x6506);                       // bcs.s +6
+    c.w(0x43f9).l(last);               // lea last,a1
+  }
+  c.w(0x303c, s * 5);                  // move.w #step,d0
+  c.w(0x0c40, 0x0005);                 // loop: cmpi.w #5,d0
+  c.w(0x670c);                         // beq.s done
+  c.w(0xb1f1, 0x0000);                 // cmpa.l (a1,d0.w),a0
+  c.w(0x6502);                         // bcs.s +2
+  c.w(0xd2c0);                         // adda.w d0,a1
+  c.w(0xe248);                         // lsr.w #1,d0
+  c.w(0x60ee);                         // bra.s loop
+  c.w(0xb1d9);                         // done: cmpa.l (a1)+,a0
+}
+
+/** Skip the overlay list for records in the override table, else go on to 'insert'. */
+export function buildOverlaySkipHook(base: number, table: OverrideTable, insert = OVERLAY_LIST_INSERT): Uint8Array {
   const c = new CodeBuf(base);
-  c.w(0x206e, 0x0040);        // +0  movea.l $40(a6),a0
-  c.w(0x43f9).l(table);       // +4  lea table,a1
-  c.w(0x2019);                // +10 loop: move.l (a1)+,d0
-  c.w(0x670a);                // +12 beq.s notfound (+24)
-  c.w(0xb088);                // +14 cmp.l a0,d0
-  c.w(0x6704);                // +16 beq.s found (+22)
-  c.w(0x5c89);                // +18 addq.l #6,a1
-  c.w(0x60f4);                // +20 bra.s loop
-  c.w(0x4e75);                // +22 found: rts (not inserted)
-  c.w(0x4ef9).l(insert);      // +24 notfound: jmp insert
-  if (c.pc !== base + 30) throw new Error('overlay hook layout');
+  lookup(c, table);
+  c.w(0x6602);                // bne.s notfound
+  c.w(0x4e75);                // rts (not inserted)
+  c.w(0x7000);                // notfound: moveq #0,d0
+  c.w(0x4ef9).l(insert);      // jmp insert
   return c.bytes();
 }
 
@@ -96,51 +126,38 @@ export function teeViewSiteOk(p1: P1Image): boolean {
   try { expect(p1, TEEVIEW_SITE, TEEVIEW_ORIG, '3D view hook site'); return true; } catch { return false; }
 }
 
-/** 66 bytes. 'table' holds {u32 record, u32 ladder, u16 bank} entries ended by a zero long. */
-export function buildTeeViewHook(base: number, table: number): Uint8Array {
+/** 'table' holds {u32 record, u32 ladder, u16 bank} entries. */
+export function buildTeeViewHook(base: number, table: OverrideTable): Uint8Array {
   const c = new CodeBuf(base);
-  c.w(0x206e, 0x0040);        // +0  movea.l $40(a6),a0
-  c.w(0x43f9).l(table);       // +4  lea table,a1
-  c.w(0x2019);                // +10 loop: move.l (a1)+,d0
-  c.w(0x670e);                // +12 beq.s notfound (+28)
-  c.w(0xb088);                // +14 cmp.l a0,d0
-  c.w(0x6704);                // +16 beq.s found (+22)
-  c.w(0x5c89);                // +18 addq.l #6,a1
-  c.w(0x60f4);                // +20 bra.s loop
-  c.w(0x2059);                // +22 found: movea.l (a1)+,a0   ladder
-  c.w(0x3211);                // +24 move.w (a1),d1            bank
-  c.w(0x6006);                // +26 bra.s go (+34)
-  c.w(0x4ef9).l(PALETTE_ALLOC); // +28 notfound: jmp 0xB9A22
-  c.w(0x2f08);                // +34 go: move.l a0,-(sp)
-  c.w(0x4eb9).l(PALETTE_ALLOC); // +36 jsr 0xB9A22
-  c.w(0x205f);                // +42 movea.l (sp)+,a0
-  c.w(0x302e, 0x004c);        // +44 move.w $4c(a6),d0         distance
-  c.w(0xb068, 0x0006);        // +48 lp: cmp.w 6(a0),d0
-  c.w(0x6304);                // +52 bls.s done (+58)
-  c.w(0x5048);                // +54 addq.w #8,a0
-  c.w(0x60f6);                // +56 bra.s lp
-  c.w(0x2d50, 0x002c);        // +58 done: move.l (a0),$2c(a6)
-  c.w(0x5897);                // +62 addq.l #4,(sp)            skip jsr 0x67FF4(pc)
-  c.w(0x4e75);                // +64 rts
-  if (c.pc !== base + 66) throw new Error('3D view hook layout');
+  lookup(c, table);
+  c.w(0x6708);                // beq.s found
+  c.w(0x7000);                // moveq #0,d0
+  c.w(0x4ef9).l(PALETTE_ALLOC); // jmp 0xB9A22
+  c.w(0x2059);                // found: movea.l (a1)+,a0       ladder
+  c.w(0x3211);                // move.w (a1),d1                bank
+  c.w(0x2f08);                // move.l a0,-(sp)
+  c.w(0x4eb9).l(PALETTE_ALLOC); // jsr 0xB9A22
+  c.w(0x205f);                // movea.l (sp)+,a0
+  c.w(0x302e, 0x004c);        // move.w $4c(a6),d0             distance
+  c.w(0xb068, 0x0006);        // lp: cmp.w 6(a0),d0
+  c.w(0x6304);                // bls.s done
+  c.w(0x5048);                // addq.w #8,a0
+  c.w(0x60f6);                // bra.s lp
+  c.w(0x2d50, 0x002c);        // done: move.l (a0),$2c(a6)
+  c.w(0x5897);                // addq.l #4,(sp)                skip jsr 0x67FF4(pc)
+  c.w(0x4e75);                // rts
   return c.bytes();
 }
 
-/** 34 bytes. 'table' is the absolute address of the override table. */
-export function buildFrameHook(base: number, table: number): Uint8Array {
+/** 'table' holds {u32 record, u32 frame, u16 bank} entries. */
+export function buildFrameHook(base: number, table: OverrideTable): Uint8Array {
   const c = new CodeBuf(base);
-  c.w(0x206e, 0x0040);        // +0  movea.l $40(a6),a0      record of this actor
-  c.w(0x43f9).l(table);       // +4  lea table,a1
-  c.w(0x2019);                // +10 loop: move.l (a1)+,d0
-  c.w(0x670e);                // +12 beq.s done (+28)
-  c.w(0xb088);                // +14 cmp.l a0,d0
-  c.w(0x6704);                // +16 beq.s found (+22)
-  c.w(0x5c89);                // +18 addq.l #6,a1             skip frame + bank
-  c.w(0x60f4);                // +20 bra.s loop (+10)
-  c.w(0x2d59, 0x002c);        // +22 found: move.l (a1)+,$2c(a6)
-  c.w(0x3211);                // +26 move.w (a1),d1
-  c.w(0x4ef9).l(PALETTE_ALLOC); // +28 done: jmp 0xB9A22
-  if (c.pc !== base + 34) throw new Error('frame hook layout');
+  lookup(c, table);
+  c.w(0x6606);                // bne.s done
+  c.w(0x2d59, 0x002c);        // move.l (a1)+,$2c(a6)
+  c.w(0x3211);                // move.w (a1),d1
+  c.w(0x7000);                // done: moveq #0,d0
+  c.w(0x4ef9).l(PALETTE_ALLOC); // jmp 0xB9A22
   return c.bytes();
 }
 
@@ -164,11 +181,17 @@ export function siteBytes(addr: number, hook: number): { addr: number; bytes: Ui
 
 export interface OverrideEntry { record: number; frame: number; bank: number }
 
-/** Override table bytes: 10 bytes per entry + a zero long. */
+const ENTRY_BYTES = 10;
+
+/** Override table bytes: 10 bytes per entry, sorted by record address (the hooks search it by halves). */
 export function encodeOverrideTable(entries: OverrideEntry[]): Uint8Array {
   const c = new CodeBuf(0);
-  for (const e of entries) { if (!e.record) throw new Error('record address 0'); c.l(e.record).l(e.frame).w(e.bank); }
-  c.l(0);
+  const list = [...entries].sort((a, b) => a.record - b.record);
+  list.forEach((e, i) => {
+    if (!e.record) throw new Error('record address 0');
+    if (i && list[i - 1]!.record === e.record) throw new Error('record 0x' + e.record.toString(16) + ' is listed twice');
+    c.l(e.record).l(e.frame).w(e.bank);
+  });
   return c.bytes();
 }
 

@@ -238,22 +238,23 @@ export function applyCustomObjects(base: P1Image, image: P1Image, c1: Uint8Array
   const entries: OverrideEntry[] = records.map(r => { const p = placed.get(r.asset)!; return { record: r.record, frame: p.frame, bank: p.bank }; });
   const table = encodeOverrideTable(entries);
   const tAddr = alloc(table.length, 2, 'custom object table');
-  const fAddr = alloc(34, 2, 'custom frame hook');
+  const count = entries.length, insert = overlayInsertTarget(image);
+  const fAddr = alloc(buildFrameHook(0, { addr: 0, count }).length, 2, 'custom frame hook');
   const nAddr = alloc(16, 2, 'custom no-hit hook');
-  const oAddr = alloc(30, 2, 'custom overlay hook');
+  const oAddr = alloc(buildOverlaySkipHook(0, { addr: 0, count }).length, 2, 'custom overlay hook');
   if (tAddr === undefined || fAddr === undefined || nAddr === undefined || oAddr === undefined) { rep.issues.push({ level: 'error', code: 'custom-space', message: 'no ROM space for the custom object table' }); return rep; }
   image.write(tAddr, table);
-  image.write(fAddr, buildFrameHook(fAddr, tAddr));
+  image.write(fAddr, buildFrameHook(fAddr, { addr: tAddr, count }));
   image.write(nAddr, buildNoHitHook(nAddr));
-  image.write(oAddr, buildOverlaySkipHook(oAddr, tAddr, overlayInsertTarget(image)));
+  image.write(oAddr, buildOverlaySkipHook(oAddr, { addr: tAddr, count }, insert));
   for (const s of [siteBytes(FRAME_SITE, fAddr), siteBytes(NOHIT_SITE, nAddr), siteBytes(OVERLAY_SITE, oAddr)]) image.write(s.addr, s.bytes);
   if (teeView) {
     const t3 = encodeOverrideTable(records.map(r => { const p = placed.get(r.asset)!; return { record: r.record, frame: p.ladder!, bank: p.bank }; }));
     const t3Addr = alloc(t3.length, 2, 'custom 3D table');
-    const hAddr = alloc(66, 2, 'custom 3D hook');
+    const hAddr = alloc(buildTeeViewHook(0, { addr: 0, count }).length, 2, 'custom 3D hook');
     if (t3Addr === undefined || hAddr === undefined) { rep.issues.push({ level: 'error', code: 'custom-space', message: 'no ROM space for the 3D view table' }); return rep; }
     image.write(t3Addr, t3);
-    image.write(hAddr, buildTeeViewHook(hAddr, t3Addr));
+    image.write(hAddr, buildTeeViewHook(hAddr, { addr: t3Addr, count }));
     const s = siteBytes(TEEVIEW_SITE, hAddr); image.write(s.addr, s.bytes);
   }
   rep.tilesUsed = tilePool.written.length - writtenBefore; rep.tilesFree = tilePool.remaining;

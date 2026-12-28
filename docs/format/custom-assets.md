@@ -26,14 +26,17 @@ most 256x256.
 ## Patches (src/core/customassets/patches-objects.ts, our own hand-encoded code)
 | Site | Original | Hook | Purpose |
 |---|---|---|---|
-| 0x3100 | jsr 0xB9A22 (tree palette) | 34 bytes | record in table -> custom overhead frame into $2C(a6), custom bank into d1 |
-| 0x3154 | jsr 0x80B36 | 30 bytes | record in table -> skip the course tree's crown-and-shadow overlay list; others go on to the routine called before (0x80B36, or the canopy patch's insert) |
+| 0x3100 | jsr 0xB9A22 (tree palette) | up to 64 bytes | record in table -> custom overhead frame into $2C(a6), custom bank into d1 |
+| 0x3154 | jsr 0x80B36 | up to 60 bytes | record in table -> skip the course tree's crown-and-shadow overlay list; others go on to the routine called before (0x80B36, or the canopy patch's insert) |
 | 0x7E06 | moveq/move.b/lsl (type -> jump offset) | 16 bytes | flag bit 7 set -> type 0 -> obstacle builder skips it (no collision) |
-| 0x678A2 | jsr 0xB9A22 (3D view palette) | 66 bytes | record in 3D table -> custom palette + custom frame ladder; skips the jsr 0x67FF4(pc) at 0x678A8 |
+| 0x678A2 | jsr 0xB9A22 (3D view palette) | up to 94 bytes | record in 3D table -> custom palette + custom frame ladder; skips the jsr 0x67FF4(pc) at 0x678A8 |
 
 The export checks the original instruction words at each site first. Records are matched by their
 final ROM address (the hole placement is known by then), so the tables are
-{u32 record, u32 frame or ladder, u16 bank}, ending with a zero long. No RAM is used.
+{u32 record, u32 frame or ladder, u16 bank}, sorted by record address. No RAM is used.
+The hooks find a record by binary search. Walking the list was too slow: with the 2001 objects of the Christmas set the
+how-to-play demo after START (Australia hole 3, a dozen lookups in a row) ran into the hardware watchdog and the machine reset.
+That demo is skipped when the soft DIP PLAY MANUAL is off, so harness scripts that use JUMP or lib_start_1p do not test it.
 None of these addresses overlaps A12's sites (0x7E6E, 0x63F38, 0x678F8, 0x679E2, 0x67A40,
 0x7B5A2, 0x637B4, 0x63D2A, 0x58862).
 
@@ -71,7 +74,7 @@ All 45 records still count toward the hole's object limit.
   then 2 times the size instead of 4, and says so (`objects-scale` warning). Example: a 32x48 cactus
   uses 6 overhead tiles plus about 108 tiles for 10 3D frames. A 32x16 flower bed uses 2 + 64.
 - P1: frames + ladder (about 0.9 KB per 32x48 asset), 128 bytes per palette, 10 bytes per
-  placed record in each table, and 146 bytes of hooks.
+  placed record in each table, and about 230 bytes of hooks.
 - Assets are stored once, however many records, holes or slots use them.
 
 ## MAME evidence (local/a14/out, headless and muted)
