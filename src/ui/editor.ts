@@ -653,9 +653,10 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
     const COURSES = ['USA', 'Germany', 'Japan', 'Australia'];
     const themeSel = (key: 'voice' | 'clubhouse' | 'scorecard', label: string) => {
       const s = h('select', { onchange: () => {
-        const t = { ...(c.themes ?? {}) }; if (s.value === '') delete t[key]; else t[key] = Number(s.value) as 0 | 1 | 2 | 3;
+        const t = { ...(c.themes ?? {}) }; if (s.value === '') delete t[key]; else if (s.value === 'slot') t.scorecard = 'slot'; else t[key] = Number(s.value) as 0 | 1 | 2 | 3;
         store.exec(new MetaPatch('Theme: ' + label, c, { themes: Object.keys(t).length ? t : undefined }));
-      } }, h('option', { value: '', selected: c.themes?.[key] === undefined }, 'Keep the export slot\'s own'),
+      } }, h('option', { value: '', selected: c.themes?.[key] === undefined }, key === 'scorecard' ? 'Match this course (its own pictures, sky or scenery)' : 'Keep the export slot\'s own'),
+        key === 'scorecard' ? h('option', { value: 'slot', selected: c.themes?.scorecard === 'slot' }, 'Keep the export slot\'s own') : null,
         COURSES.map((n, i) => h('option', { value: String(i), selected: c.themes?.[key] === i }, n))) as HTMLSelectElement;
       return field(label, s);
     };
@@ -679,7 +680,8 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
         h('p', { class: 'small muted' }, 'Titles appear only in the generated banner art; leave empty for the default shown in grey.')),
       h('fieldset', {}, h('legend', {}, 'Themes from the original courses'),
         h('p', { class: 'small muted' }, 'The scenery (backdrop, sky, horizon) is chosen per hole in the hole inspector. These choices apply to the whole course.'),
-        field('Music', music), themeSel('voice', 'Course voice line'), themeSel('clubhouse', 'Clubhouse and ranking scenery'), themeSel('scorecard', 'Scorecard background')),
+        field('Music', music), themeSel('voice', 'Course voice line'), themeSel('clubhouse', 'Clubhouse and ranking scenery'), themeSel('scorecard', 'Scorecard background'),
+        h('p', { class: 'small muted' }, 'A picture of your own for the scorecard can be chosen under Course artwork; it goes before this choice.')),
       h('div', { class: 'row' },
         h('button', { type: 'button', 'data-testid': 'settings-thumbnail', onclick: () => openThumbnail() }, 'Course thumbnail…'),
         h('button', { type: 'button', onclick: () => openArtwork() }, 'Course artwork…')),

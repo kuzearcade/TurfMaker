@@ -39,7 +39,8 @@ export interface CourseThemes {
   song?: string;
   voice?: CourseIndex;
   clubhouse?: CourseIndex;
-  scorecard?: CourseIndex;
+  /** 'slot' = the export slot's own; undefined = made from the course's own pictures or sky, else the photo of its scenery */
+  scorecard?: CourseIndex | 'slot';
 }
 
 export interface ArtworkSettings {

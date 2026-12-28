@@ -165,8 +165,7 @@ function collide(w: HoleWorld, b: BallState): void {
   const bx = (b.x * 4) / 65536, by = (b.y * 4) / 65536, bz = (b.z * 4) / 65536;
   for (const o of w.obstacles) {
     if (!o.bands) continue;
-    const oy = o.y + ((o.flags ?? 0) & 8 ? 12 : 0);
-    const dx = bx - o.x, dy = by - oy;
+    const dx = bx - o.x, dy = by - o.y; // the raised flag only moves the picture (0x828A reads the plain position)
     for (const band of o.bands) {
       if (bz < band.zLow || bz > band.zHigh) continue;
       if (dx * dx + dy * dy > band.radius * band.radius) continue;

@@ -145,7 +145,7 @@ Contents:
 - **Tip: per hole:** scenery (backdrop, sky, horizon, scene colours) and music can come from any of the
   four courses.
 - **Catch: per course only:** the voice line, clubhouse ("Final Day Start") scenery and scorecard
-  background are one choice for the whole course (Course settings).
+  background are one choice for the whole course (Course settings). The scorecard follows the course's own pictures or sky by default.
 - **Tip: your own sky:** File → Theme manager… (or **Themes…** in the hole inspector) makes a theme from
   your own panorama. Only the sky / horizon band is replaced; the base course you choose supplies the rest.
 - **Tip: snow and desert.** The theme's **Ground** choice recolours the grass, tees, putting greens and trees to match

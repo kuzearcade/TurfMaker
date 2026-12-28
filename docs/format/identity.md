@@ -109,8 +109,9 @@ Each entry: what it is, text or art, how the game selects it, and what a custom 
 ### 7. Scorecard and standings (seen)
 
 - Scorecard background photo: sprite maps 0x775F2 / 0x77602 [course] (20x16 cells) via
-  course_map_blit 0x769E2; match-play results use 0x77612 / 0x77622 (identical for all courses).
-  Palettes 0x775E2[course]. Art, no text. Custom course: reuse a theme or generate.
+  course_map_blit 0x769E2. Match play shows the same photo: the tables 0x77612 / 0x77622 (one picture for all
+  courses, also the last of the staff roll) are read at 0x769AC only when a flag is clear, and its caller sets it.
+  Palettes 0x775E2[course]. Art, no text. Custom course: its own look, see artwork.md, "Scorecard background".
 - Scorecard panel strip palette 0x77570[course]; extra course sprite 0x77632[course] (the banner
   of item 2) on the scorecard (scorecard_extra_actors 0x7730C).
 

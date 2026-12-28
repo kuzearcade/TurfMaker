@@ -191,7 +191,7 @@ describe('scene export', () => {
     const s = setup(), { scenes, issues } = prepareScenes([slot(2, SCENE_KEYS)]);
     expect(issues).toEqual([]);
     const r = applyScenes(s.base, s.image, scenes, s.tiles, s.pool);
-    expect(r.issues).toEqual([]); expect(r.pictures.map(p => [p.key, p.columns, p.rows])).toEqual([['scene/intro', 20, 16], ['scene/clubhouse', 20, 7], ['scene/reaction', 32, 16]]);
+    expect(r.issues).toEqual([]); expect(r.pictures.map(p => [p.key, p.columns, p.rows])).toEqual([['scene/intro', 20, 16], ['scene/clubhouse', 20, 7], ['scene/reaction', 32, 16], ['scene/scorecard', 20, 16]]);
     expect(r.pictures.every(p => p.palettes <= MAX_SCENE_PALETTES)).toBe(true);
     const intro = r.pictures[0]!, rec = COURSE_INTRO_RECORDS + COURSE_INTRO_STRIDE * 2;
     expect([s.image.u32(rec), s.image.u32(s.image.u32(rec + 4)), s.image.u32(rec + 8)]).toEqual([intro.list, intro.map, 0]);
@@ -255,7 +255,7 @@ describe('scenes in course files', () => {
     resetCommand(c, 'scene/reaction')!.apply(c); expect(c.artwork.overrides).toEqual({}); expect(c.embeddedAssets).toEqual([]);
   });
   it('have readable names', () => {
-    expect(SCENE_KEYS.map(pictureLabel)).toEqual(['Course intro picture', 'Clubhouse picture (before the round)', 'Picture between holes']);
+    expect(SCENE_KEYS.map(pictureLabel)).toEqual(['Course intro picture', 'Clubhouse picture (before the round)', 'Picture between holes', 'Scorecard background']);
     expect(isSceneKey('card/photo')).toBe(false);
   });
 });

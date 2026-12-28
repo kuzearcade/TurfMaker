@@ -5,6 +5,7 @@ import { romSurfaceFn } from '../core/scene3d';
 import { predictObjectCount, type ObjectCountPrediction } from '../core/scene3d/predict';
 import type { Issue, CourseValidator } from './ports';
 import { LIMITS } from './limits';
+import { isRaised, shownAt } from '../core/course/height';
 import { checkName } from './names';
 import { UNITS_PER_CELL, cellIndex, inBounds } from './units';
 
@@ -60,7 +61,9 @@ export function validateCourse(c: Course, extra?: CourseValidator, eraseWord = 0
     const b = LIMITS.borderUnits;
     const nearEdge = (p: { x: number; y: number }) => p.x < b || p.y < b || p.x >= W - b || p.y >= H - b;
     if (inMap(h.tee.x, h.tee.y) && nearEdge(h.tee)) out.push({ severity: 'warning', hole, message: 'The tee is inside the course border.', at: h.tee });
-    h.pins.forEach(p => {
+    const up = h.pins.filter(p => isRaised(h.mounds, p.x, p.y)).length;
+    if (up && up < h.pins.length) out.push({ severity: 'warning', hole, message: up + ' of ' + h.pins.length + ' pins are on raised ground and the rest are not. The game has one height for all flags of a hole, so some flags show up to 3 yards off; move the mound or the pins.' });
+    h.pins.map(p => shownAt(h.mounds, p)).forEach(p => {
       const cx = Math.floor(p.x / UNITS_PER_CELL), cy = Math.floor(p.y / UNITS_PER_CELL);
       if (inBounds(h, cx, cy) && h.terrain[cellIndex(h, cx, cy)] === eraseWord) out.push({ severity: 'warning', hole, message: 'A pin is on unpainted ground.', at: p });
     });

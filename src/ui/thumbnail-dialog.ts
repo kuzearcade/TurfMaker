@@ -77,14 +77,14 @@ export function openThumbnailDialog(o: DialogOptions): Promise<boolean> {
   });
 }
 
-/** Full-screen scene picture (course intro, clubhouse, between holes). Resolves true when the course changed. */
+/** Full-screen scene picture (course intro, clubhouse, between holes, scorecard). Resolves true when the course changed. */
 export function openSceneDialog(o: DialogOptions, key: SceneKey): Promise<boolean> {
-  const p1 = o.rom.originalP1(), { width, height } = SCENE_SIZES[key], label = SCENE_LABELS[key];
+  const p1 = o.rom.originalP1(), { width, height } = SCENE_SIZES[key], label = SCENE_LABELS[key], card = key === 'scene/scorecard';
   return openPictureDialog(o, {
     key, width, height, name: label, title: label, intro: SCENE_NOTES[key],
     cropLabel: 'Crop to fill the screen', previewLabel: 'The picture as the game will show it',
-    save: 'Use this picture', remove: 'Remove (use the original picture)',
-    none: 'No picture chosen: the game\'s own picture is shown.',
+    save: 'Use this picture', remove: card ? 'Remove (use the course settings)' : 'Remove (use the original picture)',
+    none: card ? 'No picture chosen: the choice in the course settings is used. By default the background is made from the course\'s other pictures or its sky.' : 'No picture chosen: the game\'s own picture is shown.',
     shown: width + ' × ' + height + ' pixels, up to ' + MAX_SCENE_PALETTES + ' palettes of 15 colours. The outer 8 pixels on the left and right are outside the game\'s window.',
     scale: 1.75, delay: 150,
     preview: (framed, dither) => renderTilePicture(prepareScene(framed, dither), p1),

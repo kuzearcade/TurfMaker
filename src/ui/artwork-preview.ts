@@ -14,17 +14,19 @@ import { parseFrame, renderFrame, SpriteTiles, type RgbaImage } from '../core/gf
 import { usedAssets, missingAssetIssues } from './export-build';
 import { rememberIdentityReport } from './export-integration';
 
-export interface PicturePreview { key: string; image: RgbaImage; info: Pick<PictureReport, 'tiles'> & Partial<PictureReport>; /** a scene that shows the game's own picture */ original?: boolean }
+export interface PicturePreview { key: string; image: RgbaImage; info: Pick<PictureReport, 'tiles'> & Partial<PictureReport>; /** a scene that shows the game's own picture */ original?: boolean; /** where a picture the export made by itself comes from */ note?: string }
 export interface ArtworkPreview { slot: number; report?: IdentityReport; pictures: PicturePreview[]; problems: string[]; ms: number }
 
 /** Names of the full-screen pictures a course can bring along. */
 export const SCENE_LABELS: Readonly<Record<SceneKey, string>> = {
   'scene/intro': 'Course intro picture', 'scene/clubhouse': 'Clubhouse picture (before the round)', 'scene/reaction': 'Picture between holes',
+  'scene/scorecard': 'Scorecard background',
 };
 export const SCENE_NOTES: Readonly<Record<SceneKey, string>> = {
   'scene/intro': 'Shown full screen after the course is picked, and behind the best scores. The game writes the tournament and course names over the middle.',
   'scene/clubhouse': 'The window of the screen before the first hole, in place of the sky, the house, its trees and the lawn. The golfer stands in front of the left half.',
   'scene/reaction': 'Behind the golfer after every hole. The spectators stand in front of the lower half and the golfer in front of the middle and right. The game slowly moves this picture to the left; its mirror image follows.',
+  'scene/scorecard': 'Behind the standings after every hole, the scorecards and the match-play standing. Panels cover most of the middle; a calm, slightly dark picture suits them best. It goes before the scorecard choice in the course settings.',
 };
 
 /** Picture keys in display order with readable names. */
@@ -61,9 +63,11 @@ export async function previewArtwork(rom: RomSet, course: Course, slot: number):
   const bases = courseSlotTheme(course, slot, collectAssets([course], assets))?.visual;
   for (const key of SCENE_KEYS) {
     const own = res.report.export?.scenes?.pictures.find(x => x.slot === slot && x.key === key);
+    const card = key === 'scene/scorecard' && !own ? res.report.scorecards?.find(x => x.slot === slot) : undefined;
+    const auto = card && card.source !== 'original' && card.source !== 'picture' ? 'made from ' + (card.source === 'sky' ? 'the course\'s sky' : 'your ' + SCENE_LABELS[card.source].toLowerCase()) : undefined;
     // the original backdrop between holes follows the scenery of the hole: show the first hole's
     const look = key === 'scene/reaction' ? (Array.isArray(bases) ? bases[0] : bases) ?? slot : slot;
-    try { pictures.push({ key, image: renderScene(p1, tiles, look, key, own), info: { tiles: own?.tiles ?? 0 }, ...(own ? {} : { original: true }) }); }
+    try { pictures.push({ key, image: renderScene(p1, tiles, look, key, own), info: { tiles: own?.tiles ?? 0 }, ...(own ? {} : { original: true }), ...(auto ? { note: auto } : {}) }); }
     catch (e) { problems.push(SCENE_LABELS[key] + ': could not render (' + (e as Error).message + ')'); }
   }
   for (const pr of r.pictures) {

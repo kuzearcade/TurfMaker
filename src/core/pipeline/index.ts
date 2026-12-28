@@ -44,6 +44,7 @@ import { objectBehaviour } from '../customassets/objects';
 import type { RgbaImage } from '../gfx/image';
 import { SCENE_KEYS, isSceneKey, type SlotScenes } from '../scenes/model';
 import { originalMaps, cellTile } from '../scenes/reclaim';
+import { copyScorecard, derivedScorecard, scorecardPhotos, SCORECARD_ROWS, type ScorecardReport, type StoredPicture } from '../scenes/scorecard';
 import { resolveThemeRef, isCustomThemeRef, isThemeAsset, themeGround } from '../themes-custom/model';
 
 export const SLOT_NAMES = ['USA', 'Germany', 'Japan', 'Australia'] as const;
@@ -95,6 +96,8 @@ export interface PipelineReport {
   slots: { slot: number; bands: number; cliffs: number; waterfalls: number; origin?: number }[];
   /** own music: bytes used in the sound program */
   music?: { songs: string[]; used: number; total: number };
+  /** scorecard background of each slot that got one of its own */
+  scorecards?: ScorecardReport[];
   /** program ROM bytes still free after names and artwork (when identity ran) */
   artworkFree?: number;
 }
@@ -143,7 +146,7 @@ export function courseSlotTheme(course: Course, slot: number, assets?: ReadonlyM
     const music = perHole(vals, slot); if (music !== undefined) t.music = music;
   }
   for (const k of ['voice', 'clubhouse', 'scorecard'] as const) {
-    const v = course.themes?.[k]; if (v !== undefined && v !== slot) t[k] = v;
+    const v = course.themes?.[k]; if (typeof v === 'number' && v !== slot) t[k] = v;
   }
   return Object.keys(t).length ? t : undefined;
 }
@@ -154,6 +157,14 @@ export function sceneryCourseFor(course: Course, slot: number, assets?: Readonly
   for (const h of course.holes) n[resolveThemeRef(h.theme, assets, slot).base]!++;
   let best = slot; for (let c = 0; c < 4; c++) if (n[c]! > n[best]!) best = c;
   return best === slot ? undefined : best;
+}
+
+/** The sky the scorecard background is made from: the one most holes use, when at least half of the holes have a custom sky. */
+export function scorecardSky(course: Course, assets: ReadonlyMap<string, UserAsset>): string | undefined {
+  const n = new Map<string, number>();
+  for (const h of course.holes) if (isCustomThemeRef(h.theme) && isThemeAsset(assets.get(h.theme))) n.set(h.theme, (n.get(h.theme) ?? 0) + 1);
+  const all = [...n.values()].reduce((a, b) => a + b, 0);
+  return all * 2 >= course.holes.length ? [...n].sort((a, b) => b[1] - a[1])[0]?.[0] : undefined;
 }
 
 /** Resolve the custom assets a set of courses can use: the supplied map plus assets embedded in the course files. */
@@ -207,7 +218,8 @@ export function buildExport(rom: RomSet, slots: PipelineSlot[], customAssets: Re
   const slotUse: PipelineReport['slots'] = [];
   let artworkFree: number | undefined;
   let musicReport: PipelineReport['music'];
-  const report = (ok: boolean, exp?: ExportReport): PipelineReport => ({ ok, issues, ...(exp ? { export: exp } : {}), identity, changedFiles: ok ? rom.changedFiles() : [], verified, slots: slotUse, ...(artworkFree !== undefined ? { artworkFree } : {}), ...(musicReport ? { music: musicReport } : {}) });
+  const scorecards: ScorecardReport[] = [];
+  const report = (ok: boolean, exp?: ExportReport): PipelineReport => ({ ok, issues, ...(exp ? { export: exp } : {}), identity, changedFiles: ok ? rom.changedFiles() : [], verified, slots: slotUse, ...(artworkFree !== undefined ? { artworkFree } : {}), ...(musicReport ? { music: musicReport } : {}), ...(scorecards.length ? { scorecards } : {}) });
   const fail = (exp?: ExportReport): PipelineResult => ({ ok: false, zip: new Uint8Array(0), report: report(false, exp) });
 
   rom.reset();
@@ -424,6 +436,25 @@ export function buildExport(rom: RomSet, slots: PipelineSlot[], customAssets: Re
       issues.push({ level: 'error', slot: s.slot, code: 'identity', message: SLOT_NAMES[s.slot] + ': names/artwork failed: ' + (e as Error).message });
     }
   }
+  // ---- 5b. scorecard backgrounds, after everything else that needs program ROM space. A picture chosen for it was
+  // written by planExport and a chosen original by the slot's theme; the rest follow the course's own look
+  for (const s of slots) {
+    if (s.identity === false) continue;
+    const drawn = planned.report.scenes?.pictures.filter(p => p.slot === s.slot) ?? [];
+    const own = drawn.find(p => p.key === 'scene/scorecard');
+    if (own) { scorecards.push({ slot: s.slot, source: 'picture', p1Bytes: 0 }); continue; }
+    if (s.course.themes?.scorecard !== undefined || s.theme?.scorecard !== undefined) continue;
+    const sky = planned.report.customThemes?.themes.find(t => t.ref === scorecardSky(s.course, assets));
+    const picture = drawn.find(p => p.key === 'scene/intro') ?? drawn.find(p => p.key === 'scene/reaction') ?? (sky ? undefined : drawn.find(p => p.key === 'scene/clubhouse'));
+    const from: StoredPicture | undefined = picture ? { map: picture.map, list: picture.list, columns: picture.columns, rows: picture.rows }
+      : sky ? { map: sky.map, list: sky.paletteList, columns: 32, rows: 6 } : undefined;
+    const p1Bytes = from && derivedScorecard(p1, alloc, s.slot, from);
+    if (p1Bytes !== undefined) { scorecards.push({ slot: s.slot, source: picture ? picture.key as 'scene/intro' : 'sky', p1Bytes }); continue; }
+    const course = sceneryCourseFor(s.course, s.slot, assets) ?? s.slot;
+    if (from) issues.push({ level: 'warning', slot: s.slot, code: 'scorecard-room', message: SLOT_NAMES[s.slot] + ': there is no program ROM space left for a scorecard background in the course\'s own style; the original one of ' + SLOT_NAMES[course] + ' is used' });
+    if (course !== s.slot) copyScorecard(base, p1, s.slot, course);
+    if (from || course !== s.slot) scorecards.push({ slot: s.slot, source: 'original', course, p1Bytes: 0 });
+  }
   if (slots.some(s => s.identity !== false)) artworkFree = alloc.report().free;
   // identity disabled: identical original holes keep their source picture (moved with presentation? no:
   // hole pictures live in the 0x7A74C table, so copy the pointer and its x offset)
@@ -477,6 +508,13 @@ export function verify(rom: RomSet, base: P1Image, assignments: SlotAssignment[]
     let ok = sameBytes(base.slice(m.addr, 4 * m.cells), p1.slice(m.addr, 4 * m.cells));
     for (let i = 0; ok && i < m.cells; i++) ok = tileSame(cellTile(base, m.addr + 4 * i));
     if (!ok) issues.push({ level: 'error', code: 'verify-pictures', message: 'the original ' + m.kind + ' picture of ' + SLOT_NAMES[m.course] + ' changed although the game can still show it' });
+  }
+  // so do the scorecard photos, whatever the slots show: the staff roll has them all
+  for (const map of scorecardPhotos(base)) {
+    const cells = SCORECARD_ROWS * 20;
+    let ok = sameBytes(base.slice(map, 4 * cells), p1.slice(map, 4 * cells));
+    for (let i = 0; ok && i < cells; i++) ok = tileSame(cellTile(base, map + 4 * i));
+    if (!ok) issues.push({ level: 'error', code: 'verify-pictures', message: 'an original scorecard picture changed although the staff roll shows it' });
   }
   // tiles referenced by frames reachable from untouched slots must be unchanged, and so must every
   // tile any original frame outside the replaced slots' identity art uses (sampled through those slots)

@@ -7,6 +7,7 @@ import { emptyHole, type Hole, type HoleObject } from '../model/course';
 import type { SurfacePainter } from '../autotile';
 import type { SurfaceFn } from '../scene3d/grid';
 import { LIMITS, checkDensity } from '../course/limits';
+import { shownAt, standsAt } from '../course/height';
 import { modelHoleToCore, COURSE_KEYS } from '../bridge/hole-bridge';
 import { Rng } from './rng';
 import { dist, type Pt } from './geometry';
@@ -136,14 +137,16 @@ function build(env: RandomizerEnv, p: Plan, r: Rng, o: RandomizerOptions & { cou
   hole.theme = o.theme ?? 'game:theme/' + COURSE_KEYS[o.course]!;
   for (let y = 2; y < p.height - 2; y++) for (let x = 2; x < p.width - 2; x++) hole.terrain[y * p.width + x] = env.outWord;
   env.painter.layout(hole, p.surface, p.slope, (k, w) => { hole.terrain[k] = w; }, { style: o.course, redo: { cells: p.path, opts: { style: 0, weights: PATH_WEIGHTS } } });
-  hole.tee = units(p.tee);
-  hole.pins = p.pins.map(units);
   const green = units(p.layout.green);
   // a raised green or a raised landing area now and then (dry holes only: water must stay level)
   const wet = p.layout.water.length > 0;
   if (!wet && r.chance(0.35)) hole.mounds.push(r.chance(0.6) ? green : units(p.layout.safe[1]!));
+  // stored so that the game shows them where the plan has them, also on raised ground
+  const stand = (q: Pt): Pt => standsAt(hole.mounds, units(q));
+  hole.tee = stand(p.tee);
+  hole.pins = p.pins.map(stand);
   const tree = env.tree(o.course);
-  let trees = p.trees.map(units);
+  let trees = p.trees.map(stand);
   const objects = (): HoleObject[] => [
     { asset: 'game:usa/obj/3', type: 3, flags: 0, x: green.x, y: green.y },
     { asset: 'game:usa/obj/7', type: 7, flags: 1, x: hole.tee.x, y: hole.tee.y },
@@ -168,7 +171,8 @@ function build(env: RandomizerEnv, p: Plan, r: Rng, o: RandomizerOptions & { cou
 /** Re-check the ground as the game will read it, after the auto-tiler has picked its pieces. */
 function checkFinished(env: RandomizerEnv, hole: Hole, p: Plan): string[] {
   const out: string[] = [];
-  const at = (q: Pt): number => {
+  const at = (stands: Pt): number => {
+    const q = shownAt(hole.mounds, stands);
     const x = Math.floor(q.x / 16), y = Math.floor(q.y / 16);
     return x < 0 || y < 0 || x >= hole.width || y >= hole.height ? OUT : env.surface(hole.terrain[y * hole.width + x]!, Math.floor(q.x) & 15, Math.floor(q.y) & 15);
   };

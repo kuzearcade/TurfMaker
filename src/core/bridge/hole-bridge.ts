@@ -10,6 +10,7 @@
 import type { Hole as CoreHole, HoleObject as CoreObject } from '../course/types';
 import type { Hole as ModelHole, HoleObject as ModelObject, Point } from '../model/course';
 import { OBJECT_TYPE, normalizeObjectOrder } from '../course/limits';
+import { withRaisedFlags } from '../course/height';
 import { isCustomTerrainWord, decodeCustomTerrainWord, holeTextureRefs } from '../customassets/terrain';
 import { generateScene3d, scene3dSignature, type SurfaceFn } from '../scene3d';
 
@@ -100,7 +101,8 @@ export function originalHoleToModel(core: CoreHole, holeNumber: number, sourceCo
  * Editor hole -> ROM hole. Throws BridgeError listing every problem found.
  * Rules: tee and mounds in the model are authoritative for position. The first type-7 record takes model.tee
  * (one is inserted after the flag if missing); type-6 records take model.mounds in order (surplus records are
- * dropped, missing ones appended). A type-3 flag record is ensured at index 0. Pins are padded to 8 by
+ * dropped, missing ones appended). The "on raised ground" flag bit of every record follows from the mounds
+ * (src/core/course/height.ts), whatever the model says. A type-3 flag record is ensured at index 0. Pins are padded to 8 by
  * repeating the last one.
  */
 export interface BridgeOptions {
@@ -219,5 +221,6 @@ export function modelHoleToCore(m: ModelHole, opts: BridgeOptions = {}): CoreHol
     const g = generateScene3d(core, opts.scene3d.surface);
     core.cupGrid = g.cupGrid; core.markers = g.markers; core.objects = g.objects;
   }
+  core.objects = withRaisedFlags(core.objects, core.pins);
   return core;
 }

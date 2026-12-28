@@ -13,6 +13,7 @@ import { SCENERY_MAPS, SCENERY_PALETTES } from '../identity/tables';
 import { installedPictureHook, originalSecondLayers } from '../patches/australia-picture';
 import { HOUSE_FRAMES, HOUSE_PALETTES, HOUSE_TREE_PALETTES, LAWN_RECORD, POSE_LAWN_LIST, POSE_LISTS } from '../themes-custom/ground-house';
 import { SCENE_SIZES, type SceneKey } from './model';
+import { SCORECARD_BACK, SCORECARD_FRONT, SCORECARD_LISTS, SCORECARD_ROWS } from './scorecard';
 import { cellTile, CLUB_MAPS, REACTION_MAPS } from './reclaim';
 import type { ScenePictureReport } from './apply';
 
@@ -54,7 +55,10 @@ function drawFrame(img: RgbaImage, p1: P1Image, tiles: SpriteTiles, frame: numbe
 export function renderScene(p1: P1Image, tiles: SpriteTiles, slot: number, key: SceneKey, custom?: ScenePictureReport): RgbaImage {
   const img = createImage(SCENE_SIZES[key].width, SCENE_SIZES[key].height, [0, 0, 0]);
   if (custom) { drawMap(img, p1, tiles, custom.map, custom.rows, custom.firstRow, loadList(p1, custom.list)); return img; }
-  if (key === 'scene/intro') {
+  if (key === 'scene/scorecard') {
+    const pals = loadList(p1, p1.u32(SCORECARD_LISTS + 4 * slot));
+    for (const t of [SCORECARD_BACK, SCORECARD_FRONT]) drawMap(img, p1, tiles, p1.u32(t + 4 * slot), SCORECARD_ROWS, 1, pals);
+  } else if (key === 'scene/intro') {
     const pals = loadList(p1, p1.u32(SCENERY_PALETTES + 4 * slot)), hook = installedPictureHook(p1);
     const second = hook !== undefined ? p1.u32(hook - 16 + 4 * slot) : originalSecondLayers(p1)[slot]!;
     // the game draws the slot's own map first and the second layer over it

@@ -6,6 +6,7 @@
  * scaled sprites. All pixels come from the user's ROM at runtime.
  */
 import type { P1Image } from '../rom/p1';
+import { RAISED_FLAG, RAISED_LIFT } from '../course/height';
 import type { SpriteTiles } from '../gfx/sprite-tile';
 import { createImage, type RgbaImage } from '../gfx/image';
 import { HwPalettes } from '../gfx/palette';
@@ -235,7 +236,7 @@ export class PerspectiveRenderer {
         if (o.type === 3 || o.type === 6 || o.type === 7) return;
         const spr = opt.sprites?.get(i) ?? this.sprite(o.type);
         if (!spr) return;
-        const p = project(o.x, o.y + ((o.flags ?? 0) & 8 ? 12 : 0));
+        const p = project(o.x, o.y - ((o.flags ?? 0) & RAISED_FLAG ? RAISED_LIFT : 0));
         if (p.depth < 4) return;
         list.push({ depth: p.depth, draw: () => blitScaled(img, spr, p.sx, p.sy, p.scale * cam.spriteScale) });
       });

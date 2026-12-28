@@ -53,7 +53,8 @@ sizes and colours. Every item with its source and changes is listed in
 | [Pixelsphere tileset](https://opengameart.org/content/pixelsphere-32x32-tileset-grass-trees) | Palm trees | cynicmusic |
 | [Desert - Assets](https://opengameart.org/content/desert-assets) | Painted cacti and rock formations | Cethiel |
 | [Foliage Pack and Nature Kit](https://kenney.nl/) | Autumn and snowy trees, grey rock, stone head and column, sign, log, canoe, flower | Kenney |
-| [Holiday Kit](https://opengameart.org/content/holiday-kit) | Christmas: trees, cottage, snowman, reindeer, nutcracker, presents, lantern, train, sleigh, rocks and more, rendered from the 3D models; also in three Christmas skies | Kenney |
+| [Holiday Kit](https://opengameart.org/content/holiday-kit) | Christmas: firs, cottage, snowman, reindeer, nutcracker, presents, lantern, train, sleigh, rocks and more, rendered from the 3D models; also in three Christmas skies | Kenney |
+| [FREE Pixel Art Christmas Trees Pack - Animated](https://karsiori.itch.io/free-pixel-art-christmas-trees) | Decorated Christmas trees, by day and with lights at night; also in the village sky and the pictures of the Christmas courses | karsiori |
 | [Santa Claus - Free Sprites](https://opengameart.org/content/santa-claus-free-sprites) | Santa Claus | pzUH |
 | [Cute Reindeer Character](https://opengameart.org/content/cute-reindeer-character) | Reindeer in a jumper | Segel |
 | [Snowman](https://opengameart.org/content/snowman-2) | Snowman with a scarf | Azzarc |
@@ -75,7 +76,9 @@ Red desert and Ice world derive from [Mars background](https://opengameart.org/c
 Thanks for the heads up:
 
 - **matijaerceg** (Reddit): File and Help menus that stayed open and overlapped.
-- **lithy** (Neo-Geo.com forums): reset after START when all four courses use many custom objects.
+- **lithy** (Neo-Geo.com forums): reset after START when all four courses use many custom objects; flag of a
+  raised green drawn a few feet from the hole (with a hint from another Fightcade player); course name off
+  centre on the scorecard.
 
 ## Tools (not shipped)
 

@@ -13,8 +13,15 @@ actual frame numbers, palette numbers and collision values from the user's ROM a
   address. The editor reports this as an error.
 - hole_object_in_view (0x2E34) keeps an actor only while its record is near the ball. The view
   window per type comes from a small extent table at 0x2CBA.
-- An actor converts the record's map position to the screen. Flag bit 3 moves the record 12
-  units down. The flag (type 3) always uses the chosen pin position instead of its own x/y.
+- An actor converts the record's map position to the screen. The flag (type 3) always uses the
+  chosen pin position instead of its own x/y.
+- Flag bit 3 means "stands on raised ground": the sprite is drawn 12 pixels higher (0x2F60), the
+  height the ball is lifted by at full mound height, and the view behind the golfer uses the raised
+  version of the green and bunker stamps. Collision ignores it (0x828A reads the plain position). In
+  all 72 original holes the bit is set exactly on the records that stand at full mound height, so
+  the export works it out from the mounds and overrides what the record says
+  (src/core/course/height.ts). Without it the flag of a raised green is drawn 3 yards from the
+  hole in the overhead view, and jumps to the right place in the green view, which does not use it.
 
 ## Types
 | Type | Name in the editor | Drawn | Collision | Used by |

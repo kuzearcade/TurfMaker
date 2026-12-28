@@ -25,7 +25,7 @@ test('scene pictures: listed with the originals, choose, save, remove', async ({
   await page.getByRole('button', { name: 'Course settings' }).click();
   await page.getByRole('button', { name: 'Course artwork…' }).last().click();
   const panel = page.locator('dialog.artwork');
-  for (const name of ['Course intro picture', 'Clubhouse picture (before the round)', 'Picture between holes']) await expect(panel.getByText(name, { exact: true })).toBeVisible({ timeout: 60_000 });
+  for (const name of ['Course intro picture', 'Clubhouse picture (before the round)', 'Picture between holes', 'Scorecard background']) await expect(panel.getByText(name, { exact: true })).toBeVisible({ timeout: 60_000 });
   const item = panel.locator('[data-key="scene/reaction"]');
   await expect(item).toContainText('the game\'s own picture');
   await page.screenshot({ path: SHOTS + '/panel-before.png' });
@@ -47,7 +47,22 @@ test('scene pictures: listed with the originals, choose, save, remove', async ({
   expect(await page.evaluate(overrides)).toEqual(['scene/reaction']);
   await expect(item).toContainText('your image', { timeout: 60_000 });
   await page.screenshot({ path: SHOTS + '/panel-after.png' });
+  // the scorecard follows the course's own pictures unless the settings say otherwise
+  const card = panel.locator('[data-key="scene/scorecard"]');
+  await expect(card).toContainText('made from your picture between holes');
   await item.getByRole('button', { name: 'Reset' }).click();
   await expect(item).toContainText('the game\'s own picture', { timeout: 60_000 });
   expect(await page.evaluate(overrides)).toEqual([]);
+  await expect(card).toContainText('the game\'s own picture');
+});
+
+test('scorecard background: choice in the course settings', async ({ page }) => {
+  await openEditor(page);
+  await page.getByRole('button', { name: 'Course settings' }).click();
+  const choice = page.getByLabel('Scorecard background'), value = 'window.__ntm.course.themes?.scorecard';
+  await expect(choice).toHaveValue('');
+  await choice.selectOption('slot'); expect(await page.evaluate(value)).toBe('slot');
+  await choice.selectOption('2'); expect(await page.evaluate(value)).toBe(2);
+  await choice.selectOption(''); expect(await page.evaluate(value)).toBeUndefined();
+  await page.screenshot({ path: SHOTS + '/scorecard-setting.png' });
 });

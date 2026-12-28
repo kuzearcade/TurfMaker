@@ -7,6 +7,7 @@ import { validateCourse, type ObjectCounter } from './validate';
 import { estimateYardage } from './units';
 import { emptyCourse, type Hole } from '../core/model/course';
 import type { P1Image } from '../core/rom/p1';
+import { shownAt } from '../core/course/height';
 import type { SurfacePainter } from '../core/autotile';
 import { ShotTables, PUTTER_SLOT } from '../core/physics';
 import { romSurfaceFn } from '../core/scene3d';
@@ -120,7 +121,7 @@ export function openRandomizer(d: RandomizerDialogDeps): void {
     if (!fg || !g) return;
     ports.terrain.drawCells(fg, hole, 0, 0, hole.width, hole.height, 0, 0);
     const u = cell / 16;
-    for (const o of hole.objects) if (o.type !== 0 && o.type !== 3 && o.type !== 7) ports.objects.draw(fg, o, o.x * u, o.y * u, u, false);
+    for (const o of hole.objects) if (o.type !== 0 && o.type !== 3 && o.type !== 7) { const s = shownAt(hole.mounds, o); ports.objects.draw(fg, o, s.x * u, s.y * u, u, false); }
     const s = Math.min(canvas.width / full.width, canvas.height / full.height), ox = (canvas.width - full.width * s) / 2, oy = (canvas.height - full.height * s) / 2;
     g.clearRect(0, 0, canvas.width, canvas.height);
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';

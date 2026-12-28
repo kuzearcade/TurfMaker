@@ -5,6 +5,7 @@
 import type { P1Image } from '../rom/p1';
 import type { Hole as ModelHole } from '../model/course';
 import type { Hole as CoreHole } from '../course/types';
+import { isRaised, RAISED_FLAG } from '../course/height';
 import { rowToColumnMajor, parseGameObjectAssetId, COURSE_KEYS } from '../bridge/hole-bridge';
 import { collisionFor } from '../catalogue/objects';
 import { HoleWorld, type Obstacle } from '../physics/world';
@@ -86,10 +87,11 @@ export interface PlayHoleOptions {
 }
 
 export function playHoleFromModel(h: ModelHole, p1?: P1Image, opts: PlayHoleOptions = {}): PlayHole {
+  const raised = (o: { x: number; y: number; flags: number }) => (isRaised(h.mounds, o.x, o.y) ? o.flags | RAISED_FLAG : o.flags & ~RAISED_FLAG);
   const objects = h.objects.map(o => {
     const c = CUSTOM_ASSET.test(o.asset) ? opts.customObject?.(o.asset) : undefined;
-    if (c) return { type: c.gameType, x: o.x, y: o.y, flags: (o.flags & 0x7f) | (c.decoration ? NOHIT : 0) };
-    return { type: o.type ?? parseGameObjectAssetId(o.asset)?.type ?? -1, x: o.x, y: o.y, flags: o.flags };
+    if (c) return { type: c.gameType, x: o.x, y: o.y, flags: (raised(o) & 0x7f) | (c.decoration ? NOHIT : 0) };
+    return { type: o.type ?? parseGameObjectAssetId(o.asset)?.type ?? -1, x: o.x, y: o.y, flags: raised(o) };
   }).filter(o => o.type >= 0);
   const fill = opts.fillWord ?? defaultFillWord;
   return {

@@ -9,7 +9,7 @@ import { prepareTilePicture, type PreparedPicture } from '../customassets/tile-p
 import type { DitherMode } from '../customassets/quantize';
 import { framePicture } from '../identity/thumbnail';
 
-export const SCENE_KEYS = ['scene/intro', 'scene/clubhouse', 'scene/reaction'] as const;
+export const SCENE_KEYS = ['scene/intro', 'scene/clubhouse', 'scene/reaction', 'scene/scorecard'] as const;
 export type SceneKey = typeof SCENE_KEYS[number];
 export const isSceneKey = (key: string): key is SceneKey => (SCENE_KEYS as readonly string[]).includes(key);
 
@@ -18,6 +18,7 @@ export const SCENE_SIZES: Readonly<Record<SceneKey, { width: number; height: num
   'scene/intro': { width: 320, height: 224 },
   'scene/clubhouse': { width: 320, height: 112 },
   'scene/reaction': { width: 320, height: 224 },
+  'scene/scorecard': { width: 320, height: 224 },
 };
 /**
  * Hardware palette slots of a scene picture. In the original game these three screens draw their own pictures

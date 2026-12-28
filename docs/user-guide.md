@@ -86,6 +86,9 @@ undo step (Ctrl+Z). The strategy and the seed are written to the hole's notes.
 
 - Trees and objects come from all four courses. Every hole needs one tee and 8 pin positions; up to 2
   height mounds.
+- A mound raises the ground up to 8 cells around it. The game draws everything on raised ground 12 pixels
+  (3 yards) higher, so the editor shows pins, tee and objects there higher too; X and Y in the Selection
+  panel are the real position. Put all pins of a hole on the mound or none of them.
 - The flag, tee and mound records are managed by the Tee / Pin / Mound tools (they are not shown as
   normal objects).
 - Mixing tree types from different courses works: an export patch makes each tree collide as its own
@@ -95,7 +98,9 @@ undo step (Ctrl+Z). The strategy and the seed are written to the hole's notes.
 
 Each hole's **theme** chooses the scenery (backdrop, sky, horizon, scene colours, shot-result backdrops)
 and the music from any of the four courses. Per course (Course settings) you can also choose the voice
-line, the clubhouse ("Final Day Start") scenery and the scorecard background from one of the originals.
+line and the clubhouse ("Final Day Start") scenery from one of the originals, and the **scorecard background**:
+**Match this course** (the default) uses the course intro picture, the picture between holes or the sky of the course, slightly darkened, and for courses with
+original scenery the photo that belongs to it. You can also keep the export slot's own photo or pick one of the four.
 
 **Your own sky (Theme manager).** File → Theme manager… or **Themes…** next to the hole's theme opens the
 theme manager. **New theme…** or **New theme from a picture…** opens the theme editor: load a picture (wide
@@ -133,14 +138,14 @@ Everything about files, limits and licences: [music.md](music.md).
   card at the game's size and colours (72x56 pixels, 15 colours) with the course name on top. The
   framed picture is saved inside the course file, never uploaded; **Remove** goes back to the picture
   made from the featured hole. Pictures that contain game graphics are refused.
-- **Full-screen pictures** (artwork panel, first three entries): **Course intro picture** (after picking the
+- **Full-screen pictures** (artwork panel, first four entries): **Course intro picture** (after picking the
   course and behind the best scores), **Clubhouse picture (before the round)** and **Picture between holes**
-  (behind the golfer and the spectators). Until you choose one, the game's own picture is shown. Choose or
+  (behind the golfer and the spectators) and **Scorecard background** (standings, scorecards and match play). Until you choose one, the game's own picture is shown (the scorecard follows the course settings). Choose or
   drop any picture and frame it as for the thumbnail; the preview shows the colours the game can display
-  (up to 16 palettes of 15 colours, one palette per 16x16 block). Intro and between-holes pictures are
+  (up to 16 palettes of 15 colours, one palette per 16x16 block). Intro, between-holes and scorecard pictures are
   320x224 pixels, the clubhouse picture 320x112. Keep important things away from the middle and right of the
   picture between holes, where the golfer stands, and from the lower half, where the spectators stand; the
-  game also moves it slowly to the left.
+  game also moves it slowly to the left. If there is no room left for your scorecard picture, the export says so and uses the automatic one.
 
 ## 8. Custom objects, textures and asset packs
 
@@ -241,7 +246,7 @@ Help → Credits and in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). To 
 - Shared tables across all slots: 6 water-crossing bands, 6 cliff records, 3 waterfall sounds.
 - In-game name 8 characters; label 12; titles 24.
 - Custom objects: one frame, 256x256 max, about 850 spare graphics tiles in total,
-  shared with custom skies (up to 192 each) and full-screen pictures (up to 280, 140 and 280). Original pictures
+  shared with custom skies (up to 192 each) and full-screen pictures (up to 280, 140, 280 and 280). Original pictures
   that no course shows any more add to this: up to about 3840 when all four courses bring their own.
 
 ## 13. Hints and catches

@@ -10,7 +10,8 @@ import type { TilePool } from '../artgen/frame-build';
 import { TileBudgetError } from '../artgen/frame-build';
 import type { PreparedPicture } from '../customassets/tile-picture';
 import { encodePalette } from '../customassets/objects';
-import { PALETTE_BASE, paletteBankFor } from '../customassets/patches-objects';
+import { SceneStore, SpaceError } from './store';
+import { setScorecard } from './scorecard';
 import { CodeBuf } from '../patches/m68k';
 import { setSecondLayer } from '../patches/australia-picture';
 import { COURSE_INTRO_RECORDS, COURSE_INTRO_STRIDE, SCENERY_MAPS, SCENERY_PALETTES } from '../identity/tables';
@@ -30,7 +31,7 @@ export interface ScenePictureReport {
 }
 export interface ScenesReport { issues: SceneIssue[]; pictures: ScenePictureReport[]; tilesUsed: number; tilesFree: number; p1Bytes: number }
 
-const LABEL: Record<SceneKey, string> = { 'scene/intro': 'course intro picture', 'scene/clubhouse': 'clubhouse picture', 'scene/reaction': 'picture between holes' };
+const LABEL: Record<SceneKey, string> = { 'scene/intro': 'course intro picture', 'scene/clubhouse': 'clubhouse picture', 'scene/reaction': 'picture between holes', 'scene/scorecard': 'scorecard background' };
 
 /** Decode and quantise the pictures of every slot; one that cannot be read is left out with a warning. */
 export function prepareScenes(slots: readonly { slot: number; scenes?: SlotScenes }[], decode?: (b64: string) => RgbaImage): { scenes: PreparedScene[]; issues: SceneIssue[] } {
@@ -60,40 +61,31 @@ export function encodeSceneMap(tiles: readonly number[], palette: readonly numbe
   return c.bytes();
 }
 
-class SpaceError extends Error {}
+/** Program ROM space the scorecard pictures leave free for the names and generated artwork that come after them. */
+const SCORECARD_RESERVE = 0x2000;
+/** Most a scorecard picture takes: cell map, 16 palettes, list. */
+const SCORECARD_BYTES = 20 * 16 * 4 + 17 * 64 + 256;
 
 export function applyScenes(base: P1Image, image: P1Image, scenes: readonly PreparedScene[], tiles: TilePool, pool: FreeSpaceAllocator): ScenesReport {
   const start = tiles.written.length;
   const rep: ScenesReport = { issues: [], pictures: [], tilesUsed: 0, tilesFree: tiles.remaining, p1Bytes: 0 };
   if (!scenes.length) return rep;
   try { checkSceneSites(base); } catch (e) { rep.issues.push({ level: 'error', code: 'scene-site', message: (e as Error).message }); return rep; }
-  const alloc = (size: number, align: number, label: string, min = 0): number => {
-    const tried: number[] = [];
-    let a: number | undefined;
-    for (;;) { a = pool.tryAlloc(size, align, label); if (a === undefined || a >= min) break; tried.push(a); }
-    for (const t of tried) pool.release(t);
-    if (a === undefined) throw new SpaceError('no program ROM space for the ' + label);
-    rep.p1Bytes += size;
-    return a;
-  };
-  const stored = new Map<string, number>();
-  const put = (bytes: Uint8Array, label: string): number => {
-    const k = bytes.join(); let at = stored.get(k);
-    if (at === undefined) { at = alloc(bytes.length, 2, label); image.write(at, bytes); stored.set(k, at); }
-    return at;
-  };
-  const banks = new Map<string, number>();
-  const putPalettes = (pals: Uint8Array[], label: string): number[] => {
-    const fresh = [...new Map(pals.map(p => [p.join(), p])).entries()].filter(([k]) => !banks.has(k));
-    if (fresh.length) {
-      const block = alloc(fresh.length * 64 + 64, 16, label, PALETTE_BASE), at = block + ((PALETTE_BASE - block) % 64 + 64) % 64;
-      fresh.forEach(([k, p], i) => { image.write(at + 64 * i, p); banks.set(k, paletteBankFor(at + 64 * i)); });
-    }
-    return pals.map(p => banks.get(p.join())!);
-  };
+  const store = new SceneStore(image, pool);
+  const alloc = (size: number, align: number, label: string) => store.alloc(size, align, label), put = (bytes: Uint8Array, label: string) => store.put(bytes, label);
   try {
-    for (const { slot, key, picture: p } of scenes) {
+    // scorecard backgrounds come last and never take room from anything else
+    const last = (s: PreparedScene) => Number(s.key === 'scene/scorecard');
+    for (const { slot, key, picture: p } of [...scenes].sort((a, b) => last(a) - last(b))) {
       const label = LABEL[key] + ' (slot ' + slot + ')', before = tiles.written.length, border = SCENE_SIZES[key].height === 224;
+      if (key === 'scene/scorecard') {
+        const need = tiles.missing(p.tiles);
+        if (need > tiles.remaining || pool.largestFree() < SCORECARD_BYTES || pool.report().free < SCORECARD_BYTES + SCORECARD_RESERVE) {
+          rep.issues.push({ level: 'warning', slot, code: 'scorecard-room', message: 'slot ' + slot + ': there is no room for the course\'s own scorecard background ('
+            + (need > tiles.remaining ? 'it needs ' + need + ' sprite tiles, ' + tiles.remaining + ' are left' : 'program ROM space is short') + '); another background is used instead' });
+          continue;
+        }
+      }
       let numbers: number[];
       try { numbers = p.tiles.map(px => tiles.place(px)); }
       catch (e) {
@@ -105,9 +97,9 @@ export function applyScenes(base: P1Image, image: P1Image, scenes: readonly Prep
       const used = [...new Set(p.tilePalette)].sort((a, b) => a - b);
       const columns = key === 'scene/reaction' ? REACTION_COLUMNS : p.columns;
       const map = put(encodeSceneMap(numbers, p.tilePalette.map(i => used.indexOf(i)), p.rows, border, columns), label);
-      const bank = putPalettes(used.map(i => encodePalette(p.palettes[i]!)), 'colours of the ' + label);
+      const bank = store.putPalettes(used.map(i => encodePalette(p.palettes[i]!)), 'colours of the ' + label);
       const lc = new CodeBuf(0); bank.forEach((b, i) => lc.w(SCENE_PALETTE_BASE + i, b)); lc.w(0xffff);
-      const list = put(lc.bytes(), 'palette list of the ' + label);
+      const list = key === 'scene/scorecard' ? setScorecard(image, store, slot, map, bank.map((b, i) => [SCENE_PALETTE_BASE + i, b] as const)) : put(lc.bytes(), 'palette list of the ' + label);
       rep.pictures.push({ slot, key, map, list, columns, rows: p.rows + (border ? 2 : 0), firstRow: border ? 1 : 0,
         tiles: p.distinctTiles, newTiles: tiles.written.length - before, palettes: used.length });
     }
@@ -136,6 +128,7 @@ export function applyScenes(base: P1Image, image: P1Image, scenes: readonly Prep
     if (!(e instanceof SpaceError)) throw e;
     rep.issues.push({ level: 'error', code: 'scene-space', message: e.message });
   }
+  rep.p1Bytes = store.bytes;
   rep.tilesUsed = tiles.written.length - start; rep.tilesFree = tiles.remaining;
   return rep;
 }

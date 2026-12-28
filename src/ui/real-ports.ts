@@ -273,16 +273,15 @@ export class RomObjectRenderer implements ObjectRenderer {
   draw(ctx: CanvasRenderingContext2D, obj: HoleObject, sx: number, sy: number, scale: number, selected: boolean, ground?: GroundKind): void {
     const type = obj.type ?? parseObjectAssetId(obj.asset)?.type;
     const s = type !== undefined && !MANAGED_TYPES.has(type) && !(obj.flags & 4) ? this.sprites.get(obj.asset, ground) : null;
-    const yOff = obj.flags & 8 ? 12 * scale : 0;
     if (s?.sprite && s.canvas) {
       const prev = ctx.imageSmoothingEnabled;
       ctx.imageSmoothingEnabled = false;
       if (s.child && s.childCanvas) {
         const b = s.child.bounds;
-        ctx.drawImage(s.childCanvas as CanvasImageSource, sx + b.left * scale, sy + yOff + b.top * scale, (b.right - b.left) * scale, (b.bottom - b.top) * scale);
+        ctx.drawImage(s.childCanvas as CanvasImageSource, sx + b.left * scale, sy + b.top * scale, (b.right - b.left) * scale, (b.bottom - b.top) * scale);
       }
       const b = s.sprite.bounds;
-      const x = sx + b.left * scale, y = sy + yOff + b.top * scale, w = (b.right - b.left) * scale, h = (b.bottom - b.top) * scale;
+      const x = sx + b.left * scale, y = sy + b.top * scale, w = (b.right - b.left) * scale, h = (b.bottom - b.top) * scale;
       ctx.drawImage(s.canvas as CanvasImageSource, x, y, w, h);
       ctx.imageSmoothingEnabled = prev;
       if (selected) { ctx.lineWidth = 2; ctx.strokeStyle = '#ffeb3b'; ctx.strokeRect(x - 1, y - 1, w + 2, h + 2); }

@@ -27,6 +27,9 @@ The writer is deterministic: save -> load -> save gives identical text.
 Songs: the optional attribute `song` on `<themes>` (whole course) and `<hole>` (one hole) names a music asset, for example `user:my-song`. Older versions of the
 editor ignore it and play the original music. See [music.md](music.md).
 
+Scorecard background: `scorecard` on `<themes>` is one of the four course names or `slot` (the export slot's own). Without it the export
+chooses by itself. Older versions of the editor refuse a file with `slot`, but not one without the attribute.
+
 ## .ntmset.xml (src/core/xml/set-xml.ts)
 
 One to four courses in one file.

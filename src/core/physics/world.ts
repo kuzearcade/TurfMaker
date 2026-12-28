@@ -6,6 +6,7 @@
  */
 import type { P1Image } from '../rom/p1';
 import { surfaceAt } from '../gfx/surface';
+import { moundHeight } from '../course/height';
 
 export interface WorldInput {
   /** terrain words, column-major (index = x * height + y), as in src/core/course */
@@ -55,15 +56,7 @@ export class HoleWorld {
     if (b && yu <= b.yHi && yu >= b.yLo) {
       return (this.word(xu, yu) & 0x1fff) === 0x12af ? 0 : -0xd55;
     }
-    for (const m of this.mounds) {
-      const dx = Math.abs(m.x - xu), dy = Math.abs(m.y - yu);
-      if (dx >= 0xa0 || dy >= 0xa0) continue;
-      const d = Math.floor(Math.hypot(dx, dy));
-      if (d >= 0xa0) return 0;
-      if (d <= 0x80) return 0x100;
-      return (0xa0 - d) * 8;
-    }
-    return 0;
+    return moundHeight(this.mounds, xu, yu);
   }
 
   /** Ground height in 16.16 yards at a ball position (0x460A). */
@@ -72,9 +65,11 @@ export class HoleWorld {
     return (h << 16) >> 6;
   }
 
-  /** Surface class at map units (terrain_type_query 0x5B980, height offsets ignored). */
+  /** Surface class at map units (terrain_type_query 0x5B980: raised ground is read where it is drawn, up to 12 units higher). */
   surfaceUnits(xu: number, yu: number): number {
     const b = this.band;
+    const lift = moundHeight(this.mounds, xu, yu);
+    if (lift > 0 && !(b && yu <= b.yHi && yu >= b.yLo)) yu -= (lift * 3) >> 6;
     const w = this.word(xu, yu) & 0x1fff;
     if (b && yu <= b.yHi && yu >= b.yLo && w !== 0x12af) return 7;
     const key = w * 256 + (yu & 15) * 16 + (xu & 15);

@@ -115,6 +115,14 @@ function bounds(f: Frame): { left: number; top: number; right: number; bottom: n
   return { left, top, right, bottom };
 }
 
+/** Widest banner text: the bar behind it is 256 pixels wide, and the letters should not touch its ends. */
+export const BANNER_MAX_WIDTH = 244;
+
+/** Origin that puts the middle of a picture on the middle of the art it replaces (pixels around the frame's anchor). */
+export function centreOnInk(img: { width: number; height: number }, ink: { left: number; top: number; width: number; height: number }): { ox: number; oy: number } {
+  return { ox: Math.round(img.width / 2 - (ink.left + ink.width / 2)), oy: Math.round(img.height / 2 - (ink.top + ink.height / 2)) };
+}
+
 interface Built { img: IndexedImage; ox: number; oy: number; palette: number; source: 'generated' | 'override' }
 
 export function applyIdentity(rom: RomSet, slot: number, opts: IdentityOptions, ctx: IdentityContext = {}): IdentityReport {
@@ -207,12 +215,18 @@ export function applyIdentity(rom: RomSet, slot: number, opts: IdentityOptions, 
     return { img, ...at, palette: pi, source: o ? 'override' : 'generated' };
   };
 
+  // The banner lies in a coloured bar on the scorecard. The original letters sit in the middle of that bar, but
+  // not in the middle of their two rows of tiles, so ours are centred on the letters, not on the tiles.
+  const inBar = (img: IndexedImage, key: string): { ox: number; oy: number } => {
+    const o = frameToIndexed(origFrame(key), oc1, oc2), ink = trim(o.img);
+    return centreOnInk(img, { left: -o.ox + ink.dx, top: -o.oy + ink.dy, width: ink.img.width, height: ink.img.height });
+  };
   const title = (t: string, key: string, palette: number): Built => {
     const b = bounds(origFrame(key));
     const o = ov(key);
-    if (o) return fromRgba(key, overrideImage(o), palette, 'centre');
-    const img = trim(textArt(big, t, textColors(pal(palette)), { maxWidth: Math.max(160, Math.min(256, b.right - b.left + 32)) })).img;
-    return { img, ...centred(img, key), palette, source: 'generated' };
+    if (o) { const r = fromRgba(key, overrideImage(o), palette, 'centre'); return { ...r, ...inBar(r.img, key) }; }
+    const img = trim(textArt(big, t, textColors(pal(palette)), { maxWidth: Math.max(160, Math.min(BANNER_MAX_WIDTH, b.right - b.left + 32)) })).img;
+    return { img, ...inBar(img, key), palette, source: 'generated' };
   };
 
   // flat map colours like the original pictures: strips learned from the original strips, hole pictures

@@ -16,6 +16,7 @@ import { PerspectiveRenderer } from '../core/preview/view';
 import { FaithfulViewRenderer } from '../core/preview/faithful';
 import { playHoleFromModel, type PlayHole, type PlayHoleOptions } from '../core/preview/adapt';
 import type { Hole as CoreHole } from '../core/course/types';
+import { shownAt } from '../core/course/height';
 import { Round, SURFACE_LABELS } from '../core/preview/round';
 
 export interface PreviewPorts {
@@ -256,7 +257,7 @@ export function mountPreview(container: HTMLElement, ports: PreviewPorts, hole: 
     }
     if (!shown && (full || frame % 2 === 0)) {
       faithfulKey = '';
-      const img = persp.render(play.view, eye, round.aim16, { theme: play.theme, ball, pin: round.pin });
+      const img = persp.render(play.view, eye, round.aim16, { theme: play.theme, ball, pin: shownAt(play.mounds, round.pin) });
       toCanvas(img, viewCv);
     }
     const g = mapCv.getContext('2d')!;
@@ -274,9 +275,10 @@ export function mountPreview(container: HTMLElement, ports: PreviewPorts, hole: 
       g.strokeStyle = '#ffeb3b'; g.lineWidth = 1.5; g.beginPath();
       round.path.forEach((p, i) => (i ? g.lineTo(p.x * s, p.y * s) : g.moveTo(p.x * s, p.y * s))); g.stroke();
     }
-    g.fillStyle = '#ff3b3b'; g.fillRect(round.pin.x * s - 1, round.pin.y * s - 8, 2, 8); g.fillRect(round.pin.x * s + 1, round.pin.y * s - 8, 5, 3);
-    g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.arc(ball.x * s, ball.y * s, 2.5, 0, 7); g.fill();
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(ball.x * s, (ball.y - ball.z * 0.5) * s, 2.5, 0, 7); g.fill();
+    const flag = shownAt(play.mounds, round.pin), low = shownAt(play.mounds, ball);
+    g.fillStyle = '#ff3b3b'; g.fillRect(flag.x * s - 1, flag.y * s - 8, 2, 8); g.fillRect(flag.x * s + 1, flag.y * s - 8, 5, 3);
+    g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.arc(low.x * s, low.y * s, 2.5, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(ball.x * s, (low.y - ball.z * 0.5) * s, 2.5, 0, 7); g.fill();
     if (!full) return;
     q('title').textContent = 'Playtest - par ' + play.par;
     q('strokes').textContent = String(round.strokes);

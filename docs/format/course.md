@@ -49,7 +49,8 @@ encoder: maximal runs, runs of one use the single-word form. Terrain values are 
 {u8 type, u8 flags, u16 x, u16 y}, ended by the word 0xFFFF (a type byte >= 0x80 ends the walk).
 - Record 0 is always the type-3 flag; its x/y are 0 and the drawn flag uses the chosen pin (0x2E34). The tee lookup (0x5A3BA)
   starts at record 1, so record 0 must not be the tee.
-- Flags bit 2: no actor is spawned for the record (0x2D8A). Bit 3: the record is treated 12 units lower in y (0x2E9A).
+- Flags bit 2: no actor is spawned for the record (0x2D8A). Bit 3: the record stands on raised ground
+  (drawn 12 pixels higher; follows from the mounds, see objects.md).
   Other bits are passed to the per-type handlers; keep them verbatim.
 - The spawner keeps one slot per record in a 45-entry array (0x102B84), so a hole may have at most 45 records.
 - Records of types 4, 5, 0xA and 0xC must appear in non-decreasing y order (assertion 0x5A3E4 traps otherwise).

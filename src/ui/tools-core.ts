@@ -4,6 +4,7 @@ import { isManagedObject } from './objects';
 import { TerrainBatch } from './commands';
 import type { Clipboard } from './store';
 import { cellIndex, inBounds, UNITS_PER_CELL } from './units';
+import { shownAt } from '../core/course/height';
 
 /** Cells covered by a round-ish brush of the given size centred on (cx, cy). */
 export function brushCells(cx: number, cy: number, size: number): [number, number][] {
@@ -118,13 +119,14 @@ export function pasteTerrain(batch: TerrainBatch, hole: Hole, c: Clipboard, x: n
 
 export type Hit = { kind: 'object'; index: number } | { kind: 'pin'; index: number } | { kind: 'mound'; index: number } | { kind: 'tee' } | null;
 
-/** Find what is under map point (ux, uy) within radius (map units). Topmost first. */
+/** Find what is under map point (ux, uy) within radius (map units). Topmost first. Things on raised ground are found where they are shown. */
 export function hitTest(hole: Hole, ux: number, uy: number, radius: number, objRadius: (o: HoleObject) => number = () => radius): Hit {
   const d = (x: number, y: number) => Math.hypot(x - ux, y - uy);
-  if (d(hole.tee.x, hole.tee.y) <= radius) return { kind: 'tee' };
-  for (let i = hole.pins.length - 1; i >= 0; i--) if (d(hole.pins[i]!.x, hole.pins[i]!.y) <= radius) return { kind: 'pin', index: i };
+  const up = (p: { x: number; y: number }) => { const s = shownAt(hole.mounds, p); return d(s.x, s.y); };
+  if (up(hole.tee) <= radius) return { kind: 'tee' };
+  for (let i = hole.pins.length - 1; i >= 0; i--) if (up(hole.pins[i]!) <= radius) return { kind: 'pin', index: i };
   for (let i = hole.mounds.length - 1; i >= 0; i--) if (d(hole.mounds[i]!.x, hole.mounds[i]!.y) <= radius) return { kind: 'mound', index: i };
-  for (let i = hole.objects.length - 1; i >= 0; i--) { const o = hole.objects[i]!; if (isManagedObject(o)) continue; if (d(o.x, o.y) <= objRadius(o)) return { kind: 'object', index: i }; }
+  for (let i = hole.objects.length - 1; i >= 0; i--) { const o = hole.objects[i]!; if (isManagedObject(o)) continue; if (up(o) <= objRadius(o)) return { kind: 'object', index: i }; }
   return null;
 }
 

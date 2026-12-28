@@ -144,6 +144,8 @@ dropped.
 - HUD label and par rows: copies of the original frames with the numbers redrawn. The digit
   shapes are harvested from the original frames of all four courses (their numbers are known from
   the yardage table and hole pars), so no glyph art is stored by us.
+- The tournament titles are centred on the visible letters of the original title, which sit in the middle
+  of the coloured bar on the scorecard (its tile block does not), and are at most 244 pixels wide.
 - Titles, logo text, card name, panel label: drawn with the game's own fonts (the 16x16 big
   font and the outlined 8x8 font in S1), which carry their own outline and a seven-step shading
   ramp; the ramp is mapped to the brightest colours of the target palette and the outline to its
@@ -191,7 +193,7 @@ best-score picture without the overlay.
 
 ## Scene pictures (src/core/scenes)
 
-A course can bring its own picture for three screens. They are overrides like every other replaced picture
+A course can bring its own picture for four screens (the fourth, `scene/scorecard`, has a section of its own below). They are overrides like every other replaced picture
 (artwork assets in the course file), but they are written by the planner (export step 3c), not by
 `applyIdentity`, because they share sprite tiles with custom objects and skies.
 
@@ -200,11 +202,12 @@ A course can bring its own picture for three screens. They are overrides like ev
 | `scene/intro` | 320x224 | the picture after a course is picked, and the one behind the best scores |
 | `scene/clubhouse` | 320x112 | the window of the FINAL DAY START screen: sky band, house, trees and lawn |
 | `scene/reaction` | 320x224 | the backdrop behind the golfer after every hole (also match play, the final placing and the staff roll) |
+| `scene/scorecard` | 320x224 | the photo behind the standings, the scorecards and the match-play standing |
 
 - **Picture.** Any size is cropped to the middle at export; the dialog stores it already framed. The game
   shows 304 columns, so 8 pixels on each side are hidden. `prepareTilePicture`
   (src/core/customassets/tile-picture.ts) fits up to 16 palettes of 15 colours; each 16x16 tile uses one.
-  Without repeated tiles the pictures need 280, 140 and 280 sprite tiles.
+  Without repeated tiles the pictures need 280, 140, 280 and 280 sprite tiles.
 - **Palette slots 0x10-0x1F.** Nothing else on these screens uses them and every later screen loads its
   own again (checked by filling them with junk on each of the three screens and playing on).
 - **Cell maps** are {tile, attribute} pairs, column by column, as for the sky bands. The full-screen maps have
@@ -224,7 +227,38 @@ A course can bring its own picture for three screens. They are overrides like ev
   without a picture run the bytes the site held before, including the call of the round-theme patch.
 - Equal tiles, maps, palettes and lists are stored once across slots and screens.
 - A missing or unreadable picture gives a warning and the original stays. Too little room is an error
-  (`scene-tiles`, `scene-space`).
+  (`scene-tiles`, `scene-space`), except for the scorecard background.
+
+### Scorecard background (scorecard.ts)
+
+The standings after every hole, the half-way and final scorecards (one and two players) and the match-play
+standing with its "all square" and play-off messages all draw the same two layers of 20 x 16 cells from 0x775F2 / 0x77602, with the palette list from 0x775E2, by course.
+(The match-play tables 0x77612 / 0x77622 are only read by a branch that no screen seen takes; the one caller asks for the course's photo.)
+A slot gets another background by new entries in the three tables, no code. Which one:
+
+1. `scene/scorecard` (320x224), a picture chosen for it. Written by the planner after all other scenes. When there
+   are too few tiles, or less than 8 KiB of program ROM would stay free for names and artwork, it is left out with the warning `scorecard-room`
+   and the next rule applies; it never makes the export fail or objects smaller.
+2. `<themes scorecard="...">`: an original course's photo and panel colours, or `slot` = the export slot's own.
+3. Otherwise automatically, from what the export has already stored for the course: its intro picture, else its
+   between-holes picture, else the sky most of its holes use (when at least half have a custom one), else its clubhouse picture.
+4. Otherwise the photo and panel colours of the original course whose scenery most holes use.
+
+Rules 3 and 4 run after names and artwork, so they only get space nothing else needs. If it is too little, rule 3 falls back to
+rule 4 with a warning. Slots exported without names and artwork keep their background.
+
+- **No sprite tiles.** Full-screen pictures are drawn with the cell map they already have. A sky or clubhouse picture gets a new map: the picture in
+  the middle, its top row repeated upwards and its mirror image below, like a reflection.
+- **Colours** are copies of the picture's palettes, 15 % less saturated and at 80 % brightness (the reflection 60 %), so
+  that the panels stand out. A picture chosen for the scorecard is shown as it is.
+- Both layers point at the same map, because the screen always draws two. The palettes go to slots 0x10-0x1F like the other scenes; the slot's
+  original list entries stay in the list, since the match-play introduction loads the same list first.
+- Program ROM: about 1.2 KiB per course from a full-screen picture, 1.9 KiB from a sky, 2.4 KiB for a picture of its own.
+- The original photos are never changed: the staff roll shows all of them. The export's checks compare their cells and tiles.
+- `PipelineReport.scorecards` says what each slot got.
+
+Checked in MAME (headless, muted) with the four Christmas courses in one ROM: standings, half-way and final scorecards in every slot, two-player
+stroke play and match play in one slot, the staff roll (first place forced), the how-to-play demo after START and attract mode. The scorecard screens take the same number of frames as before.
 
 ### Tiles of original pictures nothing shows any more (reclaim.ts)
 

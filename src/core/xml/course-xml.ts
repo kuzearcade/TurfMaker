@@ -47,7 +47,7 @@ export function courseElement(c: Course, shared?: SharedAssets): string {
   if (t && (t.music !== undefined || t.song !== undefined || t.voice !== undefined || t.clubhouse !== undefined || t.scorecard !== undefined)) {
     L.push('  <themes' + (t.music !== undefined ? a('music', typeof t.music === 'number' ? COURSE_IDS[t.music] : t.music) : '') + (t.song !== undefined ? a('song', t.song) : '')
       + (t.voice !== undefined ? a('voice', COURSE_IDS[t.voice]) : '') + (t.clubhouse !== undefined ? a('clubhouse', COURSE_IDS[t.clubhouse]) : '')
-      + (t.scorecard !== undefined ? a('scorecard', COURSE_IDS[t.scorecard]) : '') + '/>');
+      + (t.scorecard !== undefined ? a('scorecard', t.scorecard === 'slot' ? 'slot' : COURSE_IDS[t.scorecard]) : '') + '/>');
   }
   L.push('  <holes>');
   for (const h of c.holes) {
@@ -167,7 +167,8 @@ export function courseFromNode(root: Node | undefined, shared?: SharedAssets): C
     const mu = tn2['@_music'];
     if (mu !== undefined) themes.music = mu === 'holes' || mu === 'custom' ? mu : courseIdx(String(mu), 'music');
     if (tn2['@_song'] !== undefined) themes.song = songRef(str(tn2, 'song'));
-    for (const k of ['voice', 'clubhouse', 'scorecard'] as const) if (tn2['@_' + k] !== undefined) themes[k] = courseIdx(str(tn2, k), k);
+    for (const k of ['voice', 'clubhouse'] as const) if (tn2['@_' + k] !== undefined) themes[k] = courseIdx(str(tn2, k), k);
+    if (tn2['@_scorecard'] !== undefined) themes.scorecard = tn2['@_scorecard'] === 'slot' ? 'slot' : courseIdx(str(tn2, 'scorecard'), 'scorecard');
   }
   const assets = arr(root['assets'])[0] ?? {};
   const assetHashes: Record<string, string> = {};

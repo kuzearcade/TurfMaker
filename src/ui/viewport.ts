@@ -11,6 +11,7 @@ import { UNITS_PER_CELL, cellIndex, inBounds, distanceYards } from './units';
 import { paintAt, paintLine, normRect, fillRect, floodFill, hitTest, pasteTerrain, copyRegion, lineCells, brushCells } from './tools-core';
 import type { SurfacePainter } from '../core/autotile/editor-adapter';
 import { LIMITS } from './limits';
+import { shownAt, standsAt } from '../core/course/height';
 import { announce } from './dom';
 import { cssVar, onSchemeChange } from './color-scheme';
 import { stampTexture, isCustomTerrainWord, decodeCustomTerrainWord, holeTextureRefs, type TexturePaintTarget } from '../core/customassets/terrain';
@@ -199,10 +200,10 @@ export class Viewport {
     this.drawBorder(h, v);
     h.mounds.forEach((m, i) => this.drawMound(m, this.isSel('mound', i)));
     const ground = this.groundOf(h.theme);
-    h.objects.forEach((o, i) => { if (isManagedObject(o)) return; const s = this.toScreen(o); this.ports.objects.draw(ctx, o, s.x, s.y, v.zoom / UNITS_PER_CELL, this.isSel('object', i), ground); });
+    h.objects.forEach((o, i) => { if (isManagedObject(o)) return; const s = this.toScreen(shownAt(h.mounds, o)); this.ports.objects.draw(ctx, o, s.x, s.y, v.zoom / UNITS_PER_CELL, this.isSel('object', i), ground); });
     this.drawDistances(h);
-    h.pins.forEach((p, i) => this.drawPin(p, i, this.isSel('pin', i)));
-    this.drawTee(h.tee, this.isSel('tee', 0));
+    h.pins.forEach((p, i) => this.drawPin(shownAt(h.mounds, p), i, this.isSel('pin', i)));
+    if (h.tee.x !== 0 || h.tee.y !== 0) this.drawTee(shownAt(h.mounds, h.tee), this.isSel('tee', 0));
     this.drawSelectionRegion(v);
     this.drawToolPreview(h, v);
     this.drawMinimap();
@@ -240,10 +241,10 @@ export class Viewport {
   private drawDistances(h: Hole): void {
     if (!h.pins.length || (h.tee.x === 0 && h.tee.y === 0)) return;
     // One line to the selected pin (pin 1 otherwise); the label also gives the range over all pins.
-    const ctx = this.ctx; const t = this.toScreen(h.tee);
+    const ctx = this.ctx; const t = this.toScreen(shownAt(h.mounds, h.tee));
     const sel = this.store.selection;
     const pi = sel && sel.kind === 'pin' && h.pins[sel.index] ? sel.index : 0;
-    const p = h.pins[pi]!; const s = this.toScreen(p);
+    const p = h.pins[pi]!; const s = this.toScreen(shownAt(h.mounds, p));
     ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.lineTo(s.x, s.y);
     ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
     const ds = h.pins.map(q => Math.round(distanceYards(h.tee.x, h.tee.y, q.x, q.y)));
@@ -689,7 +690,9 @@ export class Viewport {
   private place(h: Hole, p: Point): void {
     const b = this.store.objectBrush; const c = this.store.course!; const hi = this.store.holeIndex;
     if (!b) { announce('Choose an object first.'); return; }
-    const q = { x: Math.round(p.x), y: Math.round(p.y) };
+    // on raised ground the thing stands a little lower on the map than where the game shows it
+    const at = { x: Math.round(p.x), y: Math.round(p.y) };
+    const q = b.special === 'mound' ? at : standsAt(h.mounds, at);
     if (q.x < 0 || q.y < 0 || q.x >= h.width * UNITS_PER_CELL || q.y >= h.height * UNITS_PER_CELL) return;
     if (b.special === 'tee') { this.store.exec(new HolePatch('Place tee', hi, c, { tee: q })); this.store.setSelection({ kind: 'tee' }); }
     else if (b.special === 'pin') {

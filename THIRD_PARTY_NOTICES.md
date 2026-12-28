@@ -103,9 +103,9 @@ small renderer; the mountains, clouds and aurora in the skies are computed by us
 |---|---|---|---|---|
 | Winter valley | `winter-valley` | Kenney | https://opengameart.org/content/holiday-kit | trees, cottage and snowman rendered onto our own mountains and sky |
 | Peaks above the clouds | `summit-peaks` | Turf Maker | own work | CC0, computed landscape |
-| Christmas village at night | `christmas-village` | Kenney | https://opengameart.org/content/holiday-kit | cottages and trees rendered onto our own mountains and sky |
+| Christmas village at night | `christmas-village` | Kenney, karsiori | https://opengameart.org/content/holiday-kit | cottages and firs rendered onto our own mountains and sky; decorated trees by karsiori (https://karsiori.itch.io/free-pixel-art-christmas-trees) |
 | North Pole aurora | `aurora-pole` | Kenney | https://opengameart.org/content/holiday-kit | cottages and trees rendered onto our own mountains and sky |
-| Christmas tree | `christmas-tree` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
+| Christmas tree | `christmas-tree` | karsiori | https://karsiori.itch.io/free-pixel-art-christmas-trees | scaled, greener, star and snow added |
 | Snowy fir | `snowy-fir` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
 | Snowman with a hat | `snowman-hat` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
 | Giant candy cane | `candy-cane` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
@@ -117,7 +117,7 @@ small renderer; the mountains, clouds and aurora in the skies are computed by us
 | String of lights | `light-string` | Turf Maker | own work | CC0 |
 | North Pole marker | `north-pole` | Kenney | https://opengameart.org/content/holiday-kit | 3D models combined with our own parts |
 | Arch of lights | `light-arch` | Kenney | https://opengameart.org/content/holiday-kit | 3D models combined with our own parts |
-| Christmas tree with lights | `christmas-tree-night` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model, night lighting |
+| Christmas tree with lights | `christmas-tree-night` | karsiori | https://karsiori.itch.io/free-pixel-art-christmas-trees | scaled, night colours, coloured lights, star and snow added |
 | Snowy fir at night | `snowy-fir-night` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model, night lighting |
 | Snowman with a hat at night | `snowman-hat-night` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model, night lighting |
 | Giant candy cane at night | `candy-cane-night` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model, night lighting |

@@ -46,6 +46,13 @@ export class TilePool {
     for (const t of tiles) if (!have.has(t)) { have.add(t); this.free.push(t); }
   }
 
+  /** How many new tiles storing these would take. */
+  missing(tiles: Iterable<Uint8Array>): number {
+    const fresh = new Set<string>();
+    for (const px of tiles) if (px.some(v => v)) { const k = tileKey(px); if (!this.byKey.has(k)) fresh.add(k); }
+    return fresh.size;
+  }
+
   /** Store a tile (256 colour indices) and return its tile number. */
   place(px: Uint8Array): number {
     let blank = true;

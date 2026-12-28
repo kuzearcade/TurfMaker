@@ -40,7 +40,8 @@ export const CREDITS: Credit[] = [
   { name: 'Pixelsphere tileset', role: 'Third Party Content: Palm trees', who: 'cynicmusic', licence: 'CC0-1.0', url: 'https://opengameart.org/content/pixelsphere-32x32-tileset-grass-trees' },
   { name: 'Desert - Assets', role: 'Third Party Content: Painted cacti and rock formations', who: 'Cethiel', licence: 'CC0-1.0', url: 'https://opengameart.org/content/desert-assets' },
   { name: 'Foliage Pack and Nature Kit', role: 'Third Party Content: Autumn and snowy trees, grey rock, stone head and column, sign, log, canoe, flower', who: 'Kenney', licence: 'CC0-1.0', url: 'https://kenney.nl/' },
-  { name: 'Holiday Kit', role: 'Third Party Content (Christmas): trees, cottage, snowman, reindeer, nutcracker, presents, lantern, train, sleigh, rocks and more, rendered from the 3D models; also in three Christmas skies', who: 'Kenney', licence: 'CC0-1.0', url: 'https://opengameart.org/content/holiday-kit' },
+  { name: 'Holiday Kit', role: 'Third Party Content (Christmas): firs, cottage, snowman, reindeer, nutcracker, presents, lantern, train, sleigh, rocks and more, rendered from the 3D models; also in three Christmas skies', who: 'Kenney', licence: 'CC0-1.0', url: 'https://opengameart.org/content/holiday-kit' },
+  { name: 'FREE Pixel Art Christmas Trees Pack - Animated', role: 'Third Party Content (Christmas): decorated Christmas trees, by day and with lights at night; also in the village sky and the pictures of the Christmas courses', who: 'karsiori', licence: 'CC0-1.0', url: 'https://karsiori.itch.io/free-pixel-art-christmas-trees' },
   { name: 'Santa Claus - Free Sprites', role: 'Third Party Content (Christmas): Santa Claus', who: 'pzUH', licence: 'CC0-1.0', url: 'https://opengameart.org/content/santa-claus-free-sprites' },
   { name: 'Cute Reindeer Character', role: 'Third Party Content (Christmas): Reindeer in a jumper', who: 'Segel', licence: 'CC0-1.0', url: 'https://opengameart.org/content/cute-reindeer-character' },
   { name: 'Snowman', role: 'Third Party Content (Christmas): Snowman with a scarf', who: 'Azzarc', licence: 'CC0-1.0', url: 'https://opengameart.org/content/snowman-2' },
@@ -54,7 +55,7 @@ export const CREDITS: Credit[] = [
 /** People who reported problems that were fixed. */
 export const BUG_REPORTERS: { who: string; what: string }[] = [
   { who: 'matijaerceg (Reddit)', what: 'File and Help menus that stayed open and overlapped' },
-  { who: 'lithy (Neo-Geo.com forums)', what: 'Reset after Start when all four courses use many custom objects' },
+  { who: 'lithy (Neo-Geo.com forums)', what: 'Reset after Start when all four courses use many custom objects; flags beside the hole on raised greens; scorecard title off centre' },
 ];
 
 export const LEGAL_PARAGRAPHS: string[] = [

@@ -11,8 +11,9 @@ function synthHole(): CoreHole {
   return {
     flags: 1, par: 4, width, height, map,
     objects: [
-      { type: 3, flags: 0, x: 0, y: 0 }, { type: 1, flags: 4, x: 10, y: 20 }, { type: 7, flags: 0x11, x: 40, y: 90 },
-      { type: 0xa, flags: 0, x: 30, y: 10 }, { type: 6, flags: 6, x: 50, y: 50 }, { type: 0xa, flags: 0, x: 31, y: 60 },
+      // everything stands on the mound, so every record has the raised flag (bit 3), as in the originals
+      { type: 3, flags: 8, x: 0, y: 0 }, { type: 1, flags: 0xc, x: 10, y: 20 }, { type: 7, flags: 0x19, x: 40, y: 90 },
+      { type: 0xa, flags: 8, x: 30, y: 10 }, { type: 6, flags: 6, x: 50, y: 50 }, { type: 0xa, flags: 8, x: 31, y: 60 },
     ],
     cupGrid: [{ x: 5, y: 6, flag: true }, { x: 7, y: 8, flag: false }],
     markers: [{ a: 100, b: 200 }],

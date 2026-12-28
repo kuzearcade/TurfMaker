@@ -15,7 +15,8 @@ Custom themes (your own sky and horizon band on the scenery of a base course): d
 - **Per slot (table entry copied from the chosen course, no code):**
   - voice line on the scorecard: 0x77662 (word);
   - clubhouse / ranking scenery: 0x78B50 (palette stream), 0x78B60 (cell map), 0x78BA8 (frame), 0x78BC8 (palette word);
-  - scorecard background: 0x775E2 (palette stream), 0x775F2 / 0x77602 (maps), 0x77570 (panel palette word).
+  - scorecard background: 0x775E2 (palette stream), 0x775F2 / 0x77602 (maps), 0x77570 (panel palette word). Without a
+    choice the course's own look is used (artwork.md, "Scorecard background").
 - SlotAssignment.theme = { visual?, music? (course or 18 courses), voice?, clubhouse?, scorecard? (course) }.
   Nothing is written when no theme is chosen.
 
