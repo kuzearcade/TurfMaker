@@ -25,7 +25,7 @@ CC0 does not cover trademarks. If something here should not be, please open an i
 | Item | Id | Author | Source | Changes |
 |---|---|---|---|---|
 | Alpine valley | `alpine-valley` | Andreas Mischok (Poly Haven) | https://polyhaven.com/a/alps_field | cropped to the horizon, scaled to 512x96, reduced to 60 colours |
-| Green mountains | `green-mountains` | Greg Zaal (Poly Haven) | https://polyhaven.com/a/champagne_castle_1 | cropped to the horizon, scaled to 512x96, reduced to 60 colours |
+| Green mountains | `green-mountains` | Dimitrios Savva, Jarod Guest (Poly Haven) | https://polyhaven.com/a/golden_gate_hills | cropped to the horizon, scaled to 512x96, sharpened, colours strengthened, reduced to 60 colours |
 | Alpine forest | `alpine-forest` | Andreas Mischok (Poly Haven) | https://polyhaven.com/a/immenstadter_horn | cropped to the horizon, scaled to 512x96, reduced to 60 colours |
 | Rocky desert | `rocky-desert` | Greg Zaal (Poly Haven) | https://polyhaven.com/a/goegap | cropped to the horizon, scaled to 512x96, reduced to 60 colours |
 | Snowy field | `snowy-field` | Andreas Mischok (Poly Haven) | https://polyhaven.com/a/snowy_field | cropped to the horizon, scaled to 512x96, reduced to 60 colours |
@@ -35,9 +35,9 @@ CC0 does not cover trademarks. If something here should not be, please open an i
 | Lake sunset | `lake-sunset` | Dimitrios Savva, Jarod Guest (Poly Haven) | https://polyhaven.com/a/flamingo_pan | cropped to the horizon, scaled to 512x96, reduced to 60 colours |
 | Pink coast | `pink-coast` | Greg Zaal, Rico Cilliers (Poly Haven) | https://polyhaven.com/a/pink_sunrise | cropped to the horizon, scaled to 512x96, reduced to 60 colours |
 | City at night | `city-night` | FabinhoSC | https://opengameart.org/content/skyline-background | layers combined, scaled and cropped |
-| Mountain sunset | `mountain-sunset` | FabinhoSC | https://opengameart.org/content/background-clouds-and-mountains-parallax | layers combined, scaled and cropped |
+| Mountain sunset | `mountain-sunset` | Greg Zaal (Poly Haven) | https://polyhaven.com/a/kiara_1_dawn | cropped to the horizon, scaled to 512x96, sharpened, colours strengthened, sky smoothed, reduced to 60 colours |
 | Red desert | `red-desert` | Emcee Flesher, after Quantiset | https://opengameart.org/content/rocky-desert-landscape-layered-looping | layers combined on our own sky gradient, scaled and cropped |
-| Ice world | `ice-world` | Reemax, after Emcee Flesher and Quantiset | https://opengameart.org/content/ice-planet-landscape-layered-looping | layers combined on our own sky gradient, scaled and cropped |
+| Ice world | `ice-world` | Reemax, after Emcee Flesher and Quantiset | https://opengameart.org/content/ice-planet-landscape-layered-looping | layers combined on our own sky gradient, scaled and cropped, mountains recoloured in ice blue and white |
 | Ocean clouds | `ocean-day` | ansimuz (Luis Zuno) | https://opengameart.org/content/warped-ocean-view | layers combined, scaled and cropped |
 | Ocean night | `ocean-night` | ansimuz (Luis Zuno) | https://opengameart.org/content/warped-ocean-view | layers combined, scaled and cropped |
 
@@ -58,10 +58,10 @@ Red desert and Ice world derive from *Mars background* by Quantiset, also CC0: h
 | Small agave | `agave-small` | ScratchIO | https://opengameart.org/content/desert-level-decorations-pixel-art | cut out and scaled |
 | Boulder pile | `boulder-pile` | ScratchIO | https://opengameart.org/content/desert-level-decorations-pixel-art | cut out and scaled |
 | Desert boulder | `boulder` | ScratchIO | https://opengameart.org/content/desert-level-decorations-pixel-art | cut out and scaled |
-| Tall spruce | `spruce-tall` | pistachio | https://opengameart.org/content/pixel-pine-tree-assets-10-pack | cut out and scaled |
-| Spruce | `spruce` | pistachio | https://opengameart.org/content/pixel-pine-tree-assets-10-pack | cut out and scaled |
-| Short spruce | `spruce-short` | pistachio | https://opengameart.org/content/pixel-pine-tree-assets-10-pack | cut out and scaled |
-| Wide spruce | `spruce-wide` | pistachio | https://opengameart.org/content/pixel-pine-tree-assets-10-pack | cut out and scaled |
+| Tall spruce | `spruce-tall` | karsiori | https://karsiori.itch.io/spruce-tree-pack-pixel-art-animated | one frame cut out, scaled narrower |
+| Spruce | `spruce` | karsiori | https://karsiori.itch.io/spruce-tree-pack-pixel-art-animated | one frame cut out and scaled |
+| Short spruce | `spruce-short` | karsiori | https://karsiori.itch.io/spruce-tree-pack-pixel-art-animated | one frame cut out and scaled, two of its colours mixed |
+| Wide spruce | `spruce-wide` | karsiori | https://karsiori.itch.io/spruce-tree-pack-pixel-art-animated | one frame cut out, scaled wider, darkened |
 | Dead pine | `dead-pine` | pistachio | https://opengameart.org/content/pixel-pine-tree-assets-10-pack | cut out and scaled |
 | Tall dead pine | `dead-pine-tall` | pistachio | https://opengameart.org/content/pixel-pine-tree-assets-10-pack | cut out and scaled |
 | Tree stump | `stump` | pistachio | https://opengameart.org/content/pixel-pine-tree-assets-10-pack | cut out and scaled |
@@ -76,18 +76,18 @@ Red desert and Ice world derive from *Mars background* by Quantiset, also CC0: h
 | Rock pillar | `rock-pillar` | Cethiel | https://opengameart.org/content/desert-assets | cut out and scaled |
 | Layered rock spire | `rock-spire` | Cethiel | https://opengameart.org/content/desert-assets | cut out and scaled |
 | Rock crag | `rock-crag` | Cethiel | https://opengameart.org/content/desert-assets | cut out and scaled |
-| Autumn tree | `autumn-tree` | Kenney | https://kenney.nl/assets/foliage-pack | scaled |
-| Round autumn tree | `autumn-tree-round` | Kenney | https://kenney.nl/assets/foliage-pack | scaled |
+| Autumn tree | `autumn-tree` | karsiori | https://karsiori.itch.io/free-pixel-art-tree-pack | cut out and scaled |
+| Round autumn tree | `autumn-tree-round` | karsiori | https://karsiori.itch.io/free-pixel-art-tree-pack | cut out and scaled |
 | Autumn cypress | `autumn-cypress` | Kenney | https://kenney.nl/assets/foliage-pack | scaled |
-| Snowy pine | `snowy-pine` | Kenney | https://kenney.nl/assets/foliage-pack | scaled |
-| Frosted pine | `frosted-pine` | Kenney | https://kenney.nl/assets/foliage-pack | scaled |
-| Grey rock | `grey-rock` | Kenney | https://kenney.nl/assets/foliage-pack | scaled |
+| Snowy pine | `snowy-pine` | karsiori | https://karsiori.itch.io/pixel-art-spruce-tree-pack-animated | one frame cut out and scaled |
+| Frosted pine | `frosted-pine` | karsiori | https://karsiori.itch.io/pixel-art-spruce-tree-pack-animated | one frame cut out and scaled |
+| Grey rock | `grey-rock` | Stealthix | https://stealthix.itch.io/rpg-nature-tileset | cut out |
 | Stone head | `stone-head` | Kenney | https://kenney.nl/assets/nature-kit | scaled |
 | Stone column | `stone-column` | Kenney | https://kenney.nl/assets/nature-kit | scaled |
-| Wooden sign | `wooden-sign` | Kenney | https://kenney.nl/assets/nature-kit | scaled |
-| Log | `log` | Kenney | https://kenney.nl/assets/nature-kit | scaled |
+| Wooden sign | `wooden-sign` | Stealthix | https://stealthix.itch.io/rpg-nature-tileset | cut out |
+| Log | `log` | Stealthix | https://stealthix.itch.io/rpg-nature-tileset | cut out |
 | Canoe | `canoe` | Kenney | https://kenney.nl/assets/nature-kit | scaled |
-| Red flower | `red-flower` | Kenney | https://kenney.nl/assets/nature-kit | scaled |
+| Red flower | `red-flower` | karsiori | https://karsiori.itch.io/free-pixel-art-flower-pack | cut out and scaled |
 | Pale rock | `rock-pale` | Écrivain | https://opengameart.org/content/rocks | scaled |
 | Brown rock | `rock-brown` | Écrivain | https://opengameart.org/content/rocks | scaled |
 | Dark rock | `rock-dark` | Écrivain | https://opengameart.org/content/rocks | scaled |
@@ -101,29 +101,29 @@ small renderer; the mountains, clouds and aurora in the skies are computed by us
 
 | Item | Id | Author | Source | Changes |
 |---|---|---|---|---|
-| Winter valley | `winter-valley` | Kenney | https://opengameart.org/content/holiday-kit | trees, cottage and snowman rendered onto our own mountains and sky |
+| Winter valley | `winter-valley` | Kenney, karsiori, Kay Lousberg | https://opengameart.org/content/holiday-kit | cottage rendered onto our own mountains and sky; snowy trees by karsiori (https://karsiori.itch.io/pixel-art-spruce-tree-pack-animated) and snowman by Kay Lousberg (https://kaylousberg.itch.io/holiday-bits) |
 | Peaks above the clouds | `summit-peaks` | Turf Maker | own work | CC0, computed landscape |
-| Christmas village at night | `christmas-village` | Kenney, karsiori | https://opengameart.org/content/holiday-kit | cottages and firs rendered onto our own mountains and sky; decorated trees by karsiori (https://karsiori.itch.io/free-pixel-art-christmas-trees) |
-| North Pole aurora | `aurora-pole` | Kenney | https://opengameart.org/content/holiday-kit | cottages and trees rendered onto our own mountains and sky |
+| Christmas village at night | `christmas-village` | Kenney, karsiori | https://opengameart.org/content/holiday-kit | cottages rendered onto our own mountains and sky; trees by karsiori (https://karsiori.itch.io/free-pixel-art-christmas-trees, https://karsiori.itch.io/pixel-art-spruce-tree-pack-animated) |
+| North Pole aurora | `aurora-pole` | Kenney, karsiori | https://opengameart.org/content/holiday-kit | cottages rendered onto our own mountains and sky; snowy trees by karsiori (https://karsiori.itch.io/pixel-art-spruce-tree-pack-animated) |
 | Christmas tree | `christmas-tree` | karsiori | https://karsiori.itch.io/free-pixel-art-christmas-trees | scaled, greener, star and snow added |
-| Snowy fir | `snowy-fir` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
-| Snowman with a hat | `snowman-hat` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
-| Giant candy cane | `candy-cane` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
+| Snowy fir | `snowy-fir` | karsiori | https://karsiori.itch.io/pixel-art-spruce-tree-pack-animated | one frame cut out and scaled |
+| Snowman with a hat | `snowman-hat` | Kay Lousberg | https://kaylousberg.itch.io/holiday-bits | rendered from the 3D model |
+| Giant candy cane | `candy-cane` | Kay Lousberg | https://kaylousberg.itch.io/holiday-bits | rendered from the 3D model |
 | Reindeer | `reindeer` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
 | Nutcracker | `nutcracker` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
-| Pile of presents | `presents` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
+| Pile of presents | `presents` | Kay Lousberg | https://kaylousberg.itch.io/holiday-bits | rendered from the 3D models |
 | Christmas cottage | `cottage` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
 | Street lantern | `lantern` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
 | String of lights | `light-string` | Turf Maker | own work | CC0 |
 | North Pole marker | `north-pole` | Kenney | https://opengameart.org/content/holiday-kit | 3D models combined with our own parts |
 | Arch of lights | `light-arch` | Kenney | https://opengameart.org/content/holiday-kit | 3D models combined with our own parts |
 | Christmas tree with lights | `christmas-tree-night` | karsiori | https://karsiori.itch.io/free-pixel-art-christmas-trees | scaled, night colours, coloured lights, star and snow added |
-| Snowy fir at night | `snowy-fir-night` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model, night lighting |
-| Snowman with a hat at night | `snowman-hat-night` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model, night lighting |
-| Giant candy cane at night | `candy-cane-night` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model, night lighting |
+| Snowy fir at night | `snowy-fir-night` | karsiori | https://karsiori.itch.io/pixel-art-spruce-tree-pack-animated | one frame cut out and scaled, recoloured for night |
+| Snowman with a hat at night | `snowman-hat-night` | Kay Lousberg | https://kaylousberg.itch.io/holiday-bits | rendered from the 3D model, recoloured for night |
+| Giant candy cane at night | `candy-cane-night` | Kay Lousberg | https://kaylousberg.itch.io/holiday-bits | rendered from the 3D model, recoloured for night |
 | Reindeer at night | `reindeer-night` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model, night lighting |
 | Nutcracker at night | `nutcracker-night` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model, night lighting |
-| Pile of presents at night | `presents-night` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model, night lighting |
+| Pile of presents at night | `presents-night` | Kay Lousberg | https://kaylousberg.itch.io/holiday-bits | rendered from the 3D models, recoloured for night |
 | Christmas cottage with lights | `cottage-night` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model, night lighting |
 | Street lantern, lit | `lantern-night` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model, night lighting |
 | String of lights at night | `light-string-night` | Turf Maker | own work | CC0 |
@@ -134,9 +134,9 @@ small renderer; the mountains, clouds and aurora in the skies are computed by us
 | Sleigh full of presents | `sleigh` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
 | Snowy rocks | `snowy-rocks` | Kenney | https://opengameart.org/content/holiday-kit | rendered from the 3D model |
 | Summit flag | `summit-flag` | Kenney | https://opengameart.org/content/holiday-kit | 3D models combined with our own parts |
-| Santa Claus | `santa` | pzUH | https://opengameart.org/content/santa-claus-free-sprites | scaled |
+| Santa Claus | `santa` | Mint (mint.gg) | https://mint.gg/free-3d-models/santa-claus-figure | 3D model made with Mint's AI model generator; rendered, colours brightened |
 | Reindeer in a jumper | `reindeer-jumper` | Segel | https://opengameart.org/content/cute-reindeer-character | scaled |
-| Snowman with a scarf | `snowman-scarf` | Azzarc | https://opengameart.org/content/snowman-2 | scaled |
+| Snowman with a scarf | `snowman-scarf` | Kay Lousberg | https://kaylousberg.itch.io/holiday-bits | rendered from the 3D model, with a scarf of our own |
 | Snowy crags | `snowy-crags` | Turf Maker | own work | CC0 |
 | Sea of clouds | `cloud-sea` | Turf Maker | own work | CC0 |
 | Snowy firs from above | `snowy-firs-map` | Kenney | https://opengameart.org/content/holiday-kit | rendered, repeated as a texture |

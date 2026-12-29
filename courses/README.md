@@ -11,7 +11,7 @@ Finished courses made with Turf Maker. They contain no game data: open them in t
 - Open either with **File → Open course XML…** or drop it on the page.
 
 The courses are licensed CC-BY-4.0 (author: Turf Maker). The pictures in them come from the Third Party Content packs or were made
-from the same CC0 material (Kenney's Holiday Kit, karsiori's Christmas trees and others, see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)) and are CC0.
+from the same CC0 material (Kenney's Holiday Kit, karsiori's trees, Kay Lousberg's KayKit Holiday Bits and others, see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)) and are CC0.
 The carols are CC0 MIDI files by Peter Gerloff (Rabanus Flavus), arranged by Turf Maker.
 
 Rules for adding a set: your own layouts, only CC0 or own pictures, no exported ROMs, and the single course files must match the

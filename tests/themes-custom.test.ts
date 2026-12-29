@@ -17,7 +17,7 @@ import {
 } from '../src/core/themes-custom';
 import {
   groundSites, checkGroundSites, buildGroundCode, groundPalette, groundColour, otherColour, nightColour, rockColour, isSnowy, isGrass, perspectiveGround, overheadGround, cycleGround,
-  GROUND_KINDS, CYCLE_LISTS, greensSites, teeSites, TEE_LIST, CLOSEUP_SITES, LIE_SCRIPTS, LIE_SCRIPT_SIZE, LIE_SCRIPT_COUNT,
+  GROUND_KINDS, CYCLE_LISTS, SHORE_LISTS, greensSites, teeSites, TEE_LIST, CLOSEUP_SITES, LIE_SCRIPTS, LIE_SCRIPT_SIZE, LIE_SCRIPT_COUNT,
   GREEN_SCRIPT, TREE_ALLOC_SITES, MOUND_SITE, ROCK_SITE, CANOPY_LOAD_SITE, CANOPY_BUILD_CALL, CANOPY_BUILD, HOLE_PICTURE_SITE, holePictureSiteBytes, houseSites,
 } from '../src/core/themes-custom';
 import { encodePalette } from '../src/core/customassets/objects';
@@ -249,6 +249,7 @@ describe('ground colours', () => {
     p.write(0xad730 + 0x26 * 64, encodePalette(pal));
     list(p, PERSPECTIVE_PALETTE_LIST_ADDR, [[0x10, 2], [0x17, 2], [0x18, 3], [0x28, 0]]);
     list(p, OVERHEAD_PALETTE_LIST_ADDR, [[0x11, 2], [0x1a, 2], [0x24, 3]]);
+    for (let i = 0; i < 4; i++) list(p, SHORE_LISTS + 6 * i, [[0xff, 0x10 + i]]);
     [0x11, 2, 0xffff, 0x13, 3, 0xffff, 0xffff].forEach((v, i) => p.w16(CYCLE_LISTS + 2 * i, v));
     return p;
   }

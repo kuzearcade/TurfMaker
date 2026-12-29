@@ -166,7 +166,10 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
     return i.source === f || i.source === 'shared';
   }
   let templateWords: TemplateWords | undefined;
+  const THIRD_PARTY = 'Third Party Content';
   const openFamilies = new Set<string>();
+  // Third Party Content starts folded away; picking one of its objects (also in its own window) opens it
+  let thirdOpen = false, thirdPicked: string | undefined;
   function renderPalette(): void {
     const items = ports.catalogue.items().filter(i => i.group !== 'theme' && matchesFilter(i));
     const groups: [string, CatalogueItem[]][] = [
@@ -175,7 +178,10 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
       ['Objects', items.filter(i => i.group === 'object' && !i.thirdParty)],
     ];
     const third = items.filter(i => i.group === 'object' && i.thirdParty);
-    if (third.length) groups.push(['Third Party Content', third]);
+    if (third.length) groups.push([THIRD_PARTY, third]);
+    const picked = third.find(i => i.id === store.objectBrush?.id)?.id;
+    if (picked && picked !== thirdPicked) thirdOpen = true;
+    thirdPicked = picked;
     const body = (title: string, list: CatalogueItem[]): Node => {
       if (!list.length) return h('p', { class: 'muted small' }, store.filter === 'custom' ? (opts.library ? 'No custom assets yet: File → New custom object… or New terrain texture….' : 'Custom assets need your ROM loaded.') : 'Nothing here yet.');
       if (title !== 'Terrain') return h('div', { class: 'swatches' }, list.map(i => swatch(i)));
@@ -191,8 +197,13 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
         return d;
       }));
     };
-    replace(paletteList, groups.map(([title, list]) => h('section', { class: 'palette-group' },
-      h('h3', {}, title), body(title, list))),
+    const section = (title: string, list: CatalogueItem[]): HTMLElement => {
+      if (title !== THIRD_PARTY) return h('section', { class: 'palette-group' }, h('h3', {}, title), body(title, list));
+      const d = h('details', { class: 'fold', ...(thirdOpen ? { open: true } : {}) }, h('summary', {}, h('h3', {}, title + ' (' + list.length + ')')), body(title, list)) as HTMLDetailsElement;
+      d.addEventListener('toggle', () => { if (d.isConnected) thirdOpen = d.open; });
+      return h('section', { class: 'palette-group' }, d);
+    };
+    replace(paletteList, groups.map(([title, list]) => section(title, list)),
       ports.catalogue.items().some(i => i.placeholder) ? h('p', { class: 'muted small' }, 'Placeholder brushes: real terrain and objects appear here once the game data readers are connected.') : null);
   }
   function swatch(i: CatalogueItem): HTMLElement {

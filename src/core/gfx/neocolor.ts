@@ -34,6 +34,16 @@ export function neoWordToRgb(w: number): RGB {
   return [s(c.r), s(c.g), s(c.b)];
 }
 
+/**
+ * Brightness (0..255) of the 32 levels of a channel on the console's video output. Its converter adds up five
+ * resistors (3900, 2200, 1000, 470 and 220 ohms, lowest bit first) whose values are not exact doubles, so the steps
+ * are uneven: most are small, the one from level 15 to 16 is about 21. neoWordToRgb leaves this out.
+ */
+export const OUTPUT_LEVELS: readonly number[] = (() => {
+  const w = [3900, 2200, 1000, 470, 220].map(r => 1 / r), all = w.reduce((a, b) => a + b, 0);
+  return Array.from({ length: 32 }, (_, v) => Math.round(255 * w.reduce((s, x, i) => s + ((v >> i) & 1 ? x : 0), 0) / all));
+})();
+
 /** Packed little-endian RGBA (as Uint32 for an ImageData Uint32Array view), alpha 255. */
 export function rgbToRgba32(c: RGB): number {
   return ((255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0;

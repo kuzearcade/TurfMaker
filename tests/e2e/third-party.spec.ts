@@ -17,6 +17,14 @@ test('third party content: credits, sky, object, template', async ({ page, brows
   const open = async () => { await page.getByLabel('File menu').click(); await page.getByRole('menuitem', { name: 'Third Party Content…' }).click(); };
   const dlg = page.locator('dialog.third-party');
 
+  // the palette group is folded away at first, and opens and closes with its heading
+  const fold = page.locator('.palette-group details.fold'), heading = fold.locator('summary');
+  await expect(heading).toContainText('Third Party Content (');
+  await expect(fold.locator('.swatch').first()).toBeHidden();
+  await heading.click(); await expect(fold.locator('.swatch').first()).toBeVisible();
+  await fold.locator('.swatch').first().click(); await expect(fold.locator('.swatch.on')).toBeVisible(); // stays open when the palette is drawn again
+  await heading.click(); await expect(fold.locator('.swatch').first()).toBeHidden();
+
   await open();
   await expect(dlg.locator('.tp-sky')).toHaveCount(20);
   await expect(dlg.locator('.tp-object')).toHaveCount(76);
@@ -44,7 +52,7 @@ test('third party content: credits, sky, object, template', async ({ page, brows
   await open();
   await dlg.locator('[data-ref="pack:third-party-objects/joshua-tree"]').getByRole('button').click();
   await expect(dlg).toBeHidden();
-  await expect(page.locator('.palette-group', { hasText: 'Third Party Content' })).toBeVisible();
+  await expect(fold.locator('.swatch.on')).toBeVisible(); // choosing an object opens the group
   const box = (await page.locator('.map-host').boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   expect(await page.evaluate('window.__ntm.course.holes[0].objects.some(o => o.asset === "pack:third-party-objects/joshua-tree")')).toBe(true);

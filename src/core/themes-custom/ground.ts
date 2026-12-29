@@ -21,6 +21,7 @@ import { readBankPalette, readPaletteRequestList, OVERHEAD_PALETTE_LIST_ADDR, PE
 import { STRIP_PALETTE } from '../identity/tables';
 import { Asm, D, A, abs, idx, imm } from '../patches/asm';
 import { TUFT_SITE, tuftSiteOriginal } from './ground-tuft';
+import { SHORE_SITE, SHORE_LISTS, SHORE_LISTS_SIZE, shoreCall } from './ground-shore';
 import { COURSE_INDEX, HOLE_NUMBER } from '../patches/theme-hook';
 
 export const GROUND_KINDS = ['snow', 'desert', 'dry', 'moonlit'] as const;
@@ -161,7 +162,7 @@ export const CLOSEUP_SITE = 0x79a9c;
 export const CYCLE_SITES = [{ addr: 0x7a082, jump: false }, { addr: 0x7a0ec, jump: true }] as const;
 
 export interface PatchSite { addr: number; original: Uint8Array; replacement: (hooks: GroundHooks) => Uint8Array }
-export interface GroundHooks { overhead: number; strip: number; cycle: number; tuft: number }
+export interface GroundHooks { overhead: number; strip: number; cycle: number; tuft: number; shore: number }
 
 export function siteCode(addr: number, size: number, target: number): Uint8Array {
   const a = new Asm(addr); a.jsr(target);
@@ -185,6 +186,7 @@ export function groundSites(): PatchSite[] {
     out.push({ addr, original: call(LIST_LOADER), replacement: h => call(h.cycle) });
   }
   out.push({ addr: TUFT_SITE, original: tuftSiteOriginal(), replacement: h => siteCode(TUFT_SITE, 10, h.tuft) });
+  out.push({ addr: SHORE_SITE, original: shoreCall(0xb9cb6), replacement: h => shoreCall(h.shore) });
   for (const { addr, quick } of STRIP_SITES) {
     const a = new Asm(addr); if (quick) a.moveq(STRIP_PALETTE, 1); else a.move('w', imm(STRIP_PALETTE), D(1)); a.jsr(PALETTE_ALLOC);
     const original = a.assemble().bytes;
@@ -198,6 +200,7 @@ export function checkGroundSites(p1: P1Image): void {
     const got = p1.slice(s.addr, s.original.length);
     if (s.original.some((v, i) => got[i] !== v)) throw new Error('patch site 0x' + s.addr.toString(16) + ' (ground colours) does not hold the expected instructions; is this the original 200- ROM?');
   }
+  for (let a = SHORE_LISTS; a < SHORE_LISTS + SHORE_LISTS_SIZE; a += 6) if (p1.u16(a) !== 0xff || p1.u16(a + 4) !== 0xffff) throw new Error('the far bank palette lists at 0x' + SHORE_LISTS.toString(16) + ' (ground colours) are not the original ones; is this the original 200- ROM?');
 }
 
 /** d1 = 4 * ground number of the current hole (table[(course & 3) * 32 + (hole & 31)]); uses d2 and a0. */
@@ -213,7 +216,7 @@ export function pickGround(a: Asm, table: number): void {
  * address per ground number; banks: one long per ground number, the strip's palette bank; cycles: one
  * long per ground number, the distance from the animation lists to their recoloured copy.
  */
-export function buildGroundCode(base: number, table: number, lists: number, banks: number, cycles: number): { bytes: Uint8Array; hooks: Omit<GroundHooks, 'tuft'> } {
+export function buildGroundCode(base: number, table: number, lists: number, banks: number, cycles: number): { bytes: Uint8Array; hooks: Omit<GroundHooks, 'tuft' | 'shore'> } {
   const a = new Asm(base);
   a.label('overhead');                              // d1, d2, a0-a2 are the loader's own scratch registers
   a.lea(abs(OVERHEAD_PALETTE_LIST_ADDR), 0); a.jsr(LIST_LOADER);

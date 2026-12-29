@@ -29,7 +29,7 @@ describe('grass tuft ground colours', () => {
   it('the site calls the routine, which picks the palette by slot and hole and keeps the registers', () => {
     const site = groundSites().find(s => s.addr === TUFT_SITE)!, CODE = 0x1000, TABLE = 0x2000, BANKS = 0x2100;
     expect(site.original).toEqual(tuftSiteOriginal());
-    const patched = site.replacement({ overhead: 0, strip: 0, cycle: 0, tuft: CODE });
+    const patched = site.replacement({ overhead: 0, strip: 0, cycle: 0, tuft: CODE, shore: 0 });
     expect(patched.length).toBe(site.original.length);
     for (const [slot, hole, bank] of [[1, 4, 0x4321], [1, 5, TUFT_PALETTE], [0, 4, TUFT_PALETTE]] as const) {
       const bus = new FlatBus(); bus.put(CODE, buildTuftCode(CODE, TABLE, BANKS)); bus.put(TUFT_SITE, patched);

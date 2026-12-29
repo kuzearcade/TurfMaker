@@ -22,7 +22,8 @@ File → **Ready-made course sets…**. Keep your original file: the new one has
   problems counter, Export ROM.
 - **Left:** tools, brush size, the palette with filters *All / USA / Germany / Japan / Australia / Custom /
   Packs*. Terrain is grouped in folding families (Solid ground, edges, greens, bunkers, cart paths, water,
-  bridges/cliffs, sea cliffs, free-form art). Course markers, objects and Third Party Content follow.
+  bridges/cliffs, sea cliffs, free-form art). Course markers and objects follow, then Third Party Content, which
+  is folded away until you click its heading.
 - **Centre:** the hole, drawn with the game's own tiles. Tee at the bottom, green at the top.
 - **Right:** minimap, hole inspector (name, par, wind, theme, yardage, notes, size, import original, randomize),
   selection inspector, checks list grouped by hole (click a problem to jump to it).
@@ -187,7 +188,7 @@ File → **Third Party Content…** shows what ships with the editor, with the a
   or two skies and about five typical objects.
 - **Objects** (76): trees, cacti, rocks and props, and a Christmas set: decorated trees, snowmen, Santa, reindeer, candy canes, presents,
   lanterns, strings and arches of lights, a cottage and more, most of them in a daylight and a night version. **Place on the map** selects one for the object tool; they are also in
-  the palette under *Packs*. Each different object needs tiles from the same free space (its card shows how many);
+  the palette under *Third Party Content* (click the heading to open it). Each different object needs tiles from the same free space (its card shows how many);
   placing the same one again costs nothing. Trees, rocks and big props stop the ball; flowers, agaves, stumps, logs and signs do not.
 - **Ground textures** (5): snowy crags, a sea of clouds, firs seen from above (day and night) and ice floes. **Paint with it** selects one
   as the terrain brush; they show on the overhead map and in flight.

@@ -21,6 +21,7 @@ import { perspectiveGreens, overheadGreens, roughGreens, puttPanel, greenSprites
 import { treeGround, checkTreeSites, writeTreePatch, TREE_ALLOC_SITES } from './ground-trees';
 import { writeTeeGround } from './ground-tee';
 import { writeCloseupPatch } from './ground-closeup';
+import { shoreGround, buildShoreCode, SHORE_LISTS, SHORE_LISTS_SIZE, SHORE_BANK_BASE } from './ground-shore';
 import { tuftGround, buildTuftCode, TUFT_PALETTE } from './ground-tuft';
 import { checkHolePictureSite, holePictureGround, writeHolePictureGround } from './ground-holepic';
 import { applyHouseGround, checkHouseSites } from './ground-house';
@@ -107,7 +108,7 @@ export function applyCustomThemes(base: P1Image, image: P1Image, c1: Uint8Array,
   const groundOf = (ref: string): GroundKind | undefined => { const a = assets.get(ref); return isThemeAsset(a) ? a.behaviour.ground : undefined; };
   const kinds = GROUND_KINDS.filter(k => refs.some(r => groundOf(r) === k));
   type Banks = [slot: number, bank: number][];
-  const grounds = new Map<GroundKind, { view: Banks; overhead: Banks; cycle: [offset: number, bank: number][]; strip: number; tuft: number; holePicture: number; greens: GreensData; scenery: [bank: number, to: number][] }>();
+  const grounds = new Map<GroundKind, { view: Banks; overhead: Banks; cycle: [offset: number, bank: number][]; shore: [offset: number, bank: number][]; strip: number; tuft: number; holePicture: number; greens: GreensData; scenery: [bank: number, to: number][] }>();
   if (kinds.length) {
     try { checkGroundSites(base); checkGreensSites(base); checkTreeSites(base); checkHolePictureSite(base); checkHouseSites(base); } catch (e) { rep.issues.push({ level: 'error', code: 'theme-ground-site', message: (e as Error).message }); return rep; }
     for (const kind of kinds) {
@@ -119,11 +120,12 @@ export function applyCustomThemes(base: P1Image, image: P1Image, c1: Uint8Array,
       const cyc = cycleGround(base, kind).map(g => [g.offset, add(g.palette)] as const);
       const rough = slots(roughGreens(base, kind)), panel = slots(puttPanel(base, kind));
       const scenery = [...treeGround(base, kind), ...greenSprites(base, kind)].map(g => [g.bank, add(g.palette)] as const);
+      const shore = shoreGround(base, kind).map(g => [g.offset, add(g.palette)] as const);
       const strip = add(stripGround(base, kind)), tuft = add(tuftGround(base, kind)), holePicture = add(holePictureGround(base, kind));
       const banks = allocPalettes(pals, 'ground palettes ' + kind);
-      if (!banks) { rep.issues.push({ level: 'error', code: 'theme-custom-space', message: 'no program ROM space for the ground colours' }); return rep; }
+      if (!banks || shore.some(([, i]) => banks[i]! < SHORE_BANK_BASE)) { rep.issues.push({ level: 'error', code: 'theme-custom-space', message: 'no program ROM space for the ground colours' }); return rep; }
       const at = (l: (readonly [number, number])[]) => l.map(([s, i]) => [s, banks[i]!] as [number, number]);
-      grounds.set(kind, { view: at(view), overhead: at(over), cycle: at(cyc), strip: banks[strip]!, tuft: banks[tuft]!, holePicture: banks[holePicture]!,
+      grounds.set(kind, { view: at(view), overhead: at(over), cycle: at(cyc), shore: at(shore), strip: banks[strip]!, tuft: banks[tuft]!, holePicture: banks[holePicture]!,
         greens: { rough: at(rough), putt: puttRestoreList(base, at(over), at(panel)) }, scenery: at(scenery) });
     }
   }
@@ -203,10 +205,13 @@ export function applyCustomThemes(base: P1Image, image: P1Image, c1: Uint8Array,
     const copies = kinds.map(k => { const c = base.slice(CYCLE_LISTS, CYCLE_LISTS_END - CYCLE_LISTS).slice(); for (const [o, bank] of grounds.get(k)!.cycle) { c[o] = bank >> 8; c[o + 1] = bank & 0xff; } return c; });
     const yAddrs = copies.map((c, i) => alloc(c.length, 2, 'ground water animation ' + kinds[i]));
     const dAddr = alloc(strips.length * 4, 2, 'ground water animation offsets');
+    const shores = kinds.map(k => { const c = base.slice(SHORE_LISTS, SHORE_LISTS_SIZE).slice(); for (const [o, bank] of grounds.get(k)!.shore.map(([o, b]) => [o, b - SHORE_BANK_BASE] as const)) { c[o] = bank >> 8; c[o + 1] = bank & 0xff; } return c; });
+    const shAddrs = shores.map((c, i) => alloc(c.length, 2, 'ground far bank ' + kinds[i]));
+    const soAddr = alloc(strips.length * 4, 2, 'ground far bank offsets'), shAddr = alloc(buildShoreCode(0, 0, 0).length, 2, 'ground far bank routine');
     const tufts = [TUFT_PALETTE, ...kinds.map(k => grounds.get(k)!.tuft)];
     const tbAddr = alloc(tufts.length * 4, 2, 'ground tuft palettes'), tcAddr = alloc(buildTuftCode(0, 0, 0).length, 2, 'ground tuft routine');
     const cAddr = alloc(buildGroundCode(0, 0, 0, 0, 0).bytes.length, 2, 'ground routines');
-    if (nAddr === undefined || pAddr === undefined || sAddr === undefined || cAddr === undefined || tbAddr === undefined || tcAddr === undefined || dAddr === undefined || yAddrs.some(x => x === undefined) || lAddrs.some(x => x === undefined)) {
+    if (nAddr === undefined || pAddr === undefined || sAddr === undefined || cAddr === undefined || tbAddr === undefined || tcAddr === undefined || dAddr === undefined || soAddr === undefined || shAddr === undefined || shAddrs.some(x => x === undefined) || yAddrs.some(x => x === undefined) || lAddrs.some(x => x === undefined)) {
       rep.issues.push({ level: 'error', code: 'theme-custom-space', message: 'no program ROM space for the ground colour patch' }); return false;
     }
     image.write(nAddr, numbers);
@@ -230,7 +235,10 @@ export function applyCustomThemes(base: P1Image, image: P1Image, c1: Uint8Array,
     if (lie) { rep.issues.push({ level: 'error', code: 'theme-ground-lie', message: lie }); return false; }
     const tc = new CodeBuf(0); for (const x of tufts) tc.l(x); image.write(tbAddr, tc.bytes());
     image.write(tcAddr, buildTuftCode(tcAddr, nAddr, tbAddr));
-    for (const s of groundSites()) image.write(s.addr, s.replacement({ ...code.hooks, tuft: tcAddr }));
+    shores.forEach((c, i) => image.write(shAddrs[i]!, c));
+    const oc = new CodeBuf(0); oc.l(0); for (const x of shAddrs) oc.l((x! - SHORE_LISTS) >>> 0); image.write(soAddr, oc.bytes());
+    image.write(shAddr, buildShoreCode(shAddr, nAddr, soAddr));
+    for (const s of groundSites()) image.write(s.addr, s.replacement({ ...code.hooks, tuft: tcAddr, shore: shAddr }));
     if (!writeHolePictureGround(image, alloc, nAddr, kinds.map(k => grounds.get(k)!.holePicture))) {
       rep.issues.push({ level: 'error', code: 'theme-custom-space', message: 'no program ROM space for the hole picture colours' }); return false;
     }

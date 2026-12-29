@@ -37,7 +37,7 @@ export function sceneImage(key: SceneKey, src: RgbaImage): RgbaImage {
 
 /** Tiles and palettes of a picture already at the scene's size. */
 export function prepareScene(img: RgbaImage, dither: DitherMode = 'ordered', palettes = MAX_SCENE_PALETTES): PreparedPicture {
-  return prepareTilePicture(img, { palettes: Math.max(1, Math.min(MAX_SCENE_PALETTES, palettes)), dither });
+  return prepareTilePicture(img, { palettes: Math.max(1, Math.min(MAX_SCENE_PALETTES, palettes)), dither, refine: true });
 }
 
 const cache = new Map<string, PreparedPicture>();

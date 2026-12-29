@@ -8,6 +8,7 @@ import { createImage, type RgbaImage } from '../src/core/gfx/image';
 import { SpriteTiles } from '../src/core/gfx/sprite-tile';
 import { TilePool } from '../src/core/artgen/frame-build';
 import { bytesToBase64, encodePng } from '../src/core/customassets/png-encode';
+import { OUTPUT_LEVELS } from '../src/core/gfx/neocolor';
 import { prepareTilePicture, renderTilePicture } from '../src/core/customassets/tile-picture';
 import { TERRAIN_TILE_RANGE, type TileRefIndex } from '../src/core/identity/tiles';
 import { COURSE_INTRO_RECORDS, COURSE_INTRO_STRIDE, SCENERY_MAPS, SCENERY_PALETTES } from '../src/core/identity/tables';
@@ -44,14 +45,33 @@ describe('tile picture quantiser', () => {
       expect(Math.max(...p.tilePalette)).toBeLessThan(p.palettes.length);
       expect(p.tiles.every(t => t.every(v => v >= 1 && v <= 15))).toBe(true);
     }
-    expect(() => prepareTilePicture(createImage(20, 16), { palettes: 4 })).toThrow(/16x16/);
-    expect(() => prepareTilePicture(createImage(0, 0), { palettes: 4 })).toThrow();
+    expect(() => prepareTilePicture(createImage(20, 16), { palettes: 4 })).toThrow(/16x16/);    expect(() => prepareTilePicture(createImage(0, 0), { palettes: 4 })).toThrow();
   });
   it('more palettes give a closer picture, and the result is repeatable', () => {
     const img = colourful(320, 224), one = prepareTilePicture(img, { palettes: 1 }), many = prepareTilePicture(img, { palettes: 16 });
     expect(many.error).toBeLessThan(one.error / 2);
     expect(prepareTilePicture(img, { palettes: 16 })).toEqual(many);
     expect(renderTilePicture(many).width).toBe(320);
+  });
+  it('refine keeps smooth ground the right shade next to colourful objects', () => {
+    const img = createImage(320, 224), ground = new Set<number>();
+    for (let y = 0; y < 224; y++) for (let x = 0; x < 320; x++) {
+      const object = (x + 8) % 40 < 14 && (y + 6) % 44 < 20, k = Math.floor(x / 40) + Math.floor(y / 44) * 8, i = y * 320 + x;
+      if (!object) ground.add(i);
+      img.data.set(object ? [(k * 61 + (x >> 2) * 24) & 255, (k * 97 + (y >> 2) * 20) & 255, (k * 143) & 255, 255] : [96 + y / 8, 124 + y / 8, 196 + y / 10, 255], i * 4);
+    }
+    // how far the ground's colour is off in each tile with enough of it, as the console's video output shows it
+    const off = (refine: boolean) => {
+      const p = prepareTilePicture(img, { palettes: 16, refine }), tiles = new Map<number, number[]>();
+      for (const i of ground) {
+        const x = i % 320, y = Math.floor(i / 320), t = (x >> 4) * p.rows + (y >> 4), c = p.palettes[p.tilePalette[t]!]![p.tiles[t]![(y & 15) * 16 + (x & 15)]!]!;
+        const s = tiles.get(t) ?? [0, 0, 0, 0]; tiles.set(t, s); s[3]!++;
+        [c.r, c.g, c.b].forEach((v, k) => { s[k]! += OUTPUT_LEVELS[v]! - img.data[i * 4 + k]!; });
+      }
+      const shift = [...tiles.values()].filter(s => s[3]! >= 64).map(s => (Math.abs(s[0]!) + Math.abs(s[1]!) + Math.abs(s[2]!)) / s[3]!);
+      return shift.reduce((a, b) => a + b) / shift.length;
+    };
+    expect(off(true)).toBeLessThan(off(false) * 0.6);
   });
   it('counts equal tiles once', () => expect(prepareTilePicture(createImage(320, 224, [8, 16, 24]), { palettes: 16 }).distinctTiles).toBe(1));
 });

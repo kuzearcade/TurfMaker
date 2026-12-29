@@ -21,7 +21,7 @@ describe('third party packs', () => {
       if (a.author === 'Turf Maker') { // our own work: nothing to link to
         expect(a.source, a.id).toBeUndefined(); expect(line, a.id).toContain('| Turf Maker | own work |'); continue;
       }
-      expect(a.source, a.id).toMatch(/^https:\/\/(polyhaven\.com|opengameart\.org|kenney\.nl|commons\.wikimedia\.org|karsiori\.itch\.io)\//);
+      expect(a.source, a.id).toMatch(/^https:\/\/(polyhaven\.com|opengameart\.org|kenney\.nl|commons\.wikimedia\.org|karsiori\.itch\.io|stealthix\.itch\.io|kaylousberg\.itch\.io|mint\.gg)\//);
       expect(line, a.id).toContain('| ' + a.author + ' | ' + a.source + ' |');
       if (a.kind === 'music') { expect(credits, a.id).toContain(a.author); expect(credits + CREDITS.map(c => c.role).join(), a.id).toContain(a.name); continue; }
       for (const n of a.author.replace(/ \(.*\)$/, '').split(/, (?!after)/)) expect(credits, a.id).toContain(n);

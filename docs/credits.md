@@ -43,21 +43,26 @@ sizes and colours. Every item with its source and changes is listed in
 
 | Source | Used for | Author |
 |---|---|---|
-| [Poly Haven skies](https://polyhaven.com/) | Alpine valley, Green mountains, Alpine forest, Rocky desert, Snowy field, Sunset fairway, Parkland course, Beach sunrise, Lake sunset, Pink coast | Greg Zaal, Andreas Mischok, Dimitrios Savva, Jarod Guest, Rico Cilliers (Poly Haven) |
-| [Skyline Background; Background Clouds And Mountains Parallax](https://opengameart.org/content/skyline-background) | City at night, Mountain sunset | FabinhoSC |
+| [Poly Haven skies](https://polyhaven.com/) | Alpine valley, Green mountains, Alpine forest, Rocky desert, Snowy field, Sunset fairway, Parkland course, Beach sunrise, Lake sunset, Pink coast, Mountain sunset | Greg Zaal, Andreas Mischok, Dimitrios Savva, Jarod Guest, Rico Cilliers (Poly Haven) |
+| [Skyline Background](https://opengameart.org/content/skyline-background) | City at night | FabinhoSC |
 | [Rocky desert landscape](https://opengameart.org/content/rocky-desert-landscape-layered-looping) | Red desert | Emcee Flesher, after Quantiset |
 | [Ice planet landscape](https://opengameart.org/content/ice-planet-landscape-layered-looping) | Ice world | Reemax, after Emcee Flesher and Quantiset |
 | [Warped Ocean View](https://opengameart.org/content/warped-ocean-view) | Ocean clouds, Ocean night | ansimuz (Luis Zuno) |
 | [Desert level decorations](https://opengameart.org/content/desert-level-decorations-pixel-art) | Joshua trees, cacti, agaves and boulders | ScratchIO |
-| [Pixel Pine Tree Assets](https://opengameart.org/content/pixel-pine-tree-assets-10-pack) | Spruces, dead pines and stumps | pistachio |
+| [Pixel Pine Tree Assets](https://opengameart.org/content/pixel-pine-tree-assets-10-pack) | Dead pines and stumps | pistachio |
 | [Pixelsphere tileset](https://opengameart.org/content/pixelsphere-32x32-tileset-grass-trees) | Palm trees | cynicmusic |
 | [Desert - Assets](https://opengameart.org/content/desert-assets) | Painted cacti and rock formations | Cethiel |
-| [Foliage Pack and Nature Kit](https://kenney.nl/) | Autumn and snowy trees, grey rock, stone head and column, sign, log, canoe, flower | Kenney |
-| [Holiday Kit](https://opengameart.org/content/holiday-kit) | Christmas: firs, cottage, snowman, reindeer, nutcracker, presents, lantern, train, sleigh, rocks and more, rendered from the 3D models; also in three Christmas skies | Kenney |
+| [Foliage Pack and Nature Kit](https://kenney.nl/) | Autumn cypress, stone head and column, canoe | Kenney |
+| [Holiday Kit](https://opengameart.org/content/holiday-kit) | Christmas: cottage, reindeer, nutcracker, gingerbread man, lantern, train, sleigh, rocks and more, rendered from the 3D models; also in three Christmas skies | Kenney |
 | [FREE Pixel Art Christmas Trees Pack - Animated](https://karsiori.itch.io/free-pixel-art-christmas-trees) | Decorated Christmas trees, by day and with lights at night; also in the village sky and the pictures of the Christmas courses | karsiori |
-| [Santa Claus - Free Sprites](https://opengameart.org/content/santa-claus-free-sprites) | Santa Claus | pzUH |
+| [Spruce Tree Pack - Pixel Art - Animated](https://karsiori.itch.io/spruce-tree-pack-pixel-art-animated) | Spruces | karsiori |
+| [Pixel Art Spruce Tree Pack - Snow Edition](https://karsiori.itch.io/pixel-art-spruce-tree-pack-animated) | Snowy pine, frosted pine, snowy firs (also in the skies and pictures of the Christmas courses) | karsiori |
+| [FREE Pixel Art Tree Pack](https://karsiori.itch.io/free-pixel-art-tree-pack) | Autumn trees | karsiori |
+| [FREE Pixel Art Flower Pack](https://karsiori.itch.io/free-pixel-art-flower-pack) | Red flower | karsiori |
+| [RPG Nature Tileset](https://stealthix.itch.io/rpg-nature-tileset) | Wooden sign, log, grey rock | Stealthix |
+| [KayKit Holiday Bits](https://kaylousberg.itch.io/holiday-bits) | Christmas: snowmen, candy cane, presents, rendered from the 3D models; also in the winter valley sky and the pictures of the Christmas courses | Kay Lousberg |
+| [Santa Claus Figure](https://mint.gg/free-3d-models/santa-claus-figure) | Santa Claus, rendered from the 3D model (made with Mint's AI model generator); also in the pictures of the Christmas courses | Mint (mint.gg) |
 | [Cute Reindeer Character](https://opengameart.org/content/cute-reindeer-character) | Reindeer in a jumper | Segel |
-| [Snowman](https://opengameart.org/content/snowman-2) | Snowman with a scarf | Azzarc |
 | [Christmas carols](https://commons.wikimedia.org/wiki/User:Rabanus_Flavus) | Music: Jingle Bells; Silent Night; Go, Tell It on the Mountain; We Wish You a Merry Christmas; Deck the Halls; Good King Wenceslas. MIDI files from Wikimedia Commons, arranged for the game's sound chip by Turf Maker | Peter Gerloff (Rabanus Flavus) |
 | [Rocks](https://opengameart.org/content/rocks) | Pale, brown and dark rocks | Écrivain |
 

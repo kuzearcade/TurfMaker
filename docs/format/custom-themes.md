@@ -128,6 +128,10 @@ same brightness. Water, sand and paths have no such shades and stay. Each ground
   its own fix palette at 0x56A8E. The ball's shades are kept, and snow stays below white so the ball shows.
 - **Tuft under the golfer** (`ground-tuft.ts`, rough and heavy rough): its objects ask for one palette, bank 0xAC, at
   0x6817A. Golfer, ball and shadow use other palettes.
+- **Far bank** (`ground-shore.ts`): when a water crossing reaches the horizon behind the golfer, two screen lines above
+  the water stay empty and show the backdrop colour (slot 0xFF, last entry) as the grass of the far bank. The routine at
+  0x61DA8 picks one of four one-entry palette lists (0x61DDE) by distance and loads it at 0x61DD6 with
+  a loader that counts banks from 0xB7EF0; the patch loads the hole's own copy.
 - **Hole picture** (`ground-holepic.ts`, the solid picture on the hole intro board): all pictures, original, generated
   or uploaded, share palette 0x1C7, requested at 0x79168. The two brightest greens draw the putting green and stay.
 - **Clubhouse picture and reaction screen** (`ground-house.ts`): both follow the current hole, that is the first hole

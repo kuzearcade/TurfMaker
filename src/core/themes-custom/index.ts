@@ -8,6 +8,7 @@ export * from './ground-greens';
 export * from './ground-tee';
 export * from './ground-closeup';
 export * from './ground-tuft';
+export * from './ground-shore';
 export * from './ground-holepic';
 export * from './ground-house';
 export * from './ground-editormap';

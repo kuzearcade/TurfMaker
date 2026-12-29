@@ -93,6 +93,8 @@ table.files tr.bad td:last-child { color: var(--bad); }
 .filters button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .palette-group h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 12px 0 6px; }
 .swatches { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.palette-group details.fold > summary { cursor: pointer; color: var(--muted); }
+.palette-group details.fold > summary h3 { display: inline-block; }
 .palette-group details.family { margin: 4px 0 8px; }
 .palette-group details.family > summary { cursor: pointer; font-size: 12px; color: var(--muted); padding: 2px 0; }
 .palette-group details.family[open] > summary { color: inherit; }
