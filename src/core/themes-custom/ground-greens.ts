@@ -8,7 +8,8 @@
  *   ground around greens asks at 0x67DAE); the shared routine of ground-trees.ts swaps the banks;
  * - putting screen: the picture with the putter and the hole uses slot 0x30. That screen draws the sky
  *   band after its own palettes, and the band list of a recoloured theme holds the ground of the
- *   behind-the-golfer view, so the overhead palettes are put back after it;
+ *   behind-the-golfer view, so the overhead palettes are put back after it. The strip of green in front of the
+ *   cup, which hides the ball as it drops in, is a sprite that asks for one of the far green's banks at 0x6EDA0;
  * The hole strip keeps its bright green marker: recoloured, the few pixels of a green get lost in it.
  */
 import type { P1Image } from '../rom/p1';
@@ -98,6 +99,8 @@ const LIST_LOADER = 0xb9bde, BAND_ROUTINE = 0x63f38, ROUGH_GREEN_CHECK = 0x5922e
 
 /** jsr palette allocator of the raised ground around greens; handled by the shared scenery routine. */
 export const MOUND_SITE = 0x67dae;
+/** The same call for the green in front of the cup when the ball drops in (putting screen). */
+export const CUP_SITE = 0x6eda0;
 /** The same call for the rock in the flight view. */
 export const ROCK_SITE = 0x2fb4;
 
@@ -114,7 +117,7 @@ export function greensSites(): Site[] {
 }
 
 export function checkGreensSites(p1: P1Image): void {
-  const sprites = [MOUND_SITE, ROCK_SITE].map(addr => { const a = new Asm(addr); a.jsr(0xb9a22); return { addr, original: a.assemble().bytes }; });
+  const sprites = [MOUND_SITE, CUP_SITE, ROCK_SITE].map(addr => { const a = new Asm(addr); a.jsr(0xb9a22); return { addr, original: a.assemble().bytes }; });
   for (const s of [...greensSites(), ...sprites]) {
     const got = p1.slice(s.addr, s.original.length);
     if (s.original.some((v, i) => got[i] !== v)) throw new Error('patch site 0x' + s.addr.toString(16) + ' (putting green colours) does not hold the expected instructions; is this the original 200- ROM?');

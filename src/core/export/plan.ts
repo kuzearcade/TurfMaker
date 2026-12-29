@@ -379,7 +379,7 @@ function placeCustomArt(rom: RomSet, base: P1Image, image: P1Image, pool: FreeSp
         { ...decode, tiles: tiles!, ownClubhouse: new Set(scenes.filter(s => s.key === 'scene/clubhouse').map(s => s.slot)) });
       found.push(...t.issues);
       if (t.patched) p.patches.push('custom theme band routine + tables (' + t.themes.length + ' theme(s), ' + t.tilesUsed + ' tiles); site 0x63f38');
-      if (t.grounds.length) p.patches.push('ground colours (' + t.grounds.join(', ') + '): flight view sites 0x58498, 0x586d8, 0x7a082, 0x7a0ec; hole intro sites 0x79a9c, 0x79168; hole strip sites 0x5530e, 0x79892; tees 0x618c0, 0x3016, 0x3046; putting greens 0x5924e, 0x6ee54, 0x67dae; trees 0x3100, 0x307c, 0x30b8, 0x678a2, 0x67ca6, 0x6a07a, canopy; rock 0x2fb4; lie pictures 0x6d2e0, 0x56a8e; grass tuft 0x6817a; far bank 0x61dd6; clubhouse picture 0x783b0, 0x78a96, 0x78ab0; reaction screen 0x7b5b8, 0x7b5c4');
+      if (t.grounds.length) p.patches.push('ground colours (' + t.grounds.join(', ') + '): flight view sites 0x58498, 0x586d8, 0x7a082, 0x7a0ec; hole intro sites 0x79a9c, 0x79168; hole strip sites 0x5530e, 0x79892; tees 0x618c0, 0x3016, 0x3046; putting greens 0x5924e, 0x6ee54, 0x67dae, 0x6eda0; trees 0x3100, 0x307c, 0x30b8, 0x678a2, 0x67ca6, 0x6a07a, canopy; rock 0x2fb4; lie pictures 0x6d2e0, 0x56a8e; grass tuft 0x6817a; far bank 0x61dd6; clubhouse picture 0x783b0, 0x78a96, 0x78ab0; reaction screen 0x7b5b8, 0x7b5c4');
     }
     if (scenes.length && !failed()) {
       const s = p.parts.scenes = applyScenes(base, p.image, scenes, tiles!, p.pool);

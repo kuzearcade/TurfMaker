@@ -8,7 +8,7 @@ import { OVERHEAD_PALETTE_LIST_ADDR, PERSPECTIVE_PALETTE_LIST_ADDR, readPaletteR
 import { COURSE_INDEX, HOLE_NUMBER } from '../src/core/patches/theme-hook';
 import {
   GROUND_KINDS, groundColour, greenColour, perspectiveGreens, overheadGreens, puttPanel, puttRestoreList, greenSprites,
-  greensSites, checkGreensSites, buildGreensCode, writeGreensPatch, writeTreePatch, TREE_ALLOC_SITES, MOUND_SITE, ROCK_SITE,
+  greensSites, checkGreensSites, buildGreensCode, writeGreensPatch, writeTreePatch, TREE_ALLOC_SITES, MOUND_SITE, CUP_SITE, ROCK_SITE,
 } from '../src/core/themes-custom';
 
 const GRASS = { r: 0, g: 12, b: 2 }, GREEN = { r: 6, g: 18, b: 4 }, WATER = { r: 2, g: 10, b: 24 };
@@ -20,7 +20,7 @@ function rom(): P1Image {
   list(PERSPECTIVE_PALETTE_LIST_ADDR, [[0x10, 2], [0x1b, 2], [0x1d, 2]]);
   list(OVERHEAD_PALETTE_LIST_ADDR, [[0x10, 2], [0x11, 5], [0x18, 2], [0x1a, 2], [0x28, 0], [0x30, 2]]);
   for (const s of greensSites()) p.write(s.addr, s.original);
-  for (const at of [...TREE_ALLOC_SITES, MOUND_SITE, ROCK_SITE]) { p.w16(at, 0x4eb9); p.w32(at + 2, 0xb9a22); }
+  for (const at of [...TREE_ALLOC_SITES, MOUND_SITE, CUP_SITE, ROCK_SITE]) { p.w16(at, 0x4eb9); p.w32(at + 2, 0xb9a22); }
   return p;
 }
 
@@ -52,7 +52,7 @@ describe('putting greens of a ground', () => {
     expect(() => checkGreensSites(p)).not.toThrow();
     expect(writeGreensPatch(p, (n, a, l) => pool.tryAlloc(n, a, l), TABLE, [{ rough: [[0x1a, 300]], putt: [[0x10, 301]] }])).toBe(true);
     // far greens and mounds go through the shared scenery routine
-    expect(writeTreePatch(p, TABLE, [[[4, 302], [2, 303]]], (n, a, l) => pool.tryAlloc(n, a, l), [...TREE_ALLOC_SITES, MOUND_SITE])).toBe(true);
+    expect(writeTreePatch(p, TABLE, [[[4, 302], [2, 303]]], (n, a, l) => pool.tryAlloc(n, a, l), [...TREE_ALLOC_SITES, MOUND_SITE, CUP_SITE])).toBe(true);
     expect(() => checkGreensSites(p)).toThrow(/putting green/);
     for (const a of [0xb9bde, 0xb9a22, 0x63f38, 0x5922e]) p.w16(a, 0x4e75);
     const run = (site: number, hole: number, d1 = 0) => {
@@ -78,7 +78,7 @@ describe('putting greens of a ground', () => {
     const putt = run(0x6ee54, 7);
     expect(putt.lists).toEqual([[[0x10, 301]]]);
     expect(putt.calls.map(c => c[0])).toEqual([0x63f38, 0x5922e]);
-    for (const site of [0x678a2, 0x67dae]) for (const [hole, bank, want] of [[7, 4, 302], [7, 2, 303], [7, 0x108, 0x108], [8, 4, 4]] as const) {
+    for (const site of [0x678a2, 0x67dae, CUP_SITE]) for (const [hole, bank, want] of [[7, 4, 302], [7, 2, 303], [7, 0x108, 0x108], [8, 4, 4]] as const) {
       const { cpu, calls } = run(site, hole, bank);
       expect(calls).toEqual([[0xb9a22, want]]);
       expect([cpu.d[2], cpu.a[0]]).toEqual([0x55, 0x1234]);

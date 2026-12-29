@@ -17,12 +17,22 @@ test('third party content: credits, sky, object, template', async ({ page, brows
   const open = async () => { await page.getByLabel('File menu').click(); await page.getByRole('menuitem', { name: 'Third Party Content…' }).click(); };
   const dlg = page.locator('dialog.third-party');
 
-  // the palette group is folded away at first, and opens and closes with its heading
-  const fold = page.locator('.palette-group details.fold'), heading = fold.locator('summary');
+  // the palette group and its categories are folded away at first, and open and close with their headings
+  const fold = page.locator('.palette-group details.fold'), heading = fold.locator('> summary'), cats = fold.locator('details.family');
+  const cat = (name: string) => cats.filter({ has: page.locator('summary', { hasText: name }) });
   await expect(heading).toContainText('Third Party Content (');
   await expect(fold.locator('.swatch').first()).toBeHidden();
-  await heading.click(); await expect(fold.locator('.swatch').first()).toBeVisible();
-  await fold.locator('.swatch').first().click(); await expect(fold.locator('.swatch.on')).toBeVisible(); // stays open when the palette is drawn again
+  await heading.click();
+  await expect(cats.locator('summary')).toHaveText([/^Christmas \(32\)$/, /^Trees \(15\)$/, /^Cacti and desert plants \(12\)$/, /^Rocks \(9\)$/, /^Logs, flowers and props \(8\)$/]);
+  await expect(fold.locator('.swatch:visible')).toHaveCount(0);
+  await page.screenshot({ path: dir + '/0-categories.png' });
+  await cat('Christmas').locator('summary').click(); await expect(fold.locator('.swatch:visible')).toHaveCount(32);
+  const place = () => page.locator('.left').evaluate(e => Math.round(e.scrollTop));
+  await fold.locator('.swatch').first().scrollIntoViewIfNeeded(); const before = await place(); expect(before).toBeGreaterThan(0);
+  await fold.locator('.swatch').first().click(); expect(await place()).toBe(before); // the sidebar keeps its place await expect(fold.locator('.swatch.on')).toBeVisible(); // stays open when the palette is drawn again
+  await expect(fold.locator('.swatch:visible')).toHaveCount(32);
+  await page.screenshot({ path: dir + '/0-christmas.png' });
+  await cat('Christmas').locator('summary').click(); await expect(fold.locator('.swatch:visible')).toHaveCount(0);
   await heading.click(); await expect(fold.locator('.swatch').first()).toBeHidden();
 
   await open();
@@ -52,7 +62,8 @@ test('third party content: credits, sky, object, template', async ({ page, brows
   await open();
   await dlg.locator('[data-ref="pack:third-party-objects/joshua-tree"]').getByRole('button').click();
   await expect(dlg).toBeHidden();
-  await expect(fold.locator('.swatch.on')).toBeVisible(); // choosing an object opens the group
+  await expect(fold.locator('.swatch.on')).toBeVisible(); // choosing an object opens the group and its category
+  await expect(fold.locator('.swatch:visible')).toHaveCount(12);
   const box = (await page.locator('.map-host').boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   expect(await page.evaluate('window.__ntm.course.holes[0].objects.some(o => o.asset === "pack:third-party-objects/joshua-tree")')).toBe(true);

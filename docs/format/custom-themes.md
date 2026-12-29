@@ -116,7 +116,8 @@ same brightness. Water, sand and paths have no such shades and stay. Each ground
 - **Putting greens** (`ground-greens.ts`): frosted on snow, pale smooth sand on desert, light dry green on dry grass.
   Greens in the rough load their own list at 0x5924E. The putting screen (0x6EE54) draws the sky band after its
   palettes, and the band's list holds the behind-the-golfer ground, so the patch loads the overhead ground again after
-  it. Far greens and the raised ground around them are sprites whose palette bank is swapped at 0x678A2 and 0x67DAE.
+  it. Far greens and the raised ground around them are sprites whose palette bank is swapped at 0x678A2 and 0x67DAE;
+  the strip of green in front of the cup, drawn while the ball drops in, at 0x6EDA0.
   Far bunkers with a grass lip (bank 0x16) are swapped there too. The hole strip keeps the bright green marker, so the green is easy to find.
 - **Trees** (`ground-trees.ts`): snow covered (blue on moonlit snow), sun-bleached olive or autumn. Each tree asks the palette allocator for a
   bank (flight view 0x3100, 0x307C, 0x30B8; golfer view 0x678A2, 0x67CA6; leaves when hit 0x6A07A), and the canopy over

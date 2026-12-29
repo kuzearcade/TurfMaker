@@ -19,6 +19,7 @@ import { fillRect, mirrorClipboard } from './tools-core';
 import { cellIndex, estimateYardage } from './units';
 import { openArtworkPanel } from './artwork-panel';
 import { openThirdParty } from './third-party';
+import { groupThirdParty, thirdPartyGroup } from './third-party-groups';
 import { openMusic, songOptions, type MusicDeps } from './music';
 import { openThumbnailDialog } from './thumbnail-dialog';
 import { bindMenus } from './menus';
@@ -168,7 +169,8 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
   let templateWords: TemplateWords | undefined;
   const THIRD_PARTY = 'Third Party Content';
   const openFamilies = new Set<string>();
-  // Third Party Content starts folded away; picking one of its objects (also in its own window) opens it
+  // Third Party Content and its categories start folded away; picking one of its objects (also in its own window) opens both
+  const openThird = new Set<string>();
   let thirdOpen = false, thirdPicked: string | undefined;
   function renderPalette(): void {
     const items = ports.catalogue.items().filter(i => i.group !== 'theme' && matchesFilter(i));
@@ -180,10 +182,16 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
     const third = items.filter(i => i.group === 'object' && i.thirdParty);
     if (third.length) groups.push([THIRD_PARTY, third]);
     const picked = third.find(i => i.id === store.objectBrush?.id)?.id;
-    if (picked && picked !== thirdPicked) thirdOpen = true;
+    if (picked && picked !== thirdPicked) { thirdOpen = true; openThird.add(thirdPartyGroup(picked)); }
     thirdPicked = picked;
     const body = (title: string, list: CatalogueItem[]): Node => {
       if (!list.length) return h('p', { class: 'muted small' }, store.filter === 'custom' ? (opts.library ? 'No custom assets yet: File → New custom object… or New terrain texture….' : 'Custom assets need your ROM loaded.') : 'Nothing here yet.');
+      if (title === THIRD_PARTY) return h('div', {}, groupThirdParty(list).map(([name, items]) => {
+        const d = h('details', { class: 'family', ...(openThird.has(name) ? { open: true } : {}) },
+          h('summary', {}, name + ' (' + items.length + ')'), h('div', { class: 'swatches' }, items.map(i => swatch(i)))) as HTMLDetailsElement;
+        d.addEventListener('toggle', () => { if (!d.isConnected) return; if (d.open) openThird.add(name); else openThird.delete(name); });
+        return d;
+      }));
       if (title !== 'Terrain') return h('div', { class: 'swatches' }, list.map(i => swatch(i)));
       // terrain: one section per family; the solid brushes stay open, the piece families fold away
       const fams = new Map<string, CatalogueItem[]>();
@@ -203,8 +211,11 @@ export function mountEditor(root: HTMLElement, opts: EditorOptions): Store {
       d.addEventListener('toggle', () => { if (d.isConnected) thirdOpen = d.open; });
       return h('section', { class: 'palette-group' }, d);
     };
+    // emptying the list would send the sidebar back to its top (Chrome): keep its place
+    const bar = paletteList.parentElement, top = bar?.scrollTop ?? 0;
     replace(paletteList, groups.map(([title, list]) => section(title, list)),
       ports.catalogue.items().some(i => i.placeholder) ? h('p', { class: 'muted small' }, 'Placeholder brushes: real terrain and objects appear here once the game data readers are connected.') : null);
+    if (bar && bar.scrollTop !== top) bar.scrollTop = top;
   }
   function swatch(i: CatalogueItem): HTMLElement {
     const selected = i.group === 'terrain' ? store.brush?.id === i.id : store.objectBrush?.id === i.id;

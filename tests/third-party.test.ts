@@ -5,6 +5,7 @@ import { packFromXml, packToXml } from '../src/core/xml/asset-xml';
 import { decodePng, base64ToBytes } from '../src/core/artgen/png';
 import { CREDITS } from '../src/ui/about';
 import { HOLE_TEMPLATES, applyTemplate, greenCentre, strokeDabs } from '../src/ui/hole-templates';
+import { groupThirdParty, thirdPartyGroup, OTHER } from '../src/ui/third-party-groups';
 import { emptyHole } from '../src/core/model/course';
 import { listThemes } from '../src/themes-ui/model';
 
@@ -50,6 +51,12 @@ describe('third party packs', () => {
     expect([of('backdrop').length, of('object').length, of('terrain').length]).toEqual([4, 32, 5]);
     expect(of('backdrop').map(a => a.behaviour.kind === 'theme' && a.behaviour.ground)).toEqual(['snow', 'snow', 'moonlit', 'moonlit']);
     expect(new Set(all.map(a => a.id)).size).toBe(all.length);
+  });
+  it('puts every shipped object in a palette category', () => {
+    const items = packs.flatMap(p => p.assets.filter(a => a.kind === 'object').map(a => ({ id: 'pack:' + p.id + '/' + a.id })));
+    expect(items.filter(i => thirdPartyGroup(i.id) === OTHER)).toEqual([]);
+    expect(groupThirdParty(items).map(([name, l]) => [name, l.length])).toEqual([['Christmas', 32], ['Trees', 15], ['Cacti and desert plants', 12], ['Rocks', 9], ['Logs, flowers and props', 8]]);
+    expect(groupThirdParty([{ id: 'pack:third-party-objects/new-thing' }])).toEqual([[OTHER, [{ id: 'pack:third-party-objects/new-thing' }]]]);
   });
   it('keeps https sources only', () => {
     const p = { ...packs[0]!, assets: [{ ...packs[0]!.assets[0]!, source: 'javascript:alert(1)' }] };

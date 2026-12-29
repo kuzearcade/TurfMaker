@@ -18,7 +18,7 @@ import {
 import {
   groundSites, checkGroundSites, buildGroundCode, groundPalette, groundColour, otherColour, nightColour, rockColour, isSnowy, isGrass, perspectiveGround, overheadGround, cycleGround,
   GROUND_KINDS, CYCLE_LISTS, SHORE_LISTS, greensSites, teeSites, TEE_LIST, CLOSEUP_SITES, LIE_SCRIPTS, LIE_SCRIPT_SIZE, LIE_SCRIPT_COUNT,
-  GREEN_SCRIPT, TREE_ALLOC_SITES, MOUND_SITE, ROCK_SITE, CANOPY_LOAD_SITE, CANOPY_BUILD_CALL, CANOPY_BUILD, HOLE_PICTURE_SITE, holePictureSiteBytes, houseSites,
+  GREEN_SCRIPT, TREE_ALLOC_SITES, MOUND_SITE, CUP_SITE, ROCK_SITE, CANOPY_LOAD_SITE, CANOPY_BUILD_CALL, CANOPY_BUILD, HOLE_PICTURE_SITE, holePictureSiteBytes, houseSites,
 } from '../src/core/themes-custom';
 import { encodePalette } from '../src/core/customassets/objects';
 import { readPaletteRequestList, OVERHEAD_PALETTE_LIST_ADDR, PERSPECTIVE_PALETTE_LIST_ADDR } from '../src/core/gfx/palette';
@@ -243,7 +243,7 @@ describe('ground colours', () => {
     for (const { addr, target } of Object.values(CLOSEUP_SITES)) { p.w16(addr, 0x4eb9); p.w32(addr + 2, target); }
     for (let k = 0; k < LIE_SCRIPT_COUNT; k++) p.w16(LIE_SCRIPTS + k * LIE_SCRIPT_SIZE, 0x0100);
     p.w16(GREEN_SCRIPT, 0x0100);
-    for (const [at, to] of [...[...TREE_ALLOC_SITES, MOUND_SITE, ROCK_SITE].map(s => [s, 0xb9a22] as const), [CANOPY_LOAD_SITE, 0xb9bde] as const, [CANOPY_BUILD_CALL, CANOPY_BUILD] as const]) { p.w16(at, 0x4eb9); p.w32(at + 2, to); }
+    for (const [at, to] of [...[...TREE_ALLOC_SITES, MOUND_SITE, CUP_SITE, ROCK_SITE].map(s => [s, 0xb9a22] as const), [CANOPY_LOAD_SITE, 0xb9bde] as const, [CANOPY_BUILD_CALL, CANOPY_BUILD] as const]) { p.w16(at, 0x4eb9); p.w32(at + 2, to); }
     p.write(HOLE_PICTURE_SITE, holePictureSiteBytes());
     p.write(0xad730 + 2 * 64, encodePalette(pal));
     p.write(0xad730 + 0x26 * 64, encodePalette(pal));

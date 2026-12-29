@@ -17,7 +17,7 @@ import { CodeBuf } from '../patches/m68k';
 import { prepareBand, type PreparedBand } from './band';
 import { fitPanorama } from './panorama';
 import { GROUND_KINDS, perspectiveGround, overheadGround, cycleGround, stripGround, CYCLE_LISTS, CYCLE_LISTS_END, buildGroundCode, checkGroundSites, groundSites, isSnowy, type GroundKind } from './ground';
-import { perspectiveGreens, overheadGreens, roughGreens, puttPanel, greenSprites, puttRestoreList, checkGreensSites, writeGreensPatch, MOUND_SITE, ROCK_SITE, type GreensData } from './ground-greens';
+import { perspectiveGreens, overheadGreens, roughGreens, puttPanel, greenSprites, puttRestoreList, checkGreensSites, writeGreensPatch, MOUND_SITE, CUP_SITE, ROCK_SITE, type GreensData } from './ground-greens';
 import { treeGround, checkTreeSites, writeTreePatch, TREE_ALLOC_SITES } from './ground-trees';
 import { writeTeeGround } from './ground-tee';
 import { writeCloseupPatch } from './ground-closeup';
@@ -226,7 +226,7 @@ export function applyCustomThemes(base: P1Image, image: P1Image, c1: Uint8Array,
       rep.issues.push({ level: 'error', code: 'theme-custom-space', message: 'no program ROM space for the putting green colours' }); return false;
     }
     // trees, far greens and mounds; after the custom object and canopy patches, whose hooks it passes on to
-    if (!writeTreePatch(image, nAddr, kinds.map(k => grounds.get(k)!.scenery), alloc, [...TREE_ALLOC_SITES, MOUND_SITE, ROCK_SITE])) {
+    if (!writeTreePatch(image, nAddr, kinds.map(k => grounds.get(k)!.scenery), alloc, [...TREE_ALLOC_SITES, MOUND_SITE, CUP_SITE, ROCK_SITE])) {
       rep.issues.push({ level: 'error', code: 'theme-custom-space', message: 'no program ROM space for the tree colours' }); return false;
     }
     const tee = writeTeeGround({ base, image, kinds, table: nAddr, alloc, allocPalettes });
