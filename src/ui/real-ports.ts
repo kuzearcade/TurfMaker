@@ -10,6 +10,8 @@ import { SpriteTiles } from '../core/gfx/sprite-tile';
 import { createImage, type RgbaImage } from '../core/gfx/image';
 import { readAllCourses, type CourseData } from '../core/course/directory';
 import { validateHole } from '../core/course/limits';
+import { readHillRing, withHillRings } from '../core/course/hills';
+import { romSurfaceFn } from '../core/scene3d';
 import { originalHoleToModel, modelHoleToCore, BridgeError } from '../core/bridge';
 import { resolveTerrainPlaceholders, isCustomTerrainWord } from '../core/customassets/terrain';
 import { objectBehaviour } from '../core/customassets/objects';
@@ -226,13 +228,14 @@ class BackdropStore {
 export class RomTerrainRenderer implements TerrainRenderer {
   readonly cellSize = CELL_PX;
   private scratch?: AnyCanvas;
-  constructor(private tiles: TerrainTileCache, private ground?: GroundColours) {}
+  /** hills: lays the shaded ring around mounds as the export does */
+  constructor(private tiles: TerrainTileCache, private ground?: GroundColours, private hills?: (hole: Hole) => Uint16Array) {}
   drawCells(ctx: CanvasRenderingContext2D, hole: Hole, x0: number, y0: number, x1: number, y1: number, dx: number, dy: number): void {
     x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(hole.width, x1); y1 = Math.min(hole.height, y1);
     if (x1 <= x0 || y1 <= y0) return;
     const w = (x1 - x0) * CELL_PX, h = (y1 - y0) * CELL_PX;
     const data = new ImageData(w, h);
-    renderTerrainRegion(this.ground?.tiles(hole.theme) ?? this.tiles, hole.terrain, hole.width, hole.height, x0, y0, x1, y1, data.data);
+    renderTerrainRegion(this.ground?.tiles(hole.theme) ?? this.tiles, this.hills?.(hole) ?? hole.terrain, hole.width, hole.height, x0, y0, x1, y1, data.data);
     paintVoidCells(hole, x0, y0, x1, y1, data.data, w);
     const m = ctx.getTransform?.();
     const identity = !m || (m.a === 1 && m.b === 0 && m.c === 0 && m.d === 1 && m.e === 0 && m.f === 0);
@@ -366,7 +369,7 @@ export class RomValidator implements CourseValidator {
       const terrain = resolveTerrainPlaceholders(h.terrain, h.extra, (ref, _v, surface) =>
         ref !== undefined && resolve(ref)?.kind === 'terrain' ? this.fillWord(surface) ?? defaultFillWord(surface) : undefined);
       const checked = terrain === h.terrain ? h : { ...h, terrain: keepUnresolved(h.terrain, terrain) };
-      try { core = modelHoleToCore(checked, { customObject }); } catch (e) {
+      try { core = modelHoleToCore(checked, { customObject, greenRoom: true }); } catch (e) {
         const probs = e instanceof BridgeError ? e.problems : [(e as Error).message];
         for (const p of probs) out.push({ severity: 'error', hole: h.number, message: p });
         continue;
@@ -429,9 +432,10 @@ export const romPorts: PortsFactory = rom => {
   try {
     const b = buildRomBackends(rom);
     const catalogue = new RomCatalogue(b.game, b.tiles, b.sprites, b.backdrops);
+    const p1 = rom.originalP1(), surface = romSurfaceFn(p1);
     return {
       catalogue,
-      terrain: new RomTerrainRenderer(b.tiles, b.ground),
+      terrain: new RomTerrainRenderer(b.tiles, b.ground, h => h.mounds.length ? withHillRings(h.terrain, h.width, h.height, h.mounds, readHillRing(p1), surface) : h.terrain),
       ground: b.ground,
       objects: new RomObjectRenderer(b.sprites, b.game),
       holes: new RomHoleSource(b.courses),

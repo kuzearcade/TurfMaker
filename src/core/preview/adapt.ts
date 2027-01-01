@@ -6,6 +6,7 @@ import type { P1Image } from '../rom/p1';
 import type { Hole as ModelHole } from '../model/course';
 import type { Hole as CoreHole } from '../course/types';
 import { isRaised, RAISED_FLAG } from '../course/height';
+import { readHillRing, withHillRings } from '../course/hills';
 import { rowToColumnMajor, parseGameObjectAssetId, COURSE_KEYS } from '../bridge/hole-bridge';
 import { collisionFor } from '../catalogue/objects';
 import { HoleWorld, type Obstacle } from '../physics/world';
@@ -73,7 +74,8 @@ export function themeIndex(theme: string | undefined): number {
 export function previewCoreHole(p1: P1Image, h: ModelHole, fill: FillWord = defaultFillWord): CoreHole | undefined {
   try {
     const plain: ModelHole = { ...h, terrain: resolvedTerrain(h, fill), objects: h.objects.filter(o => !CUSTOM_ASSET.test(o.asset)) };
-    return modelHoleToCore(plain, { scene3d: { surface: romSurfaceFn(p1), mode: 'auto' } });
+    const surface = romSurfaceFn(p1);
+    return modelHoleToCore(plain, { scene3d: { surface, mode: 'auto' }, hills: { ring: readHillRing(p1), surface } });
   } catch {
     return undefined;
   }
@@ -94,8 +96,10 @@ export function playHoleFromModel(h: ModelHole, p1?: P1Image, opts: PlayHoleOpti
     return { type: o.type ?? parseGameObjectAssetId(o.asset)?.type ?? -1, x: o.x, y: o.y, flags: raised(o) };
   }).filter(o => o.type >= 0);
   const fill = opts.fillWord ?? defaultFillWord;
+  let terrain = resolvedTerrain(h, fill);
+  if (p1 && h.mounds.length) terrain = withHillRings(terrain, h.width, h.height, h.mounds, readHillRing(p1), romSurfaceFn(p1));
   return {
-    view: { width: h.width, height: h.height, map: rowToColumnMajor(resolvedTerrain(h, fill), h.width, h.height), objects },
+    view: { width: h.width, height: h.height, map: rowToColumnMajor(terrain, h.width, h.height), objects },
     par: h.par, tee: { ...h.tee }, pins: h.pins.map(p => ({ ...p })), mounds: h.mounds.map(p => ({ ...p })), theme: themeIndex(h.theme),
     number: h.number, core: p1 ? previewCoreHole(p1, h, fill) : undefined,
   };

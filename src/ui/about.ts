@@ -60,7 +60,7 @@ export const CREDITS: Credit[] = [
 /** People who reported problems that were fixed. */
 export const BUG_REPORTERS: { who: string; what: string }[] = [
   { who: 'matijaerceg (Reddit)', what: 'File and Help menus that stayed open and overlapped' },
-  { who: 'lithy (Neo-Geo.com forums)', what: 'Reset after Start when all four courses use many custom objects; flags beside the hole on raised greens; scorecard title off centre' },
+  { who: 'lithy (Neo-Geo.com forums)', what: 'Reset after Start when all four courses use many custom objects; flags beside the hole on raised greens; hole jumping on greens near the map edge; hills missing from overhead; scorecard title off centre' },
 ];
 
 export const LEGAL_PARAGRAPHS: string[] = [

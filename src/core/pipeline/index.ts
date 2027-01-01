@@ -40,6 +40,7 @@ import { planCustomTerrain, terrainResolver, texturesUsed, textureGrounds, isCus
 import { assetFromXml } from '../xml/asset-xml';
 import { parseFrame } from '../gfx/frame';
 import { romSurfaceFn, SCENE3D_TYPES } from '../scene3d';
+import { readHillRing } from '../course/hills';
 import { objectBehaviour } from '../customassets/objects';
 import type { RgbaImage } from '../gfx/image';
 import { SCENE_KEYS, isSceneKey, type SlotScenes } from '../scenes/model';
@@ -258,6 +259,7 @@ export function buildExport(rom: RomSet, slots: PipelineSlot[], customAssets: Re
     ...(terrainPlan ? { customTerrain: terrainResolver(terrainPlan) } : {}),
     // 3D tee view lists: untouched original holes keep theirs (fingerprint), edited/new holes are regenerated
     scene3d: { surface: romSurfaceFn(base), mode: opts.scene3d ?? 'auto' },
+    hills: { ring: readHillRing(base), surface: romSurfaceFn(base) }, greenRoom: true,
   };
   const match = originalHoleMatcher(base);
   const assignments: SlotAssignment[] = [];

@@ -27,7 +27,7 @@ import { surfaceAt } from '../gfx/surface';
 import { terrainSprite } from '../gfx/terrain';
 import { readPaletteRequestList, OVERHEAD_PALETTE_LIST_ADDR, type HwPalettes } from '../gfx/palette';
 import { writeSpriteTile, spriteTileCount } from '../gfx/sprite-tile';
-import { readAllCourses } from '../course';
+import { readAllCourses, readHillRing, hillRingIds } from '../course';
 import { slopeByte } from '../autotile/slope';
 import { buildTileRefIndex } from '../identity/tiles';
 import { decodePng, base64ToBytes } from '../artgen/png';
@@ -171,6 +171,7 @@ function uniformSurface(p1: P1Image, id: number): number | undefined {
 export function terrainCandidates(p1: P1Image, c1: Uint8Array | undefined, extraUsed: Iterable<number> = []): TerrainCandidate[] {
   const used = new Set<number>();
   for (const c of readAllCourses(p1)) for (const h of c.holes) for (const w of h.map) used.add(w & 0x1fff);
+  for (const id of hillRingIds(readHillRing(p1))) used.add(id); // the export lays them around hills
   for (const w of extraUsed) if (!isCustomTerrainWord(w)) used.add(w & 0x1fff);
   const loaded = new Set(readPaletteRequestList(p1, OVERHEAD_PALETTE_LIST_ADDR).map(r => r.slot));
   const refs = buildTileRefIndex(p1);

@@ -12,6 +12,8 @@ import { modelHoleToCore, BridgeError } from '../core/bridge';
 import type { SlotAssignment, ExportIssue, ExportReport } from '../core/export';
 import { buildExport as pipelineBuild, type PipelineIssue, type PipelineReport, type PipelineSlot } from '../core/pipeline';
 import type { Hole as CoreHole } from '../core/course/types';
+import { readHillRing } from '../core/course/hills';
+import { romSurfaceFn } from '../core/scene3d';
 import { courseToXml, esc } from '../core/xml/course-xml';
 import { makeIps, makeBps } from '../core/patchfmt';
 import { exportHooks, type BudgetRow } from './export-hooks';
@@ -94,12 +96,13 @@ export function toAssignments(choices: SlotChoice[], rom: RomSet): { assignments
   };
   for (const ch of choices) for (const ref of courseAssetRefs(ch.course)) if (isCustomRef(ref) && !assets.has(ref))
     issues.push({ level: 'error', slot: ch.slot, code: 'asset-missing', message: SLOT_NAMES[ch.slot] + ': custom asset ' + ref + ' is not in your library or in the course file' });
+  const p1 = rom.originalP1(), hills = { ring: readHillRing(p1), surface: romSurfaceFn(p1) };
   for (const ch of choices) {
     if (used.has(ch.course)) { issues.push({ level: 'error', slot: ch.slot, code: 'course-twice', message: SLOT_NAMES[ch.slot] + ': this course is already used for another slot' }); continue; }
     used.add(ch.course);
     const holes: CoreHole[] = [];
     ch.course.holes.forEach((h, i) => {
-      try { holes.push(modelHoleToCore(h, { customObject: resolveObject, ...(resolveTerrain ? { customTerrain: resolveTerrain } : {}) })); }
+      try { holes.push(modelHoleToCore(h, { customObject: resolveObject, hills, greenRoom: true, ...(resolveTerrain ? { customTerrain: resolveTerrain } : {}) })); }
       catch (e) {
         const probs = e instanceof BridgeError ? e.problems : [(e as Error).message];
         for (const p of probs) issues.push({ level: 'error', slot: ch.slot, hole: i + 1, code: 'convert', message: SLOT_NAMES[ch.slot] + ' hole ' + (i + 1) + ': ' + p.replace(/^hole \d+: /, '') });

@@ -83,7 +83,8 @@ Thanks for the heads up:
 - **matijaerceg** (Reddit): File and Help menus that stayed open and overlapped.
 - **lithy** (Neo-Geo.com forums): reset after START when all four courses use many custom objects; flag of a
   raised green drawn a few feet from the hole (with a hint from another Fightcade player); course name off
-  centre on the scorecard.
+  centre on the scorecard; hole jumping to another spot on greens near the map edge; hills that did not show from
+  overhead.
 
 ## Tools (not shipped)
 

@@ -91,6 +91,10 @@ undo step (Ctrl+Z). The strategy and the seed are written to the hole's notes.
 - A mound raises the ground up to 8 cells around it. The game draws everything on raised ground 12 pixels
   (3 yards) higher, so the editor shows pins, tee and objects there higher too; X and Y in the Selection
   panel are the real position. Put all pins of a hole on the mound or none of them.
+- The map shows the hill as a shaded ring, the way the original holes do, and the exported game shows the same ring
+  in the overhead view. The ring is laid over fairway, rough and out of bounds only; paths, bunkers, water, heavy
+  rough and your own textures keep their look. Balls that land on the ring kick and roll down the slope, as on the
+  original hills. Move or delete the mound and the ring follows.
 - The flag, tee and mound records are managed by the Tee / Pin / Mound tools (they are not shown as
   normal objects).
 - Mixing tree types from different courses works: an export patch makes each tree collide as its own
@@ -242,6 +246,9 @@ Help → Credits and in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). To 
 ## 12. Limits (from the format research)
 
 - Map size: up to 12,800 cells; above 11,115 (the largest original, 57x195) gives a warning.
+- Room around the green: the centre of the green should be at least 9 columns from the left edge and 11 rows
+  from the top and bottom of the map, or the hole seems to jump to another spot when you putt (the Checks
+  panel warns). Too little room on the right is fixed by the export, which widens the map.
 - Objects: 45 records per hole; 2 height mounds; 8 pins; green outline up to 50 points.
 - Trees (types 4/5/0xA/0xC) must be in non-decreasing y order (the editor sorts automatically).
 - More than 20 trees in view at once halts the game; the 3D view draws only 13 / 9 / 4 trees per band.

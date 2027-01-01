@@ -1,4 +1,5 @@
 import type { Hole } from './types';
+import { crampedGreenEdges } from './green-room';
 
 /** Engine limits that a hole must respect (see docs/format/course.md for the evidence). */
 export const LIMITS = {
@@ -67,6 +68,8 @@ export function validateHole(h: Hole, opts: DensityOptions = {}): HoleIssue[] {
   }
   const maxX = h.width * 16, maxY = h.height * 16;
   for (const o of h.objects.slice(1)) if (o.x >= maxX || o.y >= maxY) { err('object-bounds', 'object at ' + o.x + ',' + o.y + ' is outside the map'); break; }
+  const cramped = crampedGreenEdges(h);
+  if (cramped.length) warn('green-edge', 'the green is too close to the ' + cramped.join(' and ') + ' edge of the map; the hole will seem to jump to another spot in the putting view');
   if (h.pins.length !== LIMITS.pinCount) err('pins', 'need exactly 8 pin positions');
   for (const p of h.pins) if (p.x >= maxX || p.y >= maxY) { err('pin-bounds', 'pin outside the map'); break; }
   if (h.cupGrid.length > LIMITS.maxCupGrid) err('cup-grid', 'cup grid has ' + h.cupGrid.length + ' points; at most ' + LIMITS.maxCupGrid);

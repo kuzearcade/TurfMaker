@@ -11,6 +11,8 @@ import type { Hole as CoreHole, HoleObject as CoreObject } from '../course/types
 import type { Hole as ModelHole, HoleObject as ModelObject, Point } from '../model/course';
 import { OBJECT_TYPE, normalizeObjectOrder } from '../course/limits';
 import { withRaisedFlags } from '../course/height';
+import { withHillRings, type HillRing } from '../course/hills';
+import { withGreenRoom } from '../course/green-room';
 import { isCustomTerrainWord, decodeCustomTerrainWord, holeTextureRefs } from '../customassets/terrain';
 import { generateScene3d, scene3dSignature, type SurfaceFn } from '../scene3d';
 
@@ -126,6 +128,10 @@ export interface BridgeOptions {
    * or new holes). Holes saved before fingerprints existed keep their lists when they have any.
    */
   scene3d?: { surface: SurfaceFn; mode?: 'auto' | 'regenerate' | 'keep' };
+  /** Lay the original game's shaded ring around mounds that have none, so hills show from overhead (src/core/course/hills.ts). */
+  hills?: { ring: HillRing; surface: SurfaceFn };
+  /** Widen the map when the green is too close to its right edge for the putting view (src/core/course/green-room.ts). */
+  greenRoom?: boolean;
 }
 
 /** Would modelHoleToCore regenerate this hole's 3D lists under the given mode? */
@@ -222,5 +228,9 @@ export function modelHoleToCore(m: ModelHole, opts: BridgeOptions = {}): CoreHol
     core.cupGrid = g.cupGrid; core.markers = g.markers; core.objects = g.objects;
   }
   core.objects = withRaisedFlags(core.objects, core.pins);
-  return core;
+  if (opts.hills) {
+    const ringed = withHillRings(m.terrain, m.width, m.height, m.mounds, opts.hills.ring, opts.hills.surface);
+    if (ringed !== m.terrain) core.map = rowToColumnMajor(resolveCustomTerrain({ ...m, terrain: ringed }, opts, problems, where), m.width, m.height);
+  }
+  return opts.greenRoom ? withGreenRoom(core) : core;
 }

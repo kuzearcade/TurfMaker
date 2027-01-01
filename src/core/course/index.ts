@@ -5,3 +5,5 @@ export * from './directory';
 export * from './special';
 export * from './limits';
 export * from './height';
+export * from './hills';
+export * from './green-room';

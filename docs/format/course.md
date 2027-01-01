@@ -55,7 +55,11 @@ encoder: maximal runs, runs of one use the single-word form. Terrain values are 
 - The spawner keeps one slot per record in a 45-entry array (0x102B84), so a hole may have at most 45 records.
 - Records of types 4, 5, 0xA and 0xC must appear in non-decreasing y order (assertion 0x5A3E4 traps otherwise).
 - Type 6 records (height mounds) are copied into a 10-byte RAM list (0x10D4AE) read by ground_height_query 0x5929A: at most 2,
-  because a third would overwrite the course index.
+  because a third would overwrite the course index. The record draws nothing: every original mound has a ring of 172 shaded
+  terrain cells around it, 128 to 160 units from its centre. The ring ids are 0xD00-0xDFF on fairway, 0xE00-0xEFF on rough
+  and 0xF00-0xFFF out of bounds, with the same low byte at the same place of the ring; they also carry the slope that
+  turns bounces and rolls. The export and the editor map lay the ring around mounds that have none; it is read from
+  the user's ROM (src/core/course/hills.ts).
 - Types seen in the originals (per course counts in the stats below):
   0 green marker (one per hole, near the green; flag_object_height is sampled at the first one),
   1 (many per hole, flags 4/C/14 - mostly no-actor; exact role still open),
@@ -94,6 +98,11 @@ difficulty level (values 8+ trap). In attract/demo play pair 0 is used.
   between the end of that and the next variable at 0x10D4A2, so up to 12,800 words probably fit; anything above 11,115 is a
   warning until proven in MAME.
 - Objects <= 45, mounds <= 2, cup-grid points <= 50, exactly one tee, flag first, y order for types 4/5/A/C.
+- Room around the green object (type 0): the putting view places the ball and the cup as if the green were always at the
+  same screen position (0x5B43A), but scrolls the ground through the scroll limits of the map (0x59870). When the limits
+  bite, the ground is off by whole cells and the cup seems to jump. Safe range: x from 140 to width * 16 - 232, y from 152
+  (164 when raised) to height * 16 - 168. All 72 originals are inside it. The export repeats the last column until
+  the right side fits; the other sides give a warning (src/core/course/green-room.ts).
 - The ball is clamped 0x20 units inside the border; usable area is (width - 2) * 16 - 1 by (height - 2) * 16 - 1.
 
 ## Statistics (72 original holes)
